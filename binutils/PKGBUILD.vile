@@ -1,0 +1,48 @@
+; Alpine 3.21 binutils source and patches, producing native x86-64 ELF tools.
+defpkgbuild(binutils,
+  #:pkgname, "binutils",
+  #:pkgver, "2.43.1",
+  #:pkgrel, 1,
+  #:pkgdesc, "GNU assembler, linker, and binary utilities for Vinix",
+  #:arch, [#:x86-64],
+  #:url, "https://www.gnu.org/software/binutils/",
+  #:license, ["GPL-2.0-or-later", "LGPL-2.1-or-later", "BSD-3-Clause"],
+  #:depends, ["musl", "zlib"],
+  #:source, ["https://distfiles.alpinelinux.org/distfiles/v3.21/binutils-2.43.1.tar.xz",
+             "https://raw.githubusercontent.com/alpinelinux/aports/a7de3e63cc8015474a4feadd8bb7c0ecc097b1fa/main/binutils/0001-Revert-PR25882-.gnu.attributes-are-not-checked-for-s.patch",
+             "https://raw.githubusercontent.com/alpinelinux/aports/a7de3e63cc8015474a4feadd8bb7c0ecc097b1fa/main/binutils/binutils-ld-fix-static-linking.patch",
+             "https://raw.githubusercontent.com/alpinelinux/aports/a7de3e63cc8015474a4feadd8bb7c0ecc097b1fa/main/binutils/CVE-2025-0840.patch",
+             "https://raw.githubusercontent.com/alpinelinux/aports/a7de3e63cc8015474a4feadd8bb7c0ecc097b1fa/main/binutils/CVE-2025-1153.patch",
+             "https://raw.githubusercontent.com/alpinelinux/aports/a7de3e63cc8015474a4feadd8bb7c0ecc097b1fa/main/binutils/CVE-2025-3198.patch"],
+  #:sha256sums, ["13f74202a3c4c51118b797a39ea4200d3f6cfbe224da6d1d95bb938480132dfd",
+                 "faba7b07cf02de228fa383bcaca339f8e7b70dec10ee3a5e08af5a8b82bc2ae6",
+                 "d5c5581d0ba04ef2e3690f6fb57435bf7ce343f2376fe972a2a693c5429eec9c",
+                 "2ab7a15b40dc7da6b93da96d9ba28b65be89db3338d4481c056a4e98a6be7aa1",
+                 "395450d49cc0059100d33622bc4e22f4c56f9313fd0c8a81c4facb6514536483",
+                 "ffe8d968ef8bfc682421756d24ad465636a359bb0a10a66943647e726f780640"],
+  #:prepare, fn() {
+    for-each(fn(p) { run("patch", "--batch", "--fuzz=1", "-p1", "-d", "binutils-2.43.1", "-i", string-append("../", p)) },
+      list("0001-Revert-PR25882-.gnu.attributes-are-not-checked-for-s.patch",
+           "binutils-ld-fix-static-linking.patch", "CVE-2025-0840.patch", "CVE-2025-1153.patch", "CVE-2025-3198.patch"))
+  },
+  #:build, fn() {
+    run("env", "CC=vinix-cc", "AR=ar", "RANLIB=ranlib", "NM=nm", "AS=as", "LD=ld", "CC_FOR_BUILD=gcc", "CFLAGS=-O2 -std=gnu17", "CXX=false", "CXXCPP=vinix-cc -E -x c++", "PKG_CONFIG=false",
+        "binutils-2.43.1/configure", "--prefix=/usr", "--build=x86_64-pc-linux-gnu", "--host=x86_64-linux-musl",
+        "--target=x86_64-linux-musl", "--with-sysroot=/", "--with-system-zlib", "--without-zstd", "--disable-gold",
+        "--disable-gdb", "--disable-gprofng", "--disable-sim", "--disable-nls", "--disable-werror",
+        "--disable-multilib", "--disable-libctf", "--disable-shared", "--enable-deterministic-archives",
+        "--enable-new-dtags", "--enable-relro", "--enable-default-hash-style=gnu")
+    run("make")
+  },
+  #:check, fn() {
+    root := get-environment-variable("VPAC_MAKEPKG_ROOT")
+    for-each(fn(tool) {
+      run(string-append(root, "/lib/ld-musl-x86_64.so.1"), "--library-path", string-append(root, "/usr/lib"), tool, "--version")
+    }, list("gas/as-new", "ld/ld-new", "binutils/objdump"))
+  },
+  #:package, fn() {
+    run("make", string-append("DESTDIR=", pkgdir()), "install")
+    run("rm", "-f", string-append(pkgdir(), "/usr/share/info/dir"))
+    for-each(fn(la) { run("rm", la) }, glob(string-append(pkgdir(), "/usr/lib/*.la")))
+    run("install", "-Dm644", "binutils-2.43.1/COPYING3", string-append(pkgdir(), "/usr/share/licenses/binutils/COPYING3"))
+  })
