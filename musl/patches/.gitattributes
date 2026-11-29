@@ -1,0 +1,2 @@
+# Preserve upstream patch bytes, including their diff context.
+*.patch -text -whitespace
