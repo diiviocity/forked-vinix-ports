@@ -20,3 +20,13 @@ The X11 development sysroot feeds source builds of Xorg/Xvfb 21.1.16 and xf86-vi
 | `mesa-gl` | `24.0.9-r1` |
 | `mesa-glapi` | `24.0.9-r1` |
 | `llvm17-libs` | `17.0.6-r2` |
+
+For an inventory of the actual base archive and the index-resolved candidates, pass the archive's `lib/apk/db/installed` as the fifth argument to `release-closure`. Keep rows for different versions of the same name. The base archive supplies `busybox-binsh` and `ssl_client`, and the later network layer can refresh libraries already present. Both 3.21.7 archives contain 15 installed package records.
+
+```sh
+tar -xOf "$minirootfs" ./lib/apk/db/installed > "$state/installed"
+"$state/release-closure" "$arch" profiles.tsv "$main_index" "$community_index" \
+    "$state/installed" > "$state/release-inputs.tsv"
+```
+
+In this mode, `x11-sidecar` means that the release script requests the package by name. `x11-index-dependency` means the APK metadata pulls it into the dependency calculation. Verify those candidates against the source build or a file used by the image. The final staging commands remove the current Gallium and LLVM 19 libraries and copy the legacy DRI directory, `libGL.so*`, `libglapi.so*` and `libLLVM-17*.so` from the older stack. A packaged sidecar must give each installed path a single owner. [X11 file selection](https://github.com/vlang/vinix/blob/a58255423edea821aef9b2a0d10cb4091d59355a/scripts/build-x11-aarch64.sh#L475-L515)
