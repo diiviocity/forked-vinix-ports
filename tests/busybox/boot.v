@@ -1,5 +1,5 @@
-// v run tests/busybox/boot.v INSTALLED_ROOT VINIX_AMD64_ISO NEW_OUTPUT_DIRECTORY [--shell|--musl]
-// Run on x86_64 Linux with musl-gcc, bsdtar, GNU tar, xorriso and QEMU installed.
+// v run tests/busybox/boot.v INSTALLED_ROOT VINIX_ISO NEW_OUTPUT_DIRECTORY [MODE]
+// For ARM provide AARCH64_EFI_CODE and AARCH64_EFI_VARS, and CROSS_COMPILE for a cross GCC.
 module main
 
 import crypto.sha256
@@ -14,12 +14,22 @@ fn run(argv []string) ! {
 
 fn boot_image(root string, iso string, output string, mode string) ! {
 	shell := mode == '--shell'
-	musl := mode == '--musl'
+	arm := mode in ['--aarch64-musl', '--aarch64-userland']
+	userland := mode in ['--userland', '--aarch64-userland']
+	musl := mode in ['--musl', '--aarch64-musl']
+	machine := if arm { 'aarch64' } else { 'x86_64' }
+	loader := '/lib/ld-musl-${machine}.so.1'
 	if root == '/' || output == root || output.starts_with(root + '/') {
 		return error('place the output outside a separate BusyBox package root')
 	}
 	digest := sha256.sum(os.read_bytes(os.join_path(root, 'bin/busybox'))!).hex()
-	helper := if shell { 'serial-line' } else { 'busybox-probe' }
+	helper := if userland {
+		'userland-check.sh'
+	} else if shell {
+		'serial-line'
+	} else {
+		'busybox-probe'
+	}
 	if os.exists(os.join_path(root, 'etc/inittab')) || os.exists(os.join_path(root, helper)) {
 		return error('use a clean package root without a test helper or inittab')
 	}
@@ -30,45 +40,88 @@ fn boot_image(root string, iso string, output string, mode string) ! {
 	os.mkdir_all(os.join_path(additions, 'etc'))!
 	inittab := if shell {
 		"com1::respawn:/bin/sh -c '" + r'while printf "vinix> " && line=$(/serial-line); do eval "$line"; done' + "'"
+	} else if userland {
+		console := if arm { '/dev/console' } else { '/dev/com1' }
+		"::sysinit:/bin/sh -c 'exec /bin/sh /userland-check.sh >${console} 2>&1'"
 	} else {
 		'::sysinit:/busybox-probe'
 	}
 	os.write_file(os.join_path(additions, 'etc/inittab'), inittab + '\n')!
-	source := if shell { 'serial-line.v' } else { 'guest.v' }
-	mut compiler := [@VEXE, '-prod', '-gc', 'none']
 	mut loader_digest := ''
-	if musl {
-		loader_digest = sha256.sum(os.read_bytes(os.join_path(root, 'lib/ld-musl-x86_64.so.1'))!).hex()
-		specs := os.join_path(root, 'usr/lib/musl-gcc-sysroot.specs')
-		compiler << ['-musl', '-d', 'packaged_musl', '-cc', 'gcc', '-cflags',
-			'--sysroot=' + os.quoted_path(root) + ' -specs=' + os.quoted_path(specs)]
+	if userland {
+		os.cp(os.join_path(os.dir(@FILE), '..', 'userland', 'check.sh'), os.join_path(additions, helper))!
 	} else {
-		compiler << ['-cc', 'musl-gcc', '-cflags', '-static']
+		source := if shell { 'serial-line.v' } else { 'guest.v' }
+		mut compiler := [@VEXE, '-prod', '-gc', 'none']
+		if musl {
+			loader_digest = sha256.sum(os.read_bytes(os.join_path(root, loader.trim_left('/')))!).hex()
+			specs := os.join_path(root, 'usr/lib/musl-gcc-sysroot.specs')
+			target_cc := if arm { os.getenv('CROSS_COMPILE') + 'gcc' } else { 'gcc' }
+			if arm { compiler << ['-os', 'linux', '-arch', 'arm64'] }
+			compiler << ['-musl', '-d', 'packaged_musl', '-cc', target_cc, '-cflags',
+				'--sysroot=' + os.quoted_path(root) + ' -specs=' + os.quoted_path(specs)]
+		} else {
+			compiler << ['-cc', 'musl-gcc', '-cflags', '-static']
+		}
+		run([...compiler, '-o', os.join_path(additions, helper), os.join_path(os.dir(@FILE), source)])!
 	}
-	run([...compiler, '-o', os.join_path(additions, helper), os.join_path(os.dir(@FILE), source)])!
-	run(['bsdtar', '-xf', iso, '-C', os.dir(boot), 'boot/vinix', 'boot/limine-bios.sys',
-		'boot/limine-bios-cd.bin'])!
+	boot_files := if arm {
+		['boot/limine-uefi-cd.bin', 'EFI/BOOT/BOOTAA64.EFI']
+	} else {
+		['boot/limine-bios.sys', 'boot/limine-bios-cd.bin']
+	}
+	run(['bsdtar', '-xf', iso, '-C', os.dir(boot), 'boot/vinix', ...boot_files])!
 	os.write_file(os.join_path(boot, 'limine.conf'), 'timeout: 0\nserial: yes\n/BusyBox\n' +
 		'    protocol: limine\n    kernel_path: boot():/boot/vinix\n    resolution: 1024x768x32\n' +
 		'    kaslr: no\n    module_path: boot():/boot/initramfs.tar.gz\n    cmdline: vinix.disk=live\n')!
 	run(['tar', '--format=ustar', '--owner=0', '--group=0', '-czf', os.join_path(boot,
 		'initramfs.tar.gz'), '-C', root, '.', '-C', additions, './etc', './' + helper])!
 	test_iso := os.join_path(output, if shell { 'busybox-shell.iso' } else { 'busybox.iso' })
-	run(['xorriso', '-as', 'mkisofs', '-R', '-r', '-b', 'boot/limine-bios-cd.bin', '-no-emul-boot',
-		'-boot-load-size', '4', '-boot-info-table', '-o', test_iso, os.dir(boot)])!
+	cd_boot := if arm {
+		['-e', 'boot/limine-uefi-cd.bin', '-no-emul-boot']
+	} else {
+		['-b', 'boot/limine-bios-cd.bin', '-no-emul-boot', '-boot-load-size', '4', '-boot-info-table']
+	}
+	run(['xorriso', '-as', 'mkisofs', '-R', '-r', ...cd_boot, '-o', test_iso, os.dir(boot)])!
 	if shell {
 		println('Interactive serial shell image: ${test_iso}')
 		return
 	}
 	log := os.join_path(output, 'serial.log')
-	run(['timeout', '90s', 'qemu-system-x86_64', '-machine', 'q35', '-accel', 'tcg', '-cpu', 'max',
-		'-m', '1024', '-smp', '2', '-vga', 'std', '-cdrom', test_iso, '-boot', 'd', '-nic', 'none',
-		'-display', 'none', '-monitor', 'none', '-serial', 'file:' + log, '-no-reboot'])!
+	mut emulator := if arm {
+		code := os.getenv('AARCH64_EFI_CODE')
+		vars := os.join_path(output, 'vars.fd')
+		os.cp(os.getenv('AARCH64_EFI_VARS'), vars)!
+		['qemu-system-aarch64', '-machine', 'virt', '-device', 'ramfb', '-drive',
+			'if=pflash,format=raw,readonly=on,file=' + code, '-drive',
+			'if=pflash,format=raw,file=' + vars, '-device', 'virtio-scsi-pci,id=scsi0', '-drive',
+			'if=none,id=cd0,media=cdrom,readonly=on,file=' + test_iso, '-device',
+			'scsi-cd,drive=cd0,bus=scsi0.0,bootindex=1']
+	} else {
+		['qemu-system-x86_64', '-machine', 'q35', '-vga', 'std', '-cdrom', test_iso, '-boot', 'd']
+	}
+	memory := if userland {
+		'512'
+	} else if arm {
+		'384'
+	} else {
+		'1024'
+	}
+	emulator << ['-accel', 'tcg', '-cpu', 'max', '-m', memory, '-smp', '2', '-nic', 'none', '-display',
+		'none', '-monitor', 'none', '-serial', 'file:' + log, '-no-reboot']
+	run(['timeout', '120s', ...emulator])!
 	lines := os.read_lines(log)!.map(it.trim_space())
+	if userland {
+		if 'VPAC USERLAND GUEST PASS' !in lines {
+			return error('userland guest verification failed; see ${log}')
+		}
+		println('Vinix ${machine} userland checks passed. See ${log}')
+		return
+	}
 	if '${digest}  /bin/busybox' !in lines || 'VPAC BUSYBOX GUEST PASS' !in lines {
 		return error('guest verification failed; see ${log}')
 	}
-	if musl && '${loader_digest}  /lib/ld-musl-x86_64.so.1' !in lines {
+	if musl && '${loader_digest}  ${loader}' !in lines {
 		return error('guest musl differs from the packaged loader; see ${log}')
 	}
 	println('Vinix booted the installed BusyBox ${digest}. See ${log}')
@@ -76,8 +129,9 @@ fn boot_image(root string, iso string, output string, mode string) ! {
 
 fn main() {
 	mode := if os.args.len == 5 { os.args[4] } else { '' }
-	if os.args.len != 4 && mode !in ['--shell', '--musl'] {
-		eprintln('usage: boot.v INSTALLED_ROOT VINIX_AMD64_ISO NEW_OUTPUT_DIRECTORY [--shell|--musl]')
+	if os.args.len != 4 && mode !in ['--shell', '--musl', '--aarch64-musl', '--userland',
+		'--aarch64-userland'] {
+		eprintln('usage: boot.v INSTALLED_ROOT VINIX_ISO NEW_OUTPUT_DIRECTORY [--shell|--musl|--aarch64-musl|--userland|--aarch64-userland]')
 		exit(2)
 	}
 	output := os.abs_path(os.args[3])
