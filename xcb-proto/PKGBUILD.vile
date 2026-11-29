@@ -1,0 +1,22 @@
+defpkgbuild(xcb-proto,
+  #:pkgname, "xcb-proto",
+  #:pkgver, "1.17.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "XCB protocol XML and host-side generator modules",
+  #:arch, [#:any],
+  #:license, "MIT",
+  #:url, "https://xcb.freedesktop.org/",
+  #:source, ["https://xorg.freedesktop.org/archive/individual/proto/xcb-proto-1.17.0.tar.xz"],
+  #:sha256sums, ["2c1bacd2110f4799f74de6ebb714b94cf6f80fb112316b1219480fd22562148c"],
+
+  #:build, fn() {
+    run("env", "am_cv_python_pythondir=/usr/share/xcbgen-python", "xcb-proto-1.17.0/configure", "--prefix=/usr")
+    run("make")
+  },
+  #:check, fn() {
+    run("grep", "-F", "/usr/share/xcbgen-python", "xcb-proto.pc")
+  },
+  #:package, fn() {
+    run("make", "install", "am__py_compile=:", string-append("DESTDIR=", pkgdir()))
+    run("install", "-Dm644", "xcb-proto-1.17.0/COPYING", string-append(pkgdir(), "/usr/share/licenses/xcb-proto/COPYING"))
+  })

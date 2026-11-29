@@ -1,0 +1,31 @@
+defpkgbuild(libxau,
+  #:pkgname, "libxau",
+  #:pkgver, "1.0.11",
+  #:pkgrel, 1,
+  #:pkgdesc, "X11 authorization library",
+  #:arch, [#:x86-64],
+  #:license, "MIT",
+  #:url, "https://xorg.freedesktop.org/",
+  #:depends, ["musl"],
+  #:makedepends, ["xorgproto"],
+  #:source, ["https://xorg.freedesktop.org/archive/individual/lib/libXau-1.0.11.tar.xz"],
+  #:sha256sums, ["f3fa3282f5570c3f6bd620244438dbfbdd580fc80f02f549587a0f8ab329bbeb"],
+
+  #:build, fn() {
+    root := get-environment-variable("VPAC_MAKEPKG_ROOT")
+    run("env", "-u", "CPATH", "-u", "C_INCLUDE_PATH", "-u", "LIBRARY_PATH", "CC=vinix-cc",
+        "PKG_CONFIG_PATH=", string-append("PKG_CONFIG_LIBDIR=", root, "/usr/lib/pkgconfig:", root, "/usr/share/pkgconfig"),
+        string-append("PKG_CONFIG_SYSROOT_DIR=", root),
+        "libXau-1.0.11/configure", "--build=x86_64-pc-linux-gnu", "--host=x86_64-linux-musl", "--prefix=/usr")
+    run("make")
+  },
+  #:check, fn() {
+    root := get-environment-variable("VPAC_MAKEPKG_ROOT")
+    run("make", "Autest")
+    run(string-append(root, "/lib/ld-musl-x86_64.so.1"), "--library-path", ".libs", ".libs/Autest")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("find", pkgdir(), "-name", "*.la", "-delete")
+    run("install", "-Dm644", "libXau-1.0.11/COPYING", string-append(pkgdir(), "/usr/share/licenses/libxau/COPYING"))
+  })

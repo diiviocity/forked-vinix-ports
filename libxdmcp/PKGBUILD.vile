@@ -1,0 +1,31 @@
+defpkgbuild(libxdmcp,
+  #:pkgname, "libxdmcp",
+  #:pkgver, "1.1.5",
+  #:pkgrel, 1,
+  #:pkgdesc, "X display manager control protocol library",
+  #:arch, [#:x86-64],
+  #:license, "MIT",
+  #:url, "https://xorg.freedesktop.org/",
+  #:depends, ["musl"],
+  #:makedepends, ["xorgproto"],
+  #:source, ["https://xorg.freedesktop.org/archive/individual/lib/libXdmcp-1.1.5.tar.xz"],
+  #:sha256sums, ["d8a5222828c3adab70adf69a5583f1d32eb5ece04304f7f8392b6a353aa2228c"],
+
+  #:build, fn() {
+    root := get-environment-variable("VPAC_MAKEPKG_ROOT")
+    run("env", "-u", "CPATH", "-u", "C_INCLUDE_PATH", "-u", "LIBRARY_PATH", "CC=vinix-cc",
+        "PKG_CONFIG_PATH=", string-append("PKG_CONFIG_LIBDIR=", root, "/usr/lib/pkgconfig:", root, "/usr/share/pkgconfig"),
+        string-append("PKG_CONFIG_SYSROOT_DIR=", root),
+        "libXdmcp-1.1.5/configure", "--build=x86_64-pc-linux-gnu", "--host=x86_64-linux-musl", "--prefix=/usr", "--disable-docs")
+    run("make")
+  },
+  #:check, fn() {
+    root := get-environment-variable("VPAC_MAKEPKG_ROOT")
+    run("make", "-C", "test", "Array")
+    run(string-append(root, "/lib/ld-musl-x86_64.so.1"), "--library-path", ".libs", "test/.libs/Array")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("find", pkgdir(), "-name", "*.la", "-delete")
+    run("install", "-Dm644", "libXdmcp-1.1.5/COPYING", string-append(pkgdir(), "/usr/share/licenses/libxdmcp/COPYING"))
+  })

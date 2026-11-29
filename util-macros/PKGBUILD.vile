@@ -1,0 +1,22 @@
+defpkgbuild(util-macros,
+  #:pkgname, "util-macros",
+  #:pkgver, "1.20.1",
+  #:pkgrel, 1,
+  #:pkgdesc, "X.Org Autoconf macros",
+  #:arch, [#:any],
+  #:license, "MIT",
+  #:url, "https://xorg.freedesktop.org/",
+  #:source, ["https://xorg.freedesktop.org/archive/individual/util/util-macros-1.20.1.tar.xz"],
+  #:sha256sums, ["0b308f62dce78ac0f4d9de6888234bf170f276b64ac7c96e99779bb4319bcef5"],
+
+  #:build, fn() {
+    run("util-macros-1.20.1/configure", "--prefix=/usr")
+    run("make")
+  },
+  #:check, fn() {
+    run("test", "-s", "xorg-macros.m4")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("install", "-Dm644", "util-macros-1.20.1/COPYING", string-append(pkgdir(), "/usr/share/licenses/util-macros/COPYING"))
+  })
