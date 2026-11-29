@@ -1,0 +1,25 @@
+defpkgbuild(libunistring,
+  #:pkgname, "libunistring",
+  #:pkgver, "1.2",
+  #:pkgrel, 1,
+  #:pkgdesc, "Unicode string validation, conversion and normalization",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://www.gnu.org/software/libunistring/",
+  #:license, "GPL-2.0-or-later OR LGPL-3.0-or-later",
+  #:depends, ["musl"],
+  #:source, ["https://ftp.gnu.org/gnu/libunistring/libunistring-1.2.tar.xz"],
+  #:sha256sums, ["632bd65ed74a881ca8a0309a1001c428bd1cbd5cd7ddbf8cedcd2e65f4dcdc44"],
+  #:build, fn() {
+    run("vinix-configure", "libunistring-1.2/configure")
+    run("make")
+  },
+  #:check, fn() {
+    run("vinix-cc", "-I.", "-Ilib", "-Ilibunistring-1.2/lib", "-Ilibunistring-1.2/tests",
+        "libunistring-1.2/tests/unistr/test-u8-check.c", "-Llib/.libs", "-lunistring", "-o", "test-u8-check")
+    run("vinix-run", "--library-path", "lib/.libs", "./test-u8-check")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("find", pkgdir(), "-name", "*.la", "-delete")
+    run("install", "-Dm644", "libunistring-1.2/COPYING.LIB", string-append(pkgdir(), "/usr/share/licenses/libunistring/COPYING.LIB"))
+  })
