@@ -1,9 +1,9 @@
 defpkgbuild(libuuid,
   #:pkgname, "libuuid",
   #:pkgver, "2.40.4",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "UUID library and development files from util-linux",
-  #:arch, [#:x86-64],
+  #:arch, [#:x86-64, #:aarch64],
   #:license, "BSD-3-Clause",
   #:url, "https://www.kernel.org/pub/linux/utils/util-linux/",
   #:depends, ["musl"],
@@ -12,20 +12,14 @@ defpkgbuild(libuuid,
   #:sha256sums, ["5c1daf733b04e9859afdc3bd87cc481180ee0f88b5c0946b16fdec931975fb79"],
 
   #:build, fn() {
-    root := get-environment-variable("VPAC_MAKEPKG_ROOT")
-    run("env", "-u", "CPATH", "-u", "C_INCLUDE_PATH", "-u", "LIBRARY_PATH",
-        "CC=vinix-cc",
-        "PKG_CONFIG_PATH=", string-append("PKG_CONFIG_LIBDIR=", root, "/usr/lib/pkgconfig"),
-        string-append("PKG_CONFIG_SYSROOT_DIR=", root),
-        "util-linux-2.40.4/configure", "--build=x86_64-pc-linux-gnu", "--host=x86_64-linux-musl",
-        "--prefix=/usr", "--disable-all-programs", "--enable-libuuid", "--without-python",
+    run("vinix-configure", "util-linux-2.40.4/configure",
+        "--disable-all-programs", "--enable-libuuid", "--without-python",
         "--disable-nls", "--disable-asciidoc")
     run("make", "libuuid.la", "libuuid/uuid.pc")
   },
   #:check, fn() {
-    root := get-environment-variable("VPAC_MAKEPKG_ROOT")
     run("make", "test_uuid_parser")
-    run(string-append(root, "/lib/ld-musl-x86_64.so.1"), "--library-path", ".libs", ".libs/test_uuid_parser")
+    run("vinix-run", "--library-path", ".libs", ".libs/test_uuid_parser")
   },
   #:package, fn() {
     run("install", "-d", string-append(pkgdir(), "/usr/lib"))

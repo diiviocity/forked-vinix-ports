@@ -1,9 +1,12 @@
+cross := get-environment-variable("CROSS_COMPILE")
+prefix := if string?(cross) { cross } else { "" }
+
 defpkgbuild(bzip2,
   #:pkgname, "bzip2",
   #:pkgver, "1.0.8",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "Block-sorting compressor and libbz2",
-  #:arch, [#:x86-64],
+  #:arch, [#:x86-64, #:aarch64],
   #:license, "bzip2-1.0.6",
   #:url, "https://sourceware.org/bzip2/",
   #:depends, ["musl"],
@@ -17,12 +20,11 @@ defpkgbuild(bzip2,
   #:build, fn() {
     run("make", "-C", "bzip2-1.0.8", "-f", "Makefile-libbz2_so", "CC=vinix-cc")
     run("ln", "-s", "libbz2.so.1.0.8", "bzip2-1.0.8/libbz2.so.1")
-    run("make", "-C", "bzip2-1.0.8", "CC=vinix-cc", "libbz2.a", "bzip2recover")
+    run("make", "-C", "bzip2-1.0.8", "CC=vinix-cc", string-append("AR=", prefix, "ar"), string-append("RANLIB=", prefix, "ranlib"), "libbz2.a", "bzip2recover")
   },
   #:check, fn() {
-    root := get-environment-variable("VPAC_MAKEPKG_ROOT")
     run("cp", "bzip2-1.0.8/sample1.bz2", "input.bz2")
-    run(string-append(root, "/lib/ld-musl-x86_64.so.1"), "--library-path", "bzip2-1.0.8",
+    run("vinix-run", "--library-path", "bzip2-1.0.8",
         "bzip2-1.0.8/bzip2-shared", "-dk", "input.bz2")
     run("cmp", "input", "bzip2-1.0.8/sample1.ref")
   },

@@ -1,9 +1,9 @@
 defpkgbuild(pkgconf,
   #:pkgname, "pkgconf",
   #:pkgver, "2.3.0",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "Query compiler and linker flags for installed libraries",
-  #:arch, [#:x86-64],
+  #:arch, [#:x86-64, #:aarch64],
   #:license, "ISC",
   #:url, "https://pkgconf.org/",
   #:depends, ["musl"],
@@ -11,15 +11,13 @@ defpkgbuild(pkgconf,
   #:sha256sums, ["3a9080ac51d03615e7c1910a0a2a8df08424892b5f13b0628a204d3fcce0ea8b"],
 
   #:build, fn() {
-    run("env", "CC=vinix-cc", "pkgconf-2.3.0/configure", "--prefix=/usr",
-        "--build=x86_64-pc-linux-gnu", "--host=x86_64-linux-musl",
+    run("vinix-configure", "pkgconf-2.3.0/configure",
         "--with-pkg-config-dir=/usr/local/lib/pkgconfig:/usr/local/share/pkgconfig:/usr/lib/pkgconfig:/usr/share/pkgconfig")
     run("make")
   },
   #:check, fn() {
-    root := get-environment-variable("VPAC_MAKEPKG_ROOT")
     run("env", "PKG_CONFIG_PATH=", "PKG_CONFIG_LIBDIR=.",
-        string-append(root, "/lib/ld-musl-x86_64.so.1"), "--library-path", ".libs",
+        "vinix-run", "--library-path", ".libs",
         ".libs/pkgconf", "--exact-version=2.3.0", "libpkgconf")
   },
   #:package, fn() {

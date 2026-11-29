@@ -1,25 +1,20 @@
 defpkgbuild(make,
   #:pkgname, "make",
   #:pkgver, "4.4.1",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "GNU Make for Vinix",
-  #:arch, [#:x86-64],
+  #:arch, [#:x86-64, #:aarch64],
   #:url, "https://www.gnu.org/software/make/",
   #:license, "GPL-3.0-or-later",
   #:depends, ["musl"],
   #:source, ["https://distfiles.alpinelinux.org/distfiles/v3.21/make-4.4.1.tar.gz"],
   #:sha256sums, ["dd16fb1d67bfab79a72f5e8390735c49e3e8e70b4945a15ab1f81ddb78658fb3"],
   #:build, fn() {
-    root := get-environment-variable("VPAC_MAKEPKG_ROOT")
-    cc := string-append("CC=gcc --sysroot=", root, " -specs=", root, "/usr/lib/musl-gcc-sysroot.specs")
-    run("env", cc, "CFLAGS=-O2 -std=gnu17", "make-4.4.1/configure", "--prefix=/usr", "--build=x86_64-pc-linux-gnu",
-        "--host=x86_64-linux-musl", "--disable-nls", "--without-guile")
+    run("env", "CFLAGS=-O2 -std=gnu17", "vinix-configure", "make-4.4.1/configure", "--disable-nls", "--without-guile")
     run("make")
   },
   #:check, fn() {
-    root := get-environment-variable("VPAC_MAKEPKG_ROOT")
-    run(string-append(root, "/lib/ld-musl-x86_64.so.1"), "--library-path", string-append(root, "/usr/lib"),
-        "./make", "-f", "/dev/null", "--eval=all: ; @echo Vinix make works", "all")
+    run("vinix-run", "./make", "-f", "/dev/null", "--eval=all: ; @echo Vinix make works", "all")
   },
   #:package, fn() {
     run("make", string-append("DESTDIR=", pkgdir()), "install")

@@ -1,32 +1,33 @@
+cross := get-environment-variable("CROSS_COMPILE")
+prefix := if string?(cross) { cross } else { "" }
+
 defpkgbuild(zstd,
   #:pkgname, "zstd",
   #:pkgver, "1.6.0",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "Zstandard compression library and development headers",
-  #:arch, [#:x86-64],
+  #:arch, [#:x86-64, #:aarch64],
   #:license, "BSD-3-Clause OR GPL-2.0-only",
   #:url, "https://facebook.github.io/zstd/",
   #:depends, ["musl"],
   #:source, ["zstd-1.6.0.tar.gz::https://github.com/facebook/zstd/archive/refs/tags/v1.6.0.tar.gz"],
   #:sha256sums, ["289bb207935e5b4f241239f9832e665fa6b9636c3f87f479e125371e13842b8e"],
   #:build, fn() {
-    run("make", "-C", "zstd-1.6.0/lib", "CC=vinix-cc", "libzstd-release")
+    run("make", "-C", "zstd-1.6.0/lib", "CC=vinix-cc", string-append("AR=", prefix, "ar"), string-append("RANLIB=", prefix, "ranlib"), "libzstd-release")
   },
   #:check, fn() {
-    root := get-environment-variable("VPAC_MAKEPKG_ROOT")
-    loader := string-append(root, "/lib/ld-musl-x86_64.so.1")
     for-each(fn(program) {
       run("vinix-cc", "-Izstd-1.6.0/lib", string-append("zstd-1.6.0/examples/", program, ".c"),
           "-Lzstd-1.6.0/lib", "-lzstd", "-o", program)
     }, list("simple_compression", "simple_decompression"))
     run("cp", "zstd-1.6.0/README.md", "sample")
-    run(loader, "--library-path", "zstd-1.6.0/lib", "./simple_compression", "sample")
-    run(loader, "--library-path", "zstd-1.6.0/lib", "./simple_decompression", "sample.zst")
+    run("vinix-run", "--library-path", "zstd-1.6.0/lib", "./simple_compression", "sample")
+    run("vinix-run", "--library-path", "zstd-1.6.0/lib", "./simple_decompression", "sample.zst")
     run("zstd", "--quiet", "--decompress", "sample.zst", "-o", "decoded")
     run("cmp", "sample", "decoded")
   },
   #:package, fn() {
-    run("make", "-C", "zstd-1.6.0/lib", "CC=vinix-cc", "PREFIX=/usr", string-append("DESTDIR=", pkgdir()),
+    run("make", "-C", "zstd-1.6.0/lib", "CC=vinix-cc", string-append("AR=", prefix, "ar"), string-append("RANLIB=", prefix, "ranlib"), "PREFIX=/usr", string-append("DESTDIR=", pkgdir()),
         "install-shared", "install-includes", "install-pc")
     for-each(fn(name) {
       run("install", "-Dm644", string-append("zstd-1.6.0/", name), string-append(pkgdir(), "/usr/share/licenses/zstd/", name))
