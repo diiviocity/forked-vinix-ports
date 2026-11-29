@@ -36,6 +36,7 @@ cp -R musl busybox "$work/"
 export MAKEFLAGS=-j1
 v -o "$work/feed" tests/feed.v
 v -o "$work/vinix-cc" tools/vinix-cc.v
+ln -s vinix-cc "$work/vinix-c++"
 export PATH="$work:$PATH"
 vpac --native-build "$work/musl/PKGBUILD.vile" "$work/musl.txt"
 "$work/feed" keys "$work/test-keys"
