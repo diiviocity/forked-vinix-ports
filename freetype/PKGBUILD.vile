@@ -1,0 +1,36 @@
+defpkgbuild(freetype,
+  #:pkgname, "freetype",
+  #:pkgver, "2.13.3",
+  #:pkgrel, 1,
+  #:pkgdesc, "Font parsing and glyph rendering library",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://freetype.org/",
+  #:license, "FTL OR GPL-2.0-or-later",
+  #:depends, ["musl", "brotli", "bzip2", "libpng", "zlib"],
+  #:source, ["https://download.savannah.gnu.org/releases/freetype/freetype-2.13.3.tar.xz",
+             "https://raw.githubusercontent.com/alpinelinux/aports/a7de3e63cc8015474a4feadd8bb7c0ecc097b1fa/main/freetype/pcf-family-names.patch",
+             "https://raw.githubusercontent.com/alpinelinux/aports/a7de3e63cc8015474a4feadd8bb7c0ecc097b1fa/main/freetype/subpixel.patch",
+             "https://raw.githubusercontent.com/alpinelinux/aports/a7de3e63cc8015474a4feadd8bb7c0ecc097b1fa/main/freetype/table-validation-modules.patch", "glyph.c"],
+  #:sha256sums, ["0550350666d427c74daeb85d5ac7bb353acba5f76956395995311a9c6f063289",
+                 "5fc0fa5b1ea27721df648e3b1510b89f749f3a8a381c83a4324471efa46be0a1",
+                 "2842df91ec228e40e34ffaea5f60137a311106e1e1a125a5af67fcf530eeb5e0",
+                 "90a6a88e59ad8dabfe8e66145e77d6a7c648b0c3439ac341766e3667d144f33f",
+                 "4d9fea1d329631a7b9f6e045a11f93490f8e6bce3fa374ca45ef622ac82ca19c"],
+  #:prepare, fn() {
+    run("patch", "--batch", "-d", "freetype-2.13.3", "-p1", "-i", "../pcf-family-names.patch")
+    run("patch", "--batch", "-d", "freetype-2.13.3", "-p1", "-i", "../subpixel.patch")
+    run("patch", "--batch", "-d", "freetype-2.13.3", "-p1", "-i", "../table-validation-modules.patch")
+  },
+  #:build, fn() {
+    run("vinix-meson", "freetype-2.13.3", "build", "-Ddefault_library=both",
+        "-Dbrotli=enabled", "-Dbzip2=enabled", "-Dpng=enabled", "-Dzlib=system", "-Dharfbuzz=disabled")
+    run("meson", "compile", "-C", "build", "-j2")
+  },
+  #:check, fn() {
+    run("vinix-cc", "-Ibuild/include", "-Ifreetype-2.13.3/include", "glyph.c", "-Lbuild", "-lfreetype", "-o", "glyph")
+    run("vinix-run", "--library-path", "build", "./glyph")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("install", "-Dm644", "freetype-2.13.3/docs/FTL.TXT", string-append(pkgdir(), "/usr/share/licenses/freetype/FTL.TXT"))
+  })
