@@ -1,21 +1,18 @@
 defpkgbuild(xtrans,
   #:pkgname, "xtrans",
   #:pkgver, "1.5.2",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "X.Org transport implementation headers",
   #:arch, [#:any],
   #:license, "MIT",
   #:url, "https://xorg.freedesktop.org/",
+  #:depends, ["xorgproto"],
   #:makedepends, ["musl"],
   #:source, ["https://xorg.freedesktop.org/archive/individual/lib/xtrans-1.5.2.tar.xz"],
   #:sha256sums, ["5c5cbfe34764a9131d048f03c31c19e57fb4c682d67713eab6a65541b4dff86c"],
 
   #:build, fn() {
-    root := get-environment-variable("VPAC_MAKEPKG_ROOT")
-    run("env", "-u", "CPATH", "-u", "C_INCLUDE_PATH", "-u", "LIBRARY_PATH", "CC=vinix-cc",
-        "PKG_CONFIG_PATH=", string-append("PKG_CONFIG_LIBDIR=", root, "/usr/lib/pkgconfig:", root, "/usr/share/pkgconfig"),
-        string-append("PKG_CONFIG_SYSROOT_DIR=", root),
-        "xtrans-1.5.2/configure", "--build=x86_64-pc-linux-gnu", "--host=x86_64-linux-musl", "--prefix=/usr", "--disable-docs")
+    run("vinix-configure", "xtrans-1.5.2/configure", "--disable-docs")
     run("make")
   },
   #:check, fn() {
