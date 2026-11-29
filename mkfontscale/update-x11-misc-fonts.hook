@@ -1,0 +1,12 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Path
+Target = usr/share/fonts/X11/misc/*.pcf.gz
+
+[Action]
+Description = Updating the X11 bitmap font directory
+When = PostTransaction
+Depends = mkfontscale
+Exec = /usr/bin/mkfontscale -b -s -l /usr/share/fonts/X11/misc

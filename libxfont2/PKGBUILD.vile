@@ -1,0 +1,31 @@
+defpkgbuild(libxfont2,
+  #:pkgname, "libxfont2",
+  #:pkgver, "2.0.7",
+  #:pkgrel, 1,
+  #:pkgdesc, "X.Org X11 libXfont2 runtime library",
+  #:arch, [#:x86-64, #:aarch64],
+  #:license, "MIT",
+  #:url, "https://www.x.org/",
+  #:depends, ["libfontenc", "freetype", "zlib"],
+  #:makedepends, ["xorgproto", "xtrans"],
+  #:source, ["https://www.x.org/pub/individual/lib/libXfont2-2.0.7.tar.xz"],
+  #:sha256sums, ["8b7b82fdeba48769b69433e8e3fbb984a5f6bf368b0d5f47abeec49de3e58efb"],
+
+  #:prepare, fn() {
+    ; Requires.private already supplies zlib's linker flags at the consumer's prefix.
+    run("sed", "-i", "s/@Z_LIBS@ //", "libXfont2-2.0.7/xfont2.pc.in")
+  },
+  #:build, fn() {
+    run("vinix-configure", "libXfont2-2.0.7/configure")
+    run("make")
+  },
+  #:check, fn() {
+    run("test", "-s", ".libs/libXfont2.so")
+    run("readelf", "-d", ".libs/libXfont2.so")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("find", pkgdir(), "-name", "*.la", "-delete")
+    run("install", "-Dm644", "libXfont2-2.0.7/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/libxfont2/COPYING"))
+  })

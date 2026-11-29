@@ -1,0 +1,30 @@
+defpkgbuild(mkfontscale,
+  #:pkgname, "mkfontscale",
+  #:pkgver, "1.2.3",
+  #:pkgrel, 1,
+  #:pkgdesc, "Scalable font index generator for X",
+  #:arch, [#:x86-64, #:aarch64],
+  #:license, "MIT",
+  #:url, "https://www.x.org/",
+  #:depends, ["libfontenc", "freetype", "zlib", "bzip2"],
+  #:makedepends, ["xorgproto"],
+  #:source, ["https://xorg.freedesktop.org/archive/individual/app/mkfontscale-1.2.3.tar.xz", "update-x11-misc-fonts.hook"],
+  #:sha256sums, [
+    "2921cdc344f1acee04bcd6ea1e29565c1308263006e134a9ee38cf9c9d6fe75e",
+    "3d34e8785692b8df97e86c539004f4fb45bebd0239535bb3e52999cf3aea56ac"
+  ],
+
+  #:build, fn() {
+    run("vinix-configure", "mkfontscale-1.2.3/configure")
+    run("make")
+  },
+  #:check, fn() {
+    run("vinix-run", "./mkfontscale", "-v")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("install", "-Dm644", "update-x11-misc-fonts.hook",
+        string-append(pkgdir(), "/usr/share/libalpm/hooks/60-update-x11-misc-fonts.hook"))
+    run("install", "-Dm644", "mkfontscale-1.2.3/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/mkfontscale/COPYING"))
+  })
