@@ -1,7 +1,7 @@
 defpkgbuild(ca-certificates-bundle,
   #:pkgname, "ca-certificates-bundle",
   #:pkgver, "20261020",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "Mozilla TLS certificate authorities for Vinix",
   #:arch, [#:any],
   #:url, "https://gitlab.alpinelinux.org/alpine/ca-certificates",
@@ -13,6 +13,9 @@ defpkgbuild(ca-certificates-bundle,
   ; server-auth trust selection as Alpine. certdata.stamp also splits the PEMs.
   #:build, fn() {
     run("make", "-C", "ca-certificates-20261020", "certdata.stamp")
+    ; libarchive also extracts this port under the bootstrap C locale.
+    run("mv", "ca-certificates-20261020/NetLock_Arany_=Class_Gold=_Főtanúsítvány.crt",
+        "ca-certificates-20261020/NetLock_Arany_Class_Gold.crt")
   },
   #:check, fn() {
     run("grep", "-q", "^-----BEGIN CERTIFICATE-----$", "ca-certificates-20261020/cert.pem")
