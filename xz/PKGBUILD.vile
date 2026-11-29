@@ -17,7 +17,7 @@ defpkgbuild(xz,
         "-DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY", "-DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=ONLY",
         "-DCMAKE_FIND_ROOT_PATH_MODE_PROGRAM=NEVER", "-DCMAKE_INSTALL_PREFIX=/usr", "-DCMAKE_INSTALL_LIBDIR=lib",
         "-DBUILD_SHARED_LIBS=ON", "-DXZ_NLS=OFF", "-DBUILD_TESTING=OFF")
-    run("cmake", "--build", "build", "--parallel", "1")
+    run("cmake", "--build", "build")
   },
   #:check, fn() {
     root := get-environment-variable("VPAC_MAKEPKG_ROOT")
