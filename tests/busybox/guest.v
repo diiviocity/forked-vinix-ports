@@ -6,11 +6,14 @@ import os
 #include <fcntl.h>
 #include <unistd.h>
 #include <sys/reboot.h>
+#include <malloc.h>
 
 fn C.open(&char, int, ...) int
 fn C.dup2(int, int) int
 fn C.close(int) int
 fn C.reboot(int) int
+fn C.malloc_trim(uint) int
+fn C.malloc_usable_size(voidptr) uint
 
 fn run(argv []string) !string {
 	result := os.exec(argv)
@@ -39,6 +42,29 @@ fn verify() ! {
 	check(['/bin/busybox', 'ash', '-c', r'echo $((3 * 7))'], '21')!
 	check(['/bin/cat', '/etc/inittab'], '::sysinit:/busybox-probe')!
 	println(run(['/bin/busybox', 'sha256sum', '/bin/busybox'])!)
+	$if packaged_musl ? {
+		listing := run(['/lib/ld-musl-x86_64.so.1', '--list', '/busybox-probe'])!
+		if !listing.contains('libc.musl-x86_64.so.1 => /lib/ld-musl-x86_64.so.1') {
+			return error('unexpected dynamic dependencies: ${listing}')
+		}
+		println(listing)
+		println(run(['/bin/busybox', 'sha256sum', '/lib/ld-musl-x86_64.so.1'])!)
+		// A freed 256 KiB mapping falls in a retained bucket in the Vinix allocator.
+		C.malloc_trim(0)
+		buffer := unsafe { C.malloc(256 * 1024) }
+		if buffer == unsafe { nil } {
+			return error('malloc failed to provide 256 KiB')
+		}
+		capacity := C.malloc_usable_size(buffer)
+		unsafe { C.free(buffer) }
+		if capacity < 256 * 1024 {
+			return error('malloc supplied a truncated allocation')
+		}
+		if C.malloc_trim(0) == 0 {
+			return error('malloc_trim did not release a mapping after free')
+		}
+		println('Packaged musl released a mapping with malloc_trim.')
+	}
 }
 
 fn main() {
