@@ -1,0 +1,36 @@
+defpkgbuild(xz,
+  #:pkgname, "xz",
+  #:pkgver, "5.8.4",
+  #:pkgrel, 1,
+  #:pkgdesc, "XZ and LZMA compression tools and shared library",
+  #:arch, [#:x86-64],
+  #:license, "0BSD AND LGPL-2.1-or-later AND GPL-2.0-or-later",
+  #:url, "https://tukaani.org/xz/",
+  #:depends, ["musl"],
+  #:source, ["https://github.com/tukaani-project/xz/archive/refs/tags/v5.8.4/xz-5.8.4.tar.gz"],
+  #:sha256sums, ["b6b34c52e672e810d339db14e0c10b5b6f5f67a30d8d05cdac5d8cb4d82f78d5"],
+  #:build, fn() {
+    root := get-environment-variable("VPAC_MAKEPKG_ROOT")
+    run("cmake", "-S", "xz-5.8.4", "-B", "build", "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_SYSTEM_NAME=Linux", "-DCMAKE_SYSTEM_PROCESSOR=x86_64", "-DCMAKE_C_COMPILER=vinix-cc",
+        string-append("-DCMAKE_SYSROOT=", root), "-DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=ONLY",
+        "-DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY", "-DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=ONLY",
+        "-DCMAKE_FIND_ROOT_PATH_MODE_PROGRAM=NEVER", "-DCMAKE_INSTALL_PREFIX=/usr", "-DCMAKE_INSTALL_LIBDIR=lib",
+        "-DBUILD_SHARED_LIBS=ON", "-DXZ_NLS=OFF", "-DBUILD_TESTING=OFF")
+    run("cmake", "--build", "build", "--parallel", "1")
+  },
+  #:check, fn() {
+    root := get-environment-variable("VPAC_MAKEPKG_ROOT")
+    loader := string-append(root, "/lib/ld-musl-x86_64.so.1")
+    run("cp", "xz-5.8.4/README", "original")
+    run("cp", "original", "roundtrip")
+    run(loader, "--library-path", "build", "build/xz", "--threads=1", "roundtrip")
+    run(loader, "--library-path", "build", "build/xz", "-d", "roundtrip.xz")
+    run("cmp", "original", "roundtrip")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    for-each(fn(name) {
+      run("install", "-Dm644", string-append("xz-5.8.4/", name), string-append(pkgdir(), "/usr/share/licenses/xz/", name))
+    }, list("COPYING", "COPYING.0BSD", "COPYING.GPLv2", "COPYING.GPLv3", "COPYING.LGPLv2.1"))
+  })
