@@ -48,3 +48,30 @@ Both desktop builders then remove `libOSMesa.so*`, `libGLU.so*` and `libxatracke
 | `apk-tools`, `alpine-keys` | Build target vpac and its OpenPGP dependencies. Update the Vinix `pkg` frontend, package persistence and release image checks that currently use APK paths. Install the release public key through a trusted image and verify on both architectures that vpac rejects a tampered package. |
 
 The pinned archives and live v3.21 indexes in the November 2026 worker inventory yield 239 input rows per architecture, including 229 distinct binary names and 135 source origins. Of the 229 names, 50 occur only through X11 index dependencies. Keep the per-architecture inventory outside Git beside its input hashes.
+
+## Files in the published release
+
+The worker compared the default ISOs and X11 archives for release `iso-2026-11-28` at Vinix revision `c34a6707e1d8d3a23d0b1bfe6e6dbb16290e4f75`. All four asset SHA-256 values match the release metadata. The six network, userland and X11 input scripts match the inventory revision byte for byte. The two desktop script differences select a V compiler flag. The deploy script differences change the release text. Both published initramfs archives contain an empty `/lib/apk/db/installed` and the same nine names in `/etc/vinix-pkg/base-world`. [Published assets](https://github.com/vlang/vinix/releases/tag/iso-2026-11-28)
+
+| Result for an Alpine package-version row | amd64 | arm64 |
+| --- | ---: | ---: |
+| At least one matching published file or symlink | 165 | 161 |
+| A path exists but every compared value differs | 11 | 12 |
+| No matching path or relocated library found | 63 | 66 |
+| Input unavailable | 0 | 0 |
+| Total rows checked | 239 | 239 |
+
+Matching rows span 99 amd64 and 98 arm64 source origins. The comparison includes exact bytes at the same path, matching symlink targets, symlinks materialized as matching regular files, and shared libraries copied under the same basename in another directory. For minirootfs records it compares paths and the SHA-1 values from the original installed database. A match establishes shared content. Identical files can occur in multiple input versions. A different value can result from stripping, local edits, an overlay or a different release version.
+
+All four pinned legacy Mesa/LLVM packages have exact matches on both architectures. None of the 50 rows reached solely through the X11 APK index has a matching published file on either architecture. Source builds can still need those packages' headers or tools. For example, the `build-base` metapackage contributes dependency metadata and has no payload files.
+
+To reproduce, first build the release-closure inventory above for each architecture. Verify the published assets against their recorded digests and extract each initramfs from its ISO. Run with Python 3.11 or later and curl on the build machine. The comparison reads archive members and writes reference APKs to a separate cache.
+
+```sh
+bsdtar -xOf "$release/vinix-amd64.iso" boot/initramfs.tar.gz > "$state/initramfs.tar.gz"
+python3 tools/release-files.py "$state/all.tsv" "$state/installed" \
+    "$state/initramfs.tar.gz" "$release/vinix-x11-amd64.tar.gz" \
+    "$state/reference-apks" "$state/comparison"
+```
+
+`$state/installed` is from the Alpine minirootfs. Use the corresponding arm64 assets and a fresh output directory for the other target. The worker keeps the four published assets, input hashes and detailed manifests in `musl-busybox-CqkBEA/release-inputs/iso-2026-11-28`. Under each architecture, `comparison/packages.tsv` gives the input hash and counts per candidate, and `comparison/package-files.tsv` lists the evidence per path. The package summaries have SHA-256 `09ad06488a1f35e7bc6e5410e743a09f478cc5773e3227c7745c237255133017` (amd64) and `810b8612a6e786f412f1882022542978c7f43a4d2a5b328e3286fa63c021d2d4` (arm64).
