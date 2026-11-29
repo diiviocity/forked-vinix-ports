@@ -1,0 +1,23 @@
+defpkgbuild(font-alias,
+  #:pkgname, "font-alias",
+  #:pkgver, "1.0.5",
+  #:pkgrel, 1,
+  #:pkgdesc, "X.org font alias files",
+  #:arch, [#:any],
+  #:license, "X11",
+  #:url, "https://www.x.org/",
+  #:source, ["https://xorg.freedesktop.org/archive/individual/font/font-alias-1.0.5.tar.xz"],
+  #:sha256sums, ["9f89e217bb73e0e3636a0a493fbf8b7c995156e0c53d9a0476d201b67c2d6b6e"],
+
+  #:build, fn() {
+    run("font-alias-1.0.5/configure", "--prefix=/usr", "--with-fontrootdir=/usr/share/fonts/X11")
+    run("make")
+  },
+  #:check, fn() {
+    run("test", "-s", "font-alias-1.0.5/misc/fonts.alias")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("install", "-Dm644", "font-alias-1.0.5/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/font-alias/COPYING"))
+  })
