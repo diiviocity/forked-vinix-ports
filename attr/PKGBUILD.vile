@@ -1,0 +1,31 @@
+defpkgbuild(attr,
+  #:pkgname, "attr",
+  #:pkgver, "2.5.2",
+  #:pkgrel, 1,
+  #:pkgdesc, "Library and tools for filesystem extended attributes",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://savannah.nongnu.org/projects/attr/",
+  #:license, "LGPL-2.1-or-later AND GPL-2.0-or-later",
+  #:depends, ["musl"],
+  #:source, ["https://download.savannah.nongnu.org/releases/attr/attr-2.5.2.tar.gz",
+             "https://raw.githubusercontent.com/alpinelinux/aports/a7de3e63cc8015474a4feadd8bb7c0ecc097b1fa/main/attr/attr-basename.patch"],
+  #:sha256sums, ["39bf67452fa41d0948c2197601053f48b3d78a029389734332a6309a680c6c87",
+                 "4f84c6e22b3598d7eb5997ec4218d27d2b6a73e624f76c82c0407d1fd29e19ce"],
+  #:prepare, fn() {
+    run("patch", "--batch", "--fuzz=0", "-d", "attr-2.5.2", "-p1", "-i", "../attr-basename.patch")
+  },
+  #:build, fn() {
+    run("vinix-configure", "attr-2.5.2/configure", "--disable-nls")
+    run("make")
+  },
+  #:check, fn() {
+    run("touch", "xattr-test")
+    run("vinix-run", "--library-path", ".libs", ".libs/setfattr", "-n", "user.vinix", "-v", "present", "xattr-test")
+    run("vinix-run", "--library-path", ".libs", ".libs/getfattr", "-n", "user.vinix", "xattr-test")
+    run("vinix-run", "--library-path", ".libs", ".libs/setfattr", "-x", "user.vinix", "xattr-test")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("find", pkgdir(), "-name", "*.la", "-delete")
+    run("install", "-Dm644", "attr-2.5.2/doc/COPYING", string-append(pkgdir(), "/usr/share/licenses/attr/COPYING"))
+  })

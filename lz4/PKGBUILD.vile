@@ -1,0 +1,30 @@
+cross := get-environment-variable("CROSS_COMPILE")
+prefix := if string?(cross) { cross } else { "" }
+
+defpkgbuild(lz4,
+  #:pkgname, "lz4",
+  #:pkgver, "1.10.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "Fast LZ4 compression library, headers and command-line tools",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://github.com/lz4/lz4",
+  #:license, "BSD-2-Clause AND GPL-2.0-or-later",
+  #:depends, ["musl"],
+  #:source, ["lz4-1.10.0.tar.gz::https://github.com/lz4/lz4/archive/v1.10.0.tar.gz"],
+  #:sha256sums, ["537512904744b35e232912055ccf8ec66d768639ff3abe5788d90d792ec5f48b"],
+  #:build, fn() {
+    run("make", "-C", "lz4-1.10.0", "CC=vinix-cc", string-append("AR=", prefix, "ar"), "PREFIX=/usr")
+  },
+  #:check, fn() {
+    run("vinix-run", "--library-path", "lz4-1.10.0/lib", "lz4-1.10.0/programs/lz4",
+        "-f", "lz4-1.10.0/README.md", "sample.lz4")
+    run("vinix-run", "--library-path", "lz4-1.10.0/lib", "lz4-1.10.0/programs/lz4",
+        "-df", "sample.lz4", "decoded")
+    run("cmp", "lz4-1.10.0/README.md", "decoded")
+  },
+  #:package, fn() {
+    run("make", "-C", "lz4-1.10.0", "CC=vinix-cc", string-append("AR=", prefix, "ar"),
+        "PREFIX=/usr", string-append("DESTDIR=", pkgdir()), "install")
+    run("install", "-Dm644", "lz4-1.10.0/lib/LICENSE", string-append(pkgdir(), "/usr/share/licenses/lz4/LICENSE"))
+    run("install", "-Dm644", "lz4-1.10.0/programs/COPYING", string-append(pkgdir(), "/usr/share/licenses/lz4/COPYING"))
+  })

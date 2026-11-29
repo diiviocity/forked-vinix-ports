@@ -1,0 +1,26 @@
+defpkgbuild(acl,
+  #:pkgname, "acl",
+  #:pkgver, "2.3.2",
+  #:pkgrel, 1,
+  #:pkgdesc, "POSIX access control list library and utilities",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://savannah.nongnu.org/projects/acl/",
+  #:license, "LGPL-2.1-or-later AND GPL-2.0-or-later",
+  #:depends, ["musl", "attr"],
+  #:source, ["https://download.savannah.nongnu.org/releases/acl/acl-2.3.2.tar.gz"],
+  #:sha256sums, ["5f2bdbad629707aa7d85c623f994aa8a1d2dec55a73de5205bac0bf6058a2f7c"],
+  #:build, fn() {
+    run("vinix-configure", "acl-2.3.2/configure", "--disable-nls", "--libexecdir=/usr/libexec")
+    run("make")
+  },
+  #:check, fn() {
+    run("touch", "acl-test")
+    run("vinix-run", "--library-path", ".libs", ".libs/setfacl", "-m", "u:12345:r--", "acl-test")
+    run("vinix-run", "--library-path", ".libs", ".libs/getfacl", "-n", "acl-test")
+    run("vinix-run", "--library-path", ".libs", ".libs/setfacl", "-b", "acl-test")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("find", pkgdir(), "-name", "*.la", "-delete")
+    run("install", "-Dm644", "acl-2.3.2/doc/COPYING", string-append(pkgdir(), "/usr/share/licenses/acl/COPYING"))
+  })
