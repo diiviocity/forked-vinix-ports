@@ -1,0 +1,29 @@
+defpkgbuild(libmd,
+  #:pkgname, "libmd",
+  #:pkgver, "1.1.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "BSD message digest functions",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://www.hadrons.org/software/libmd/",
+  #:license, "BSD-3-Clause AND BSD-2-Clause AND ISC AND Beerware AND LicenseRef-Public-Domain",
+  #:depends, ["musl"],
+  #:source, ["https://archive.hadrons.org/software/libmd/libmd-1.1.0.tar.xz"],
+  #:sha256sums, ["1bd6aa42275313af3141c7cf2e5b964e8b1fd488025caf2f971f43b00776b332"],
+  #:build, fn() {
+    run("vinix-configure", "libmd-1.1.0/configure")
+    run("make")
+  },
+  #:check, fn() {
+    run("make", "-C", "test", "md2", "md4", "md5", "rmd160", "sha1", "sha2")
+    run("vinix-run", "--library-path", "src/.libs", "test/.libs/md2")
+    run("vinix-run", "--library-path", "src/.libs", "test/.libs/md4")
+    run("vinix-run", "--library-path", "src/.libs", "test/.libs/md5")
+    run("vinix-run", "--library-path", "src/.libs", "test/.libs/rmd160")
+    run("vinix-run", "--library-path", "src/.libs", "test/.libs/sha1")
+    run("vinix-run", "--library-path", "src/.libs", "test/.libs/sha2")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("find", pkgdir(), "-name", "*.la", "-delete")
+    run("install", "-Dm644", "libmd-1.1.0/COPYING", string-append(pkgdir(), "/usr/share/licenses/libmd/COPYING"))
+  })
