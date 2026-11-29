@@ -1,0 +1,25 @@
+defpkgbuild(gmp,
+  #:pkgname, "gmp",
+  #:pkgver, "6.3.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "GNU multiple precision arithmetic library",
+  #:arch, [#:x86-64],
+  #:url, "https://gmplib.org/",
+  #:license, "LGPL-3.0-or-later",
+  #:depends, ["musl"],
+  #:source, ["https://distfiles.alpinelinux.org/distfiles/v3.21/gmp-6.3.0.tar.xz"],
+  #:sha256sums, ["a3c2b80201b89e68616f4ad30bc66aee4927c3ce50e33929ca819d5c43538898"],
+  #:build, fn() {
+    root := get-environment-variable("VPAC_MAKEPKG_ROOT")
+    cc := string-append("CC=gcc --sysroot=", root, " -specs=", root, "/usr/lib/musl-gcc-sysroot.specs")
+    run("env", cc, "CFLAGS=-O2 -std=gnu17", "CC_FOR_BUILD=gcc", "gmp-6.3.0/configure", "--prefix=/usr",
+        "--build=x86_64-pc-linux-gnu", "--host=x86_64-linux-musl", "--enable-shared", "--enable-static", "--disable-cxx", "--enable-fat")
+    run("make")
+  },
+  #:package, fn() {
+    run("make", string-append("DESTDIR=", pkgdir()), "install")
+    run("rm", "-f", string-append(pkgdir(), "/usr/share/info/dir"))
+    run("test", "-f", string-append(pkgdir(), "/usr/lib/libgmp.so"))
+    run("rm", string-append(pkgdir(), "/usr/lib/libgmp.la"))
+    run("install", "-Dm644", "gmp-6.3.0/COPYING.LESSERv3", string-append(pkgdir(), "/usr/share/licenses/gmp/COPYING"))
+  })
