@@ -31,6 +31,8 @@ tar -xOf "$minirootfs" ./lib/apk/db/installed > "$state/installed"
 
 In this mode, `x11-sidecar` means that the release script requests the package by name. `x11-index-dependency` means the APK metadata pulls it into the dependency calculation. Verify those candidates against the source build or a file used by the image. The final staging commands remove the current Gallium and LLVM 19 libraries and copy the legacy DRI directory, `libGL.so*`, `libglapi.so*` and `libLLVM-17*.so` from the older stack. A packaged sidecar must give each installed path a single owner. [X11 file selection](https://github.com/vlang/vinix/blob/a58255423edea821aef9b2a0d10cb4091d59355a/scripts/build-x11-aarch64.sh#L475-L515)
 
+Both desktop builders then remove `libOSMesa.so*`, `libGLU.so*` and `libxatracker.so*` from the sidecar and omit files already present in the finished image. The arm64 software configuration also installs regular copies of the legacy GL and glapi libraries under `/usr/lib/vinix-x11-software`, with the current EGL and GBM libraries under its `egl/` subdirectory. It places the software DRI drivers under `/usr/lib/dri` and converts their symlinks to hard links. Check the sidecar against its corresponding image when verifying ownership and graphics loading. [amd64 bundle](https://github.com/vlang/vinix/blob/a58255423edea821aef9b2a0d10cb4091d59355a/scripts/build-desktop-amd64.sh#L416-L435) · [arm64 bundle](https://github.com/vlang/vinix/blob/a58255423edea821aef9b2a0d10cb4091d59355a/scripts/build-desktop-aarch64.sh#L183-L250)
+
 ## Replacing the 15 minirootfs packages
 
 | Alpine input | Vinix owner or work needed |
