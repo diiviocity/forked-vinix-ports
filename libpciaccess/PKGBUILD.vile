@@ -1,0 +1,25 @@
+defpkgbuild(libpciaccess,
+  #:pkgname, "libpciaccess",
+  #:pkgver, "0.18.1",
+  #:pkgrel, 1,
+  #:pkgdesc, "X11 PCI access library",
+  #:arch, [#:x86-64, #:aarch64],
+  #:license, "X11",
+  #:url, "https://www.x.org/",
+  #:depends, ["musl", "zlib", "hwdata-pci"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://xorg.freedesktop.org/archive/individual/lib/libpciaccess-0.18.1.tar.xz"],
+  #:sha256sums, ["4af43444b38adb5545d0ed1c2ce46d9608cc47b31c2387fc5181656765a6fa76"],
+
+  #:build, fn() {
+    run("vinix-meson", "libpciaccess-0.18.1", "build", "-Dzlib=enabled")
+    run("meson", "compile", "-C", "build", "-j2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/src/libpciaccess.so")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("install", "-Dm644", "libpciaccess-0.18.1/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/libpciaccess/COPYING"))
+  })
