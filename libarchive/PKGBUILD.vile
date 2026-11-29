@@ -1,0 +1,35 @@
+defpkgbuild(libarchive,
+  #:pkgname, "libarchive",
+  #:pkgver, "3.8.11",
+  #:pkgrel, 1,
+  #:pkgdesc, "Archive library and bsdtar, bsdcpio and bsdcat utilities",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://libarchive.org/",
+  #:license, "BSD-2-Clause AND BSD-3-Clause AND LicenseRef-Public-Domain",
+  #:depends, ["musl", "acl", "attr", "bzip2", "expat", "lz4", "openssl", "xz", "zlib", "zstd"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://libarchive.org/downloads/libarchive-3.8.11.tar.xz"],
+  #:sha256sums, ["a3dc0872b1b39da34dc18ef1b944f0f11ffd37425d70ae04be679279f1cf43d2"],
+  #:build, fn() {
+    run("vinix-configure", "libarchive-3.8.11/configure", "--without-xml2", "--with-expat", "--with-openssl", "--with-zlib", "--with-bz2lib", "--with-lz4", "--with-zstd", "--with-lzma", "--enable-acl", "--enable-xattr")
+    run("make")
+  },
+  #:check, fn() {
+    for-each(fn(feature) {
+      run("grep", "-Fx", string-append("#define HAVE_", feature, " 1"), "config.h")
+    }, list("LIBACL", "FGETXATTR", "LIBBZ2", "LIBEXPAT", "LIBLZ4", "LIBLZMA", "LIBZSTD", "ZLIB_H", "OPENSSL_EVP_H"))
+    run("make", "install", string-append("DESTDIR=", srcdir(), "/checked"))
+    run("vinix-run", "--library-path", "checked/usr/lib", "checked/usr/bin/bsdtar", "--version")
+    run("cp", "libarchive-3.8.11/COPYING", "payload")
+    run("mkdir", "extracted")
+    run("vinix-run", "--library-path", "checked/usr/lib", "checked/usr/bin/bsdtar", "--zstd", "-cf", "test.pkg.tar.zst", "payload")
+    run("vinix-run", "--library-path", "checked/usr/lib", "checked/usr/bin/bsdtar", "-xf", "test.pkg.tar.zst", "-C", "extracted")
+    run("cmp", "payload", "extracted/payload")
+    run("vinix-run", "--library-path", "checked/usr/lib", "checked/usr/bin/bsdtar", "-cJf", "test.tar.xz", "payload")
+    run("vinix-run", "--library-path", "checked/usr/lib", "checked/usr/bin/bsdtar", "-tf", "test.tar.xz")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("find", pkgdir(), "-name", "*.la", "-delete")
+    run("install", "-Dm644", "libarchive-3.8.11/COPYING", string-append(pkgdir(), "/usr/share/licenses/libarchive/COPYING"))
+  })
