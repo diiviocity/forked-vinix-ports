@@ -1,0 +1,37 @@
+selected := get-environment-variable("VPAC_TARGET_ARCH")
+arch := if string?(selected) { selected } else if memq(string->symbol("aarch64"), features()) { "aarch64" } else { "x86_64" }
+
+defpkgbuild(libpng,
+  #:pkgname, "libpng",
+  #:pkgver, "1.6.59",
+  #:pkgrel, 1,
+  #:pkgdesc, "PNG and animated PNG decoding and encoding library",
+  #:arch, [#:x86-64, #:aarch64],
+  #:license, "libpng-2.0",
+  #:url, "https://www.libpng.org/pub/png/libpng.html",
+  #:depends, ["musl", "zlib"],
+  #:source, ["libpng-1.6.59.tar.gz::https://github.com/pnggroup/libpng/archive/refs/tags/v1.6.59.tar.gz",
+             "https://distfiles.alpinelinux.org/distfiles/v3.21/libpng-1.6.58-apng.patch.gz"],
+  #:sha256sums, ["2540302a1844ad2b2b501977abecfa850f265f97b78f065a712ab4074a89f5b5", "eee7dea22ed502868017971c86c63c4ed1e6085de0baebfdcc3d3322f00f3eb0"],
+  #:prepare, fn() {
+    run("gzip", "-dk", "libpng-1.6.58-apng.patch.gz")
+    run("patch", "--batch", "--fuzz=0", "-d", "libpng-1.6.59", "-p1", "-i", "../libpng-1.6.58-apng.patch")
+  },
+  #:build, fn() {
+    root := get-environment-variable("VPAC_MAKEPKG_ROOT")
+    run("cmake", "-S", "libpng-1.6.59", "-B", "build", "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_SYSTEM_NAME=Linux", string-append("-DCMAKE_SYSTEM_PROCESSOR=", arch),
+        "-DCMAKE_C_COMPILER=vinix-cc", string-append("-DCMAKE_SYSROOT=", root),
+        "-DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=ONLY", "-DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY",
+        "-DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=ONLY", "-DCMAKE_FIND_ROOT_PATH_MODE_PROGRAM=NEVER",
+        "-DCMAKE_INSTALL_PREFIX=/usr", "-DCMAKE_INSTALL_LIBDIR=lib", "-DPNG_TESTS=ON")
+    run("cmake", "--build", "build")
+  },
+  #:check, fn() {
+    run("vinix-run", "--library-path", "build", "build/pngtest", "libpng-1.6.59/pngtest.png", "out.png")
+    run("test", "-s", "out.png")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("install", "-Dm644", "libpng-1.6.59/LICENSE", string-append(pkgdir(), "/usr/share/licenses/libpng/LICENSE"))
+  })
