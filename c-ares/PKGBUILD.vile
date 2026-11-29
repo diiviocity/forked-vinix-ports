@@ -1,0 +1,24 @@
+defpkgbuild(c-ares,
+  #:pkgname, "c-ares",
+  #:pkgver, "1.34.9",
+  #:pkgrel, 1,
+  #:pkgdesc, "Asynchronous DNS resolver library and tools",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://c-ares.org/",
+  #:license, "MIT",
+  #:depends, ["musl"],
+  #:source, ["https://github.com/c-ares/c-ares/releases/download/v1.34.9/c-ares-1.34.9.tar.gz", "check.vsh"],
+  #:sha256sums, ["9364b70a12eb59a06830fb488d9357f90100dff0d98b23ea3593a183d43e6f2f",
+                 "8dea544af6ecdcbe994126ac6ec654b5d76a9f951aa609d6fea6f258b1ce3191"],
+  #:build, fn() {
+    run("vinix-configure", "c-ares-1.34.9/configure", "--disable-tests", "--enable-thread-safety")
+    run("make")
+  },
+  #:check, fn() {
+    run("v", "run", "check.vsh")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("find", pkgdir(), "-name", "*.la", "-delete")
+    run("install", "-Dm644", "c-ares-1.34.9/LICENSE.md", string-append(pkgdir(), "/usr/share/licenses/c-ares/LICENSE.md"))
+  })
