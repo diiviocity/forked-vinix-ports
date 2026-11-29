@@ -1,0 +1,32 @@
+defpkgbuild(brotli,
+  #:pkgname, "brotli",
+  #:pkgver, "1.1.1",
+  #:pkgrel, 1,
+  #:pkgdesc, "Brotli compressor, decoder and libraries",
+  #:arch, [#:x86-64],
+  #:license, "MIT",
+  #:url, "https://github.com/google/brotli",
+  #:depends, ["musl"],
+  #:source, ["brotli-1.1.1.tar.gz::https://github.com/google/brotli/archive/refs/tags/v1.1.1.tar.gz"],
+  #:sha256sums, ["1a84dfaa740994d19254bf78aa7d74a4a8040d1638f3d5f2cdecb188fd520da8"],
+  #:build, fn() {
+    root := get-environment-variable("VPAC_MAKEPKG_ROOT")
+    run("cmake", "-S", "brotli-1.1.1", "-B", "build", "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_SYSTEM_NAME=Linux", "-DCMAKE_SYSTEM_PROCESSOR=x86_64", "-DCMAKE_C_COMPILER=vinix-cc",
+        string-append("-DCMAKE_SYSROOT=", root), "-DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=ONLY",
+        "-DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY", "-DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=ONLY",
+        "-DCMAKE_FIND_ROOT_PATH_MODE_PROGRAM=NEVER", "-DCMAKE_INSTALL_PREFIX=/usr", "-DCMAKE_INSTALL_LIBDIR=lib",
+        "-DBUILD_SHARED_LIBS=ON", "-DBROTLI_DISABLE_TESTS=ON")
+    run("cmake", "--build", "build")
+  },
+  #:check, fn() {
+    root := get-environment-variable("VPAC_MAKEPKG_ROOT")
+    loader := string-append(root, "/lib/ld-musl-x86_64.so.1")
+    run(loader, "--library-path", "build", "build/brotli", "-q", "1", "-o", "sample.br", "brotli-1.1.1/README.md")
+    run(loader, "--library-path", "build", "build/brotli", "-d", "-o", "restored", "sample.br")
+    run("cmp", "brotli-1.1.1/README.md", "restored")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("install", "-Dm644", "brotli-1.1.1/LICENSE", string-append(pkgdir(), "/usr/share/licenses/brotli/LICENSE"))
+  })
