@@ -22,6 +22,16 @@ For a separate consumer, transfer the repository directory and obtain the expect
 "$work/feed" install "$work/client-keys" "$work/repo" x86_64 "$work/client" musl busybox
 ```
 
+### Reject damaged signatures and packages
+
+The rejection test needs a test signing key, the corresponding consumer keyring and a published feed with at least two packages. It installs a dependency-free package from the pristine feed, then uses independent repository copies and fresh roots for three negative transactions.
+
+```sh
+PATH="$work:$PATH" python3 tests/feed-rejection.py "$work/keys" "$work/repo" "$work/rejection" x86_64 musl
+```
+
+The copies contain a database signed for another index, a one-byte change to a package, or an intact package carrying another package’s signature. In the last case the fixture signs the modified database with the trusted test key. Each rejected transaction must report an integrity error and leave the root and local package records empty. The worker recorded all four outcomes under `foundation/rejection-02/`.
+
 ### Upgrade an installed root
 
 The worker tested BusyBox `1.38.0-3` upgrading to `1.38.0-4`, followed by the first install of `vinix-release`. The earlier recipe is at `cab3ed4:busybox/PKGBUILD.vile`. With these archives in `archives` and test keys from the first step, publish two snapshots and keep the same client directory for both transactions.
