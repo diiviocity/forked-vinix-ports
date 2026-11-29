@@ -30,3 +30,19 @@ tar -xOf "$minirootfs" ./lib/apk/db/installed > "$state/installed"
 ```
 
 In this mode, `x11-sidecar` means that the release script requests the package by name. `x11-index-dependency` means the APK metadata pulls it into the dependency calculation. Verify those candidates against the source build or a file used by the image. The final staging commands remove the current Gallium and LLVM 19 libraries and copy the legacy DRI directory, `libGL.so*`, `libglapi.so*` and `libLLVM-17*.so` from the older stack. A packaged sidecar must give each installed path a single owner. [X11 file selection](https://github.com/vlang/vinix/blob/a58255423edea821aef9b2a0d10cb4091d59355a/scripts/build-x11-aarch64.sh#L475-L515)
+
+## Replacing the 15 minirootfs packages
+
+| Alpine input | Vinix owner or work needed |
+| --- | --- |
+| `musl`, `zlib` | The `musl` and `zlib` ports own the target loader, C library and compression library. |
+| `libcrypto3`, `libssl3` | The `openssl` port builds both shared libraries from one source. |
+| `ca-certificates-bundle` | The native bundle provides `/etc/ssl/cert.pem`, the concatenated CA store and the individual Mozilla authorities. Check for consumers of the old `/etc/ssl1.1` aliases when auditing the final root. |
+| `busybox`, `busybox-binsh` | The BusyBox port owns `/bin/sh`. Expand the bootstrap applet configuration to cover the shell commands in both release images. Check the applet paths against the other packages during a signed install. |
+| `ssl_client` | Build `/usr/bin/ssl_client` against OpenSSL and test its certificate checks. Exercise BusyBox wget with the helper and the release applet configuration. |
+| `musl-utils`, `scanelf` | The proposed `musl-utils` output comprises `getconf`, `getent`, `iconv`, `ldconfig` and the architecture-specific musl `ldd` wrapper. Its `ldconfig` script uses `scanelf` from pax-utils. Check `ldd` in the arm64 desktop image since the target toolchain invokes it. |
+| `alpine-release` | `vinix-release` supplies the OS identity and banners. The image builder supplies the image-specific `/etc/vinix-release` tag. |
+| `alpine-baselayout`, `alpine-baselayout-data` | Map the release's final paths, including account databases, shell profiles, network service tables and runtime directory links. Keep the Vinix account stage's handling of existing databases and verify edited configuration survives an upgrade. |
+| `apk-tools`, `alpine-keys` | Build target vpac and its OpenPGP dependencies. Update the Vinix `pkg` frontend, package persistence and release image checks that currently use APK paths. Install the release public key through a trusted image and verify on both architectures that vpac rejects a tampered package. |
+
+The pinned archives and live v3.21 indexes in the November 2026 worker inventory yield 239 input rows per architecture, including 229 distinct binary names and 135 source origins. Of the 229 names, 50 occur only through X11 index dependencies. Keep the per-architecture inventory outside Git beside its input hashes.
