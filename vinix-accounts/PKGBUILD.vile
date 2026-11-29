@@ -1,0 +1,26 @@
+defpkgbuild(vinix-accounts,
+  #:pkgname, "vinix-accounts",
+  #:pkgver, "0.1.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "Initial account databases from the Vinix account service",
+  #:arch, [#:any],
+  #:url, "https://github.com/vlang/vinix",
+  #:license, "GPL-2.0-or-later",
+  #:backup, ["etc/passwd", "etc/group", "etc/shadow"],
+  #:source, ["https://raw.githubusercontent.com/vlang/vinix/a58255423edea821aef9b2a0d10cb4091d59355a/tools/accounts/defaults/passwd",
+             "https://raw.githubusercontent.com/vlang/vinix/a58255423edea821aef9b2a0d10cb4091d59355a/tools/accounts/defaults/group",
+             "https://raw.githubusercontent.com/vlang/vinix/a58255423edea821aef9b2a0d10cb4091d59355a/tools/accounts/defaults/shadow"],
+  #:sha256sums, ["79492b90d473e2387338ef1518dfbceb9e3392ae5740235a6696621e42218efa",
+                 "7a696fcfba89a55a6d73fa1a03c7f071fad2141340027b17a25db249e26b9be8",
+                 "5dffe858d3df0b14106a1bae99da509d4820468fcbb134044627fced7c2534e7"],
+  #:check, fn() {
+    run("grep", "-Fx", "root:x:0:0:root:/root:/bin/sh", "passwd")
+    run("grep", "-Fx", "root:x:0:", "group")
+    run("grep", "-Eq", "^root:[!*]", "shadow")
+  },
+  #:package, fn() {
+    for-each(fn(file) {
+      run("install", "-Dm644", file, string-append(pkgdir(), "/etc/", file))
+    }, list("passwd", "group"))
+    run("install", "-Dm600", "shadow", string-append(pkgdir(), "/etc/shadow"))
+  })

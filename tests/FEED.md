@@ -58,6 +58,17 @@ test "$(readlink "$client/root/usr/bin/uname")" = ../../bin/uname
 grep -Fx ID=vinix "$client/root/etc/os-release"
 ```
 
+### Preserve account databases on upgrade
+
+The account seed uses the locked root account from Vinix’s own account service. On a builder configured for native vpac builds, this fixture creates two private signed snapshots. The second snapshot adds a vendor group to the package defaults.
+
+```sh
+PATH="$work:$PATH" python3 tests/accounts-upgrade.py vinix-accounts/PKGBUILD.vile \
+    "$work/keys" "$work/accounts-upgrade" x86_64
+```
+
+The worker installed the first snapshot, added a locked fixture account and upgraded the same root. vpac kept all three edited databases, retained mode 0600 on shadow and wrote the changed default group to `/etc/group.pacnew`. The receipt at `foundation/receipts/accounts-upgrade-01.log` has SHA-256 `34a898a73168702748ae211a6d1b673a445b99e063f5ed8880583f612d46e294`.
+
 ### Reuse a signed SDK
 
 For a later SDK, publish the cumulative archive set to a new repository directory and install the desired package names into a new SDK. A remote builder can unpack a relative snapshot and set `VPAC_MAKEPKG_ROOT` and `VPAC_MAKEPKG_DB` to its extracted `root` and `db` directories.
