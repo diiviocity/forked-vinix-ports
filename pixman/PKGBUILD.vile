@@ -1,0 +1,25 @@
+defpkgbuild(pixman,
+  #:pkgname, "pixman",
+  #:pkgver, "0.43.4",
+  #:pkgrel, 1,
+  #:pkgdesc, "Low-level pixel manipulation library",
+  #:arch, [#:x86-64, #:aarch64],
+  #:license, "MIT",
+  #:url, "https://www.x.org/",
+  #:depends, ["musl"],
+  #:makedepends, ["linux-headers", "libpng"],
+  #:source, ["https://xorg.freedesktop.org/archive/individual/lib/pixman-0.43.4.tar.xz"],
+  #:sha256sums, ["48d8539f35488d694a2fef3ce17394d1153ed4e71c05d1e621904d574be5df19"],
+
+  #:build, fn() {
+    run("vinix-meson", "pixman-0.43.4", "build", "-Ddefault_library=both", "-Dlibpng=enabled", "-Ddemos=disabled", "-Dtests=disabled")
+    run("meson", "compile", "-C", "build", "-j2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/pixman/libpixman-1.so")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("install", "-Dm644", "pixman-0.43.4/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/pixman/COPYING"))
+  })

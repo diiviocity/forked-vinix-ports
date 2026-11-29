@@ -3,7 +3,7 @@ defpkgbuild(libxcb,
   #:pkgver, "1.16.1",
   #:pkgrel, 1,
   #:pkgdesc, "X client connection and protocol extension libraries",
-  #:arch, [#:x86-64],
+  #:arch, [#:x86-64, #:aarch64],
   #:license, "MIT",
   #:url, "https://xcb.freedesktop.org/",
   #:depends, ["musl", "libxau", "libxdmcp"],
@@ -16,11 +16,7 @@ defpkgbuild(libxcb,
     run("sed", "-i", "/^Requires.private:/s/$/ xcb-dri3/", "libxcb-1.16.1/xcb-present.pc.in")
   },
   #:build, fn() {
-    root := get-environment-variable("VPAC_MAKEPKG_ROOT")
-    run("env", "-u", "CPATH", "-u", "C_INCLUDE_PATH", "-u", "LIBRARY_PATH", "CC=vinix-cc",
-        "PKG_CONFIG_PATH=", string-append("PKG_CONFIG_LIBDIR=", root, "/usr/lib/pkgconfig:", root, "/usr/share/pkgconfig"),
-        string-append("PKG_CONFIG_SYSROOT_DIR=", root),
-        "libxcb-1.16.1/configure", "--build=x86_64-pc-linux-gnu", "--host=x86_64-linux-musl", "--prefix=/usr", "--enable-xkb", "--enable-xinput", "--disable-xprint", "--disable-devel-docs")
+    run("vinix-configure", "libxcb-1.16.1/configure", "--enable-xkb", "--enable-xinput", "--disable-xprint", "--disable-devel-docs")
     ; The generator imports modules from the installed SDK.
     run("env", "PYTHONDONTWRITEBYTECODE=1", "make")
   },
