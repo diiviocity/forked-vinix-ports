@@ -1,32 +1,62 @@
 # Vinix ports
 
-Each port contains a native vpac recipe and its local build inputs. The first
-port, `busybox/`, builds BusyBox 1.38.0 from upstream source for x86-64. Its
-static musl executable provides the shell, init, and basic commands in the
-bootstrap root. The package owns the applet symlinks.
+Each port contains a native vpac recipe and its local build inputs. The
+bootstrap packages build Vinix's patched musl and a static BusyBox. BusyBox
+owns the shell, init and applet symlinks. See [the release profiles](PROFILES.md)
+for the Alpine components that need Vinix equivalents on each architecture.
 
-## Build BusyBox
+To reproduce the v3.21 input inventory for either release, compile the
+inventory tool against the same `alpinecore` module used by the image builder.
+Supply the unpacked main and community APKINDEX files for that architecture:
+
+```sh
+v -path "$vinix_checkout/build-support|@vlib|@vmodules" -o /tmp/release-closure tools/release-closure.v
+/tmp/release-closure x86_64 profiles.tsv "$main_index" "$community_index" > "$state/release-closure.tsv"
+```
+
+The output identifies the source origin for each split binary package and
+the profiles that require it. The pinned older graphics stack is listed in
+`PROFILES.md`. The native recipes declare additional build-time dependencies.
+
+## Bootstrap a build root
 
 Use an ordinary user on x86-64 Linux with vpac's native Vile builder. The
 tested vpac revision is `e7147c7fac0dc130fe03c7accf07c75a88188d3d`.
-The builder needs GNU Make, a host C compiler, musl-gcc with static libc,
-Linux userspace headers, binutils, coreutils, sed, curl and bsdtar with
-bzip2 and zstd support. BusyBox's upstream Makefiles also use the host shell.
+The first stages need GNU Make, GCC, binutils, patch, coreutils, sed, curl and
+bsdtar with bzip2 and zstd support. BusyBox's upstream Makefiles use the host
+shell and its bootstrap configuration uses Linux userspace headers. The test
+feed utility uses V, GnuPG, repo-add and unprivileged Linux user namespaces.
 
-From the root of this checkout, build in a scratch directory:
+From the root of this checkout, build musl, install it into an empty SDK
+through vpac and compile BusyBox against that SDK:
 
 ```sh
 work=$(mktemp -d)
-cp -R busybox "$work/"
-MAKEFLAGS=-j1 vpac --native-build "$work/busybox/PKGBUILD.vile" "$work/archives.txt"
-cat "$work/archives.txt"
+cp -R musl busybox "$work/"
+export MAKEFLAGS=-j1
+v -o "$work/feed" tests/feed.v
+v -o "$work/vinix-cc" tools/vinix-cc.v
+export PATH="$work:$PATH"
+vpac --native-build "$work/musl/PKGBUILD.vile" "$work/musl.txt"
+"$work/feed" keys "$work/test-keys"
+"$work/feed" publish "$work/test-keys" "$work/first-repo" x86_64 "$(cat "$work/musl.txt")"
+"$work/feed" install "$work/test-keys" "$work/first-repo" x86_64 "$work/sdk" musl
+export VPAC_MAKEPKG_ROOT="$work/sdk/root"
+export VPAC_MAKEPKG_DB="$work/sdk/db"
+export VINIX_SYSROOT="$VPAC_MAKEPKG_ROOT"
+vpac --native-build "$work/busybox/PKGBUILD.vile" "$work/busybox.txt"
 ```
 
-The manifest contains the path to the completed `.pkg.tar.zst` archive. The
-builder verifies both source checksums, executes the recipe, and packages
-the files as owned by root. The command leaves the host package database alone.
-To sign during the build, select the builder's signing keyring with
-`GNUPGHOME` and append `--sign`.
+The manifests contain the paths to the completed archives. Musl includes its
+headers, startup objects, shared loader and static library. The BusyBox recipe
+checks the final linker map and header dependencies against the installed SDK.
+To install both packages by name into a new root, publish a new test feed:
+
+```sh
+"$work/feed" publish "$work/test-keys" "$work/repo" x86_64 "$(cat "$work/musl.txt")" "$(cat "$work/busybox.txt")"
+"$work/feed" install "$work/test-keys" "$work/repo" x86_64 "$work/client" musl busybox
+installed_root="$work/client/root"
+```
 
 ## Verify on Vinix
 
