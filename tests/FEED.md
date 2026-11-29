@@ -63,3 +63,20 @@ To boot the packages, pass an existing Vinix amd64 BIOS ISO to the diskless test
 v -o "$work/boot" tests/busybox/boot.v
 "$work/boot" "$work/sdk/root" "$vinix_iso" "$work/guest" --musl
 ```
+
+### Boot the packaged command-line userland
+
+Publish the following 27 target packages to a fresh feed. The November 29 run used BusyBox `1.38.0-4` and Zsh `5.9.2-2`. Select one archive per name. Run from the ports checkout on the worker with `bsdtar`, `xorriso`, `timeout` and QEMU on PATH.
+
+```sh
+set -- musl linux-headers busybox vinix-release ca-certificates-bundle zlib bzip2 \
+  brotli zstd xz expat libffi libcap libuuid ncurses pkgconf vim make openssl \
+  pcre2 gmp libpng nghttp2 c-ares zsh scanelf musl-utils
+"$work/feed" install "$work/client-keys" "$userland_feed" x86_64 "$work/userland" --fakeroot "$@"
+v -o "$work/audit" tests/installed-root.v
+"$work/audit" x86_64 "$work/userland"
+v -o "$work/boot" tests/busybox/boot.v
+"$work/boot" "$work/userland/root" "$vinix_iso" "$work/userland-guest" --userland
+```
+
+The x86_64 audit verified 27 signed package records, 9,583 owned files and links, and 110 target ELFs. Inside Vinix, the fixture loaded Zsh modules, edited a file with Vim, ran a Makefile, round-tripped compressed files, resolved pkg-config modules, parsed XML and verified the packaged ISRG root through OpenSSL. The serial log ends with `VPAC USERLAND GUEST PASS`. The worker keeps it under `musl-busybox-CqkBEA/foundation/userland-guest-01/serial.log` (SHA-256 `237592ae4c71ca99438e4fba943472c44c6890f60495a43204202c7ba2eb0837`). Boot harness revision `0a0ab0a` supports this run.
