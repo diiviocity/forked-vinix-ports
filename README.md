@@ -45,6 +45,19 @@ package's `/sbin/init`, exercises `ash` and the applet symlinks, and compares
 the BusyBox executable's SHA-256 inside the guest to the installed copy.
 The serial transcript goes into `$work/guest/serial.log`.
 
+To try commands in the packaged shell, generate the interactive image and
+attach QEMU's serial port to your terminal:
+
+```sh
+"$work/boot-test" "$installed_root" "$vinix_iso" "$work/shell" --shell
+qemu-system-x86_64 -machine q35 -cpu max -m 384 -smp 2 \
+    -cdrom "$work/shell/busybox-shell.iso" -nic none \
+    -display none -monitor none -serial stdio
+```
+
+The `vinix>` prompt accepts one line at a time through a small serial input
+helper. Try `uname -sm` or `busybox --list`. Use `poweroff -f` to exit.
+
 ### Bootstrap build of 2026-11-29
 
 Port revision `2ce123aa4cd34b797bc850d8bd3381881abbe0f7` built on an
