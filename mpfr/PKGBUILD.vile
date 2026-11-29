@@ -1,0 +1,23 @@
+defpkgbuild(mpfr,
+  #:pkgname, "mpfr",
+  #:pkgver, "4.2.1",
+  #:pkgrel, 1,
+  #:pkgdesc, "Multiple precision floating-point arithmetic with correct rounding",
+  #:arch, [#:x86-64],
+  #:url, "https://www.mpfr.org/",
+  #:license, "LGPL-3.0-or-later",
+  #:depends, ["musl", "gmp"],
+  #:source, ["https://distfiles.alpinelinux.org/distfiles/v3.21/mpfr-4.2.1.tar.xz"],
+  #:sha256sums, ["277807353a6726978996945af13e52829e3abd7a9a5b7fb2793894e18f1fcbb2"],
+  #:build, fn() {
+    run("env", "CC=vinix-cc", "CFLAGS=-O2 -std=gnu17", "CC_FOR_BUILD=gcc", "mpfr-4.2.1/configure", "--prefix=/usr",
+        "--build=x86_64-pc-linux-gnu", "--host=x86_64-linux-musl", "--enable-shared", "--enable-static")
+    run("make")
+  },
+  #:package, fn() {
+    run("make", string-append("DESTDIR=", pkgdir()), "install")
+    run("rm", "-f", string-append(pkgdir(), "/usr/share/info/dir"))
+    run("test", "-f", string-append(pkgdir(), "/usr/lib/libmpfr.so"))
+    run("rm", string-append(pkgdir(), "/usr/lib/libmpfr.la"))
+    run("install", "-Dm644", "mpfr-4.2.1/COPYING.LESSER", string-append(pkgdir(), "/usr/share/licenses/mpfr/COPYING"))
+  })
