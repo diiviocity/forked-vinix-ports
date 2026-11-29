@@ -1,0 +1,22 @@
+# Default Vinix release inputs
+
+[profiles.tsv](profiles.tsv) lists direct Alpine v3.21 package roots for the amd64 and arm64 desktop release builds at Vinix revision `a58255423edea821aef9b2a0d10cb4091d59355a`. Each profile is additive. Resolve the rows marked `both` together with the rows for the target architecture. The runtime dependencies selected by APK are a separate calculation.
+
+| Profile | How the release consumes it |
+| --- | --- |
+| `minirootfs` | Both Alpine 3.21.7 minirootfs archives have the same six names in `etc/apk/world`. The v3.21 indexes provide the virtual name `libc-utils` through `musl-utils`. |
+| `userland` | Both builders stage Zsh and Vim. The amd64 builder also explicitly stages libuuid. The compact desktop builders remove Vim before distribution. |
+| `desktop-toolchain` | Both release builds consume the Alpine `build-base` toolchain. The standalone amd64 userland defaults to development tools off, and the amd64 desktop explicitly enables them. The arm64 compact desktop requires the development archive, takes BusyBox from its base initramfs, and takes Zsh, libcap and ldd from its sysroot. The images retain GCC and prune C++ and LTO components. |
+| `network` | The shared network builder resolves these roots on each architecture, records them in `/etc/vinix-pkg/base-world`, and stages the Vinix `pkg` frontend. |
+| `x11-sidecar` | The release job requires the X11 staging trees and emits separate X11 archives. The rows reproduce the requested Alpine main and community inputs to those trees, including development headers and the three appended libraries. The X11 builder tolerates individual unsuccessful APK fetches and selects files from its sysroot when assembling the bundle. Root membership therefore describes a build input, without asserting that every file is shipped. |
+
+The launchers and policy files for optional desktop apps come from Vinix sources. Application packages fetched after installation fall outside the default-image roots. The native desktop, account and software services, installer and kernel also use Vinix sources. The arm64 release emits an iOS runner sidecar compiled against the guest sysroot or supplied as an explicitly verified static release input. [Release assembly](https://github.com/vlang/vinix/blob/a58255423edea821aef9b2a0d10cb4091d59355a/scripts/deploy-iso.sh) · [amd64 desktop](https://github.com/vlang/vinix/blob/a58255423edea821aef9b2a0d10cb4091d59355a/scripts/build-desktop-amd64.sh) · [arm64 desktop](https://github.com/vlang/vinix/blob/a58255423edea821aef9b2a0d10cb4091d59355a/scripts/build-desktop-aarch64.sh)
+
+The X11 development sysroot feeds source builds of Xorg/Xvfb 21.1.16 and xf86-video-fbdev 0.5.1. The server's legacy GLX stack additionally consumes four pinned Alpine v3.20 packages on each architecture. These inputs need their exact versions even when the v3.21 scope graph already contains a newer package of the same name. [X11 builder and version pins](https://github.com/vlang/vinix/blob/a58255423edea821aef9b2a0d10cb4091d59355a/scripts/build-x11-aarch64.sh)
+
+| v3.20 legacy package | Version |
+| --- | --- |
+| `mesa-dri-gallium` | `24.0.9-r1` |
+| `mesa-gl` | `24.0.9-r1` |
+| `mesa-glapi` | `24.0.9-r1` |
+| `llvm17-libs` | `17.0.6-r2` |
