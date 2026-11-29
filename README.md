@@ -4,6 +4,7 @@ Each port contains a native vpac recipe and its local build inputs. The
 bootstrap packages build Vinix's patched musl and a static BusyBox. BusyBox
 owns the shell, init and applet symlinks. See [the release profiles](PROFILES.md)
 for the Alpine components that need Vinix equivalents on each architecture.
+The [bootstrap order](BOOTSTRAP.md) lists the toolchain, networking and desktop prerequisites.
 
 To reproduce the v3.21 input inventory for either release, compile the
 inventory tool against the same `alpinecore` module used by the image builder.
@@ -22,26 +23,27 @@ the profiles that require it. The pinned older graphics stack is listed in
 
 Use an ordinary user on x86-64 Linux with vpac's native Vile builder. The
 tested vpac revision is `e7147c7fac0dc130fe03c7accf07c75a88188d3d`.
-The first stages need GNU Make, GCC, binutils, patch, coreutils, sed, curl and
+The first stages need GNU Make, GCC, binutils, patch, coreutils, sed, rsync, curl and
 bsdtar with bzip2 and zstd support. BusyBox's upstream Makefiles use the host
 shell and its bootstrap configuration uses Linux userspace headers. The test
 feed utility uses V, GnuPG, repo-add and unprivileged Linux user namespaces.
 
-From the root of this checkout, build musl, install it into an empty SDK
-through vpac and compile BusyBox against that SDK:
+From the root of this checkout, build musl and the Linux UAPI headers,
+install both into an empty SDK through vpac and compile BusyBox against it.
 
 ```sh
 work=$(mktemp -d)
-cp -R musl busybox "$work/"
-export MAKEFLAGS=-j1
+cp -R musl linux-headers busybox "$work/"
+export MAKEFLAGS=-j2 CMAKE_BUILD_PARALLEL_LEVEL=2
 v -o "$work/feed" tests/feed.v
 v -o "$work/vinix-cc" tools/vinix-cc.v
 ln -s vinix-cc "$work/vinix-c++"
 export PATH="$work:$PATH"
 vpac --native-build "$work/musl/PKGBUILD.vile" "$work/musl.txt"
+vpac --native-build "$work/linux-headers/PKGBUILD.vile" "$work/headers.txt"
 "$work/feed" keys "$work/test-keys"
-"$work/feed" publish "$work/test-keys" "$work/first-repo" x86_64 "$(cat "$work/musl.txt")"
-"$work/feed" install "$work/test-keys" "$work/first-repo" x86_64 "$work/sdk" musl
+"$work/feed" publish "$work/test-keys" "$work/first-repo" x86_64 "$(cat "$work/musl.txt")" "$(cat "$work/headers.txt")"
+"$work/feed" install "$work/test-keys" "$work/first-repo" x86_64 "$work/sdk" musl linux-headers
 export VPAC_MAKEPKG_ROOT="$work/sdk/root"
 export VPAC_MAKEPKG_DB="$work/sdk/db"
 export VINIX_SYSROOT="$VPAC_MAKEPKG_ROOT"
@@ -57,6 +59,8 @@ To install both packages by name into a new root, publish a new test feed:
 "$work/feed" publish "$work/test-keys" "$work/repo" x86_64 "$(cat "$work/musl.txt")" "$(cat "$work/busybox.txt")"
 "$work/feed" install "$work/test-keys" "$work/repo" x86_64 "$work/client" musl busybox
 installed_root="$work/client/root"
+v -o "$work/installed-root" tests/installed-root.v
+"$work/installed-root" x86_64 "$work/client"
 ```
 
 ## Verify on Vinix
