@@ -15,7 +15,7 @@ fn main() {
 		eprintln('vinix-cc: missing installed musl specs at ${specs}')
 		exit(1)
 	}
-	compiler := os.getenv_opt('VINIX_REAL_CC') or { 'gcc' }
+	compiler := os.getenv_opt('VINIX_REAL_CC') or { os.getenv('CROSS_COMPILE') + 'gcc' }
 	mut args := ['--sysroot=${root}', '-specs=${specs}']
 	args << os.args[1..]
 	os.execvp(compiler, args) or {
