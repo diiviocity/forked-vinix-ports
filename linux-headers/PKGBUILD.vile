@@ -1,0 +1,32 @@
+defpkgbuild(linux-headers,
+  #:pkgname, "linux-headers",
+  #:pkgver, "6.6",
+  #:pkgrel, 1,
+  #:pkgdesc, "Linux userspace ABI headers for compiling Vinix programs",
+  #:arch, [#:x86-64, #:aarch64],
+  #:license, "GPL-2.0-only WITH Linux-syscall-note",
+  #:url, "https://kernel.org/",
+  #:source, ["https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.6.tar.xz",
+             "revert-broken-uapi.patch", "0003-remove-inclusion-of-sysinfo.h-in-kernel.h.patch"],
+  #:sha256sums, ["d926a06c63dd8ac7df3f86ee1ffc2ce2a3b81a2d168484e76b5b389aba8e56d0",
+                 "b7a4fa8cb01645f1e96cd165d89e637de90594e39a5848003c386d6424b1def2",
+                 "e9827c3f919866bb63b05b9eeacfc8e04f560f467c9456e7b283f432b5dc9a7e"],
+  #:prepare, fn() {
+    for-each(fn(patch) {
+      run("patch", "--batch", "--fuzz=0", "-d", "linux-6.6", "-p1", "-i", string-append("../", patch))
+    }, list("revert-broken-uapi.patch", "0003-remove-inclusion-of-sysinfo.h-in-kernel.h.patch"))
+  },
+  #:build, fn() {
+    run("make", "-C", "linux-6.6", "headers")
+  },
+  #:package, fn() {
+    run("make", "-C", "linux-6.6", "headers_install", string-append("INSTALL_HDR_PATH=", pkgdir(), "/usr"))
+    ; libdrm supplies its own DRM interface headers in the graphics sysroot.
+    run("rm", "-rf", string-append(pkgdir(), "/usr/include/drm"))
+    run("test", "-s", string-append(pkgdir(), "/usr/include/asm/unistd.h"))
+    run("test", "-s", string-append(pkgdir(), "/usr/include/linux/vt.h"))
+    run("install", "-Dm644", "linux-6.6/LICENSES/exceptions/Linux-syscall-note",
+        string-append(pkgdir(), "/usr/share/licenses/linux-headers/Linux-syscall-note"))
+    run("install", "-Dm644", "linux-6.6/LICENSES/preferred/GPL-2.0",
+        string-append(pkgdir(), "/usr/share/licenses/linux-headers/GPL-2.0"))
+  })
