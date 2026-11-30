@@ -5,21 +5,37 @@ module main
 import os
 
 // Libtool can add -L/usr/lib while it relinks libraries under DESTDIR. GCC's
-// --sysroot does not rebase an ordinary -L argument. Keep these explicit
-// system directories inside the SDK, including their two-argument spellings.
+// --sysroot does not rebase ordinary -L or -I arguments. Keep explicit
+// system directories and their descendants inside the SDK.
+fn target_search_path(root string, flag string, path string) string {
+	if flag == '-L' && (path == '/usr/lib' || path.starts_with('/usr/lib/') || path == '/lib'
+		|| path.starts_with('/lib/')) {
+		return root + path
+	}
+	if flag in ['-I', '-isystem'] && (path == '/usr/include' || path.starts_with('/usr/include/')) {
+		return root + path
+	}
+	return path
+}
+
 fn target_search_args(root string, input []string) []string {
 	mut args := []string{cap: input.len}
 	mut previous := ''
 	for arg in input {
-		if (previous == '-L' && arg in ['/usr/lib', '/lib'])
-			|| (previous in ['-I', '-isystem'] && arg == '/usr/include') {
-			args << root + arg
-		} else if arg in ['-L/usr/lib', '-L/lib', '-I/usr/include'] {
-			args << arg[..2] + root + arg[2..]
+		if previous != '' {
+			args << target_search_path(root, previous, arg)
+			previous = ''
+			continue
+		}
+		if arg in ['-L', '-I', '-isystem'] {
+			previous = arg
+		}
+		flag := arg.all_before('/')
+		if flag in ['-L', '-I', '-isystem'] && arg.len > flag.len {
+			args << flag + target_search_path(root, flag, arg[flag.len..])
 		} else {
 			args << arg
 		}
-		previous = arg
 	}
 	return args
 }
