@@ -260,7 +260,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("arch", choices=("aarch64", "x86_64"))
     for name in ("order", "recipes", "work", "keys", "auditor", "vpac", "lock"):
-        parser.add_argument(name, type=lambda p: Path(p).resolve())
+        help_text = "recipe directory such as ports/, or the exact snapshot used for the plan" if name == "recipes" else None
+        parser.add_argument(name, type=lambda p: Path(p).resolve(), help=help_text)
     parser.add_argument("--reserve-mib", type=int, default=0)
     parser.add_argument("--reuse", action="append", type=lambda p: Path(p).resolve(), default=[],
                         metavar="ARTIFACT_DIR", help="reuse exact verified build receipts from another queue")

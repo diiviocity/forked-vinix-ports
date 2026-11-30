@@ -120,7 +120,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("arch", choices=("aarch64", "x86_64"))
     parser.add_argument("order", type=Path, help="architecture-specific order.tsv")
-    parser.add_argument("recipes", type=Path, help="exact source snapshot used for the plan")
+    parser.add_argument("recipes", type=Path, help="recipe directory used for the plan, such as ports/ or an exact snapshot")
     parser.add_argument("output", type=Path, help="new directory for the coverage reports")
     parser.add_argument("pools", type=Path, nargs="+",
                         help="archive receipt directories, individual receipts, or feed packages.tsv files")

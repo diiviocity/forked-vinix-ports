@@ -1,6 +1,6 @@
 # Building the release graphics stack
 
-The Vinix X11 sidecar uses indirect GLX from Mesa 24.0.9 and EGL, GLES and GBM from Mesa 24.2.8. Their Gallium libraries require LLVM 17.0.6 and 19.1.4 respectively. The new LLVM and Mesa packages still require full builds and guest rendering checks on each architecture. The [release ELF check](../tests/x11/README.md) records the public paths and the matching original files.
+The Vinix X11 sidecar uses indirect GLX from Mesa 24.0.9 and EGL, GLES and GBM from Mesa 24.2.8. Their Gallium libraries require LLVM 17.0.6 and 19.1.4 respectively. The new LLVM and Mesa packages still require full builds and guest rendering checks on each architecture. The [release ELF check](../../tests/x11/README.md) records the public paths and the matching original files.
 
 Build each LLVM release with a native TableGen of the same version. `tools/vinix-llvm.v` checks the reported version and configures the native CPU backend and AMDGPU with shared LLVM, RTTI and exceptions. Install the matching `llvm17-dev` or `llvm19-dev` package in the Mesa build SDK for its headers and relocatable `llvm-config`. The runtime packages use Vinix’s `gcc-libs` and musl.
 
@@ -12,7 +12,7 @@ Both target Mesa profiles build the Zink Gallium backend with Mesa's Vulkan head
 
 ## Sharing a builder
 
-Compile `tools/vinix-ninja.v` as `vinix-ninja` on the build host. Its default invocation delegates to Ninja with two jobs. On a shared Linux worker, open the existing build lock before starting vpac and pass that same file descriptor to its subprocesses. This example assumes the signed target SDK and build tools are already configured in the worker service.
+Compile `tools/vinix-ninja.v` as `vinix-ninja` on the build host. Its default invocation delegates to Ninja with two jobs. On a shared Linux worker, open the existing build lock before starting vpac and pass that same file descriptor to its subprocesses. Run the example from the repository root with the signed target SDK and build tools already configured.
 
 ```sh
 export VINIX_BUILD_LOCK="$worker_state/compile.lock" VINIX_BUILD_LOCK_FD=9
@@ -20,7 +20,7 @@ export VINIX_BUILD_SLICE_SECONDS=180
 export VINIX_BUILD_MIN_FREE_MIB=6912
 exec 9>>"$VINIX_BUILD_LOCK"
 flock -x 9
-vpac --native-build "$ports/llvm19-libs/PKGBUILD.vile" "$receipts/llvm19.manifest"
+vpac --native-build ports/llvm19-libs/PKGBUILD.vile "$receipts/llvm19.manifest"
 ```
 
 The helper obtains the object prerequisites from Ninja’s graph and completes them in batches of eight. Once a batch exceeds the time slice, it hands the lock to waiting workers. The next batch resumes in the same verified source and build directory. Ninja rechecks the full requested dependency graph and runs the final links while holding the lock. The surrounding vpac process keeps ownership through its checks and archive creation.

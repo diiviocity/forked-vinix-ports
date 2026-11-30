@@ -140,7 +140,7 @@ def plan(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("arch", choices=("x86_64", "aarch64"))
-    parser.add_argument("source", type=Path, help="published feed, or ports root with --recipes")
+    parser.add_argument("source", type=Path, help="published feed, or a recipe directory such as ports/ with --recipes")
     parser.add_argument("output", type=Path)
     parser.add_argument("--recipes", action="store_true", help="read native Vile recipes using vpac")
     parser.add_argument("--extra-recipe", type=Path, default=[], action="append",

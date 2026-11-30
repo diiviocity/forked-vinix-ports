@@ -1,8 +1,8 @@
 # Vinix ports
 
-Each port contains a native vpac recipe and its local build inputs. The
-bootstrap packages build Vinix's patched musl and a static BusyBox. The
-`busybox-bootstrap` package supplies the initial shell, init and utilities.
+Each port under [`ports/`](ports/) contains a native vpac recipe and its local
+build inputs. The bootstrap packages build Vinix's patched musl and a static
+BusyBox. The `busybox-bootstrap` package supplies the initial shell, init and utilities.
 The release `busybox` package uses `ssl-client` for HTTPS. Bootstrap images
 using that release package install `busybox-init` to run it as PID 1.
 See [the release profiles](PROFILES.md) for each architecture.
@@ -35,7 +35,7 @@ install both into an empty SDK through vpac and compile BusyBox against it.
 
 ```sh
 work=$(mktemp -d)
-cp -R musl linux-headers busybox-bootstrap "$work/"
+cp -R ports/musl ports/linux-headers ports/busybox-bootstrap "$work/"
 export MAKEFLAGS=-j2 CMAKE_BUILD_PARALLEL_LEVEL=2
 v -o "$work/feed" tests/feed.v
 v -o "$work/vinix-cc" tools/vinix-cc.v

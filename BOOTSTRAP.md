@@ -49,10 +49,10 @@ python3 tools/build-order.py x86_64 "$signed_feed" "$work/order"
 
 `order.tsv` groups packages that may be built after earlier stages finish. `edges.tsv` records every declared dependency and the selected provider. Missing providers, ambiguous virtual names and cycles leave a pending row and cause a nonzero exit. Host tools still follow the bootstrap sequence above.
 
-To plan before the archives exist, point the same command at a trusted ports checkout. It uses vpac to evaluate each native recipe's metadata for the selected architecture. Include a prepared signing-key port with `--extra-recipe` when it belongs in the build.
+To plan before the archives exist, point the same command at the checkout's `ports/` directory or an exact recipe snapshot. It uses vpac to evaluate each native recipe's metadata for the selected architecture. Include a prepared signing-key port with `--extra-recipe` when it belongs in the build.
 
 ```sh
-python3 tools/build-order.py --recipes aarch64 "$ports" "$work/source-order" \
+python3 tools/build-order.py --recipes aarch64 ports "$work/source-order" \
     --extra-recipe "$work/vinix-keyring/PKGBUILD.vile"
 ```
 
@@ -102,7 +102,7 @@ The released arm64 kernel uses 16 KiB pages. For every nonempty ELF load segment
 
 The initial arm64 survey covered 22 distinct archive names. Thirteen contained an incompatible load segment, affecting 28 of 53 packaged executables and shared objects. BusyBox 1.38.0-4 and both initial musl releases were affected. The Linux UAPI and fortify headers contained no executable or shared object. Earlier arm64 installation and ownership receipts predate this kernel check. The worker stores the source archive hashes and segment offsets in `arm/abi16/previous-02`, receipt SHA-256 `676679a285a3ccd67bbd85ea2415fbc46e0e79b4f6bfc9bb5e9a12c310bd54f6`. The wrong-machine, historical BusyBox, header-only and x86_64 musl controls are in `arm/abi16/archive-controls-01`, receipt SHA-256 `cc8e171dc5febc3ec75a7a3c30a008c9e49bd7bbc8e9d7ace465c576dee762e1`.
 
-MPFR needs a cross-compiler with BID decimal support. On aarch64 the worker used the pinned Ubuntu GCC 14.2 cross-compiler as a build tool, Vinix musl headers and a static decimal support archive built from the GCC source used for the Vinix runtime. The compiler inputs and probe are recorded in `gnu/arm/decimal-compiler/receipts.sha256`. The signed MPFR 4.2.1-5 has SHA-256 `e44e82b8761f1bc286c48778be25d227d3081e116f19c68752815f683fabbf82` and retains all 697 published exports. Reproduce the check with `mpfr/decimal.c` and `mpfr/thread-state.c` linked against the signed SDK. The released kernel ran both fixtures and round-tripped decimal64 and decimal128 while keeping two threads' floating-point state separate. See `gnu/arm/logs/mpfr-decimal-131/receipts.sha256` and `gnu/arm/logs/numeric-decimal-guest-132/serial.log`, SHA-256 `4f5302374bc2f94137fd31ad6c3015fd95fe0282b6f87e7141d06a17edbb5820` and `0a16a54024c57e6751d814eb6f7ab9122aadd4322f145ca1409139dace70c894`.
+MPFR needs a cross-compiler with BID decimal support. On aarch64 the worker used the pinned Ubuntu GCC 14.2 cross-compiler as a build tool, Vinix musl headers and a static decimal support archive built from the GCC source used for the Vinix runtime. The compiler inputs and probe are recorded in `gnu/arm/decimal-compiler/receipts.sha256`. The signed MPFR 4.2.1-5 has SHA-256 `e44e82b8761f1bc286c48778be25d227d3081e116f19c68752815f683fabbf82` and retains all 697 published exports. Reproduce the check with `ports/mpfr/decimal.c` and `ports/mpfr/thread-state.c` linked against the signed SDK. The released kernel ran both fixtures and round-tripped decimal64 and decimal128 while keeping two threads' floating-point state separate. See `gnu/arm/logs/mpfr-decimal-131/receipts.sha256` and `gnu/arm/logs/numeric-decimal-guest-132/serial.log`, SHA-256 `4f5302374bc2f94137fd31ad6c3015fd95fe0282b6f87e7141d06a17edbb5820` and `0a16a54024c57e6751d814eb6f7ab9122aadd4322f145ca1409139dace70c894`.
 
 The aarch64 GNU runtime uses inline atomics so its shared libraries resolve against the packaged musl and unwinder. The recipe checks every library for 16 KiB load segments and unresolved outlined atomic helpers. A clean signed installation of `gcc-libs` 14.2.0-2 booted with the released kernel and ran the C++ exception, OpenMP and 128-bit atomic fixtures in `tests/toolchain`. The package digest is `796840770f4e2121e2923e727c5469270625b0e9832cea4504e97ea3149460a0`. See `gnu/arm/logs/runtime-guest-r115/serial.log`, SHA-256 `61e7f5b0b14295d3b2c1a6156388aa67f6ba21fccb1555ca8a484d410e260dcd`.
 
@@ -155,9 +155,11 @@ The AArch64 `pkg` upgrade fixture passed on the published kernel. It installed C
 For later builds, `tools/build-queue.py` uses the source order and a verified bootstrap feed. Place the input archives and a `NAME.sha256` receipt for each in `$work/artifacts`. Configure the host compiler and signing tools as for a single native build, then select the ports to build. The worker uses this command form.
 
 ```sh
-python3 tools/build-queue.py --reserve-mib 6144 "$arch" "$plan/order.tsv" "$ports" "$work" \
+python3 tools/build-queue.py --reserve-mib 6144 "$arch" "$plan/order.tsv" "$recipe_snapshot" "$work" \
     "$test_keys" "$auditor" "$vpac_builder" "$compile_lock" zlib make openssl
 ```
+
+Use the recipe snapshot that produced the plan. For a plan taken directly from this checkout, set `recipe_snapshot` to its `ports/` directory.
 
 Pass `--reuse "$previous_work/artifacts"` when starting a new queue. The queue can bring in both requested packages and their prerequisites from one or more earlier artifact directories. It checks the exact version, target, archive checksum, embedded recipe hash, and ELF page alignment before reusing an archive. On the same filesystem it hard-links the verified archive so both queues share one copy. Build outputs and their hashes are immutable inputs to later signing, installation and guest tests. When a source, ABI or recipe change changes the output, increment the package release before building it.
 

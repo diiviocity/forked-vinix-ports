@@ -24,12 +24,18 @@ For `order-06`, `tools/release-archives.py` checks each receipt, the archive's p
 
 The reuse trial selected historical recipe bytes for 17 x86_64 and two AArch64 builds. Both regenerated dependency orders and their edges matched `order-06` byte for byte. A new archive scan matched 135 x86_64 and 127 AArch64 archives against the trial; the latter includes the newly built libxaw. The AArch64 libxml2 manifests record different library payloads. See `release-inputs/upstream-7f173671/reuse-plan-01`, receipt SHA-256 `b406f696aec1c7926f28a84d3ed9592fcf3444aef623356a38bb3c1e206ae65e`.
 
-`release-recipes/reuse.tsv` records the tested recipe variants in Git. Run this loop from the ports checkout on a copy of the source snapshot for one target. The x86_64 musl patch reconstructs the archived recipe bytes for that target. The AArch64 profile keeps its 16 KiB compiler-spec fix. Restore the package directory at each specified revision so local inputs such as Git's `config.mak` match the recipe.
+`release-recipes/reuse.tsv` records the tested recipe variants in Git. Run this loop from the repository root with `$recipes` set to a copy of the recipe directory for one target. The x86_64 musl patch reconstructs the archived recipe bytes for that target. The AArch64 profile keeps its 16 KiB compiler-spec fix. Restore the package directory at each specified revision so local inputs such as Git's `config.mak` match the recipe.
 
 ```sh
 while IFS="$(printf '\t')" read -r target package revision checksum adjustment; do
     test "$target" = "$arch" || continue
-    git archive "$revision" "$package" | tar -xf - -C "$recipes" || exit 1
+    source_dir="$package"
+    strip=0
+    if git cat-file -e "$revision:ports/$package/PKGBUILD.vile" 2>/dev/null; then
+        source_dir="ports/$package"
+        strip=1
+    fi
+    git archive "$revision" "$source_dir" | tar -xf - -C "$recipes" --strip-components="$strip" || exit 1
     recipe="$recipes/$package/PKGBUILD.vile"
     if test "$adjustment" != -; then
         patch --batch --fuzz=0 "$recipe" "$adjustment" || exit 1
@@ -42,7 +48,7 @@ The two AArch64 libxml2 archives have 1,749 matching exported symbols, including
 
 The second reuse trial adds the tested x86_64 Git and AArch64 OpenSSH recipes. It uses the selected AArch64 libxml2 archive and the shared `vinix-release` archive. All 21 source pins reconstructed with matching recipe hashes. Both dependency orders and their edges still match `order-06`. The archive check matched 137 of 158 x86_64 packages and 132 of 158 AArch64 packages. See `release-inputs/upstream-7f173671/reuse-plan-02`, receipt SHA-256 `86006adf587e68849f38aaf48ab820ae4d569dcd1093e3995a8df7d616750ccb`.
 
-The third scan reconstructed all 24 source pins, including the x86_64 GCC runtime, MPFR and desktop init, and again matched both dependency orders and edges. The signed x86_64 MPFR archive round-tripped decimal64 and decimal128 with `mpfr/decimal.c`. See `gnu/numeric-abi-x86-mpfr-reuse-01`, receipt SHA-256 `cf19247bed558445cc059050810e183f17a3c565324dbfae067eb14551037723`. The new scan verified 140 x86_64 and 134 AArch64 archives of 158 per target. See `release-inputs/upstream-7f173671/reuse-plan-03`, receipt SHA-256 `c99b43ac6b8fadb7ba6cc9366c36f51f99e4c529c01da1c2914532f633b8cae9`.
+The third scan reconstructed all 24 source pins, including the x86_64 GCC runtime, MPFR and desktop init, and again matched both dependency orders and edges. The signed x86_64 MPFR archive round-tripped decimal64 and decimal128 with `ports/mpfr/decimal.c`. See `gnu/numeric-abi-x86-mpfr-reuse-01`, receipt SHA-256 `cf19247bed558445cc059050810e183f17a3c565324dbfae067eb14551037723`. The new scan verified 140 x86_64 and 134 AArch64 archives of 158 per target. See `release-inputs/upstream-7f173671/reuse-plan-03`, receipt SHA-256 `c99b43ac6b8fadb7ba6cc9366c36f51f99e4c529c01da1c2914532f633b8cae9`.
 
 Run the audit on the worker with the exact source snapshot and the saved receipt pools. The output includes each rejected candidate and the packages waiting on it. The worker tested the successful Make archive, changed recipe bytes and a wrong archive checksum. See `archive-provenance-controls-02`, receipt SHA-256 `ab654bd7de369594a78f6e5cae0ac49dea1a9c248ec92824f4a7699a5015ccad`.
 

@@ -44,7 +44,7 @@ def prepare(args):
     if not public:
         raise ValueError("could not export public certificate")
     pin = (args.fingerprint + "\n").encode()
-    template = Path(__file__).resolve().parent.parent / "vinix-keyring/PKGBUILD.vile.in"
+    template = Path(__file__).resolve().parents[1] / "ports/vinix-keyring/PKGBUILD.vile.in"
     recipe = (template.read_text().replace("@VERSION@", args.version)
               .replace("@PUBLIC_SHA256@", hashlib.sha256(public).hexdigest())
               .replace("@FINGERPRINT_SHA256@", hashlib.sha256(pin).hexdigest()))
