@@ -1,7 +1,8 @@
-"""Order a Vinix feed's target packages by their recorded build, check and runtime inputs."""
+"""Order Vinix packages by the dependencies in a signed feed or a native ports tree."""
 import argparse
 import csv
 import hashlib
+import os
 import re
 import subprocess
 from collections import defaultdict
@@ -43,24 +44,54 @@ def satisfies(version, operator, requested):
             ">": result > 0, "<": result < 0}[operator]
 
 
+def feed_records(directory, arch):
+    with (directory / "packages.tsv").open() as stream:
+        for row in csv.DictReader(stream, delimiter="\t"):
+            yield row["name"], metadata(directory / arch / row["archive"], row, arch)
+
+
+def recipe_records(args):
+    reader = Path(__file__).resolve().with_name("recipe-metadata.vile")
+    recipes = sorted(args.source.glob("*/PKGBUILD.vile")) + args.extra_recipe
+    aliases = {"depends": "depend", "makedepends": "makedepend", "checkdepends": "checkdepend"}
+    for recipe in recipes:
+        env = {**os.environ, "VINIX_RECIPE": str(recipe.resolve()), "VPAC_TARGET_ARCH": args.arch}
+        result = subprocess.run(["vpac", "--recipe-run", reader, "check"], env=env,
+                                text=True, capture_output=True)
+        if result.returncode:
+            raise ValueError(f"{recipe}: vpac could not read the metadata:\n{result.stderr}{result.stdout}")
+        info = defaultdict(list)
+        for line in result.stdout.splitlines():
+            key, value = line.split("\t")
+            info[aliases.get(key, key)].append(value)
+        if not info["arch"] or not info["pkgname"]:
+            raise ValueError(f"missing architecture or package name in {recipe}")
+        if args.arch not in info["arch"] and "any" not in info["arch"]:
+            continue
+        version, = info["pkgver"]
+        release, = info["pkgrel"]
+        epoch, = info.get("epoch", ["0"])
+        info["pkgver"] = [(epoch + ":" if epoch != "0" else "") + version + "-" + release]
+        for name in info["pkgname"]:
+            yield name, info
+
+
 def plan(args):
     providers = defaultdict(list)
     packages = {}
-    with (args.feed / "packages.tsv").open() as stream:
-        for row in csv.DictReader(stream, delimiter="\t"):
-            name = row["name"]
-            if name in packages:
-                raise ValueError(f"duplicate package {name}")
-            info = metadata(args.feed / args.arch / row["archive"], row, args.arch)
-            packages[name] = info
-            providers[name].append((name, row["version"]))
-            for provide in info["provides"]:
-                alias, operator, version = requirement(provide)
-                if operator not in (None, "="):
-                    raise ValueError(f"invalid provides expression {provide!r}")
-                providers[alias].append((name, version))
+    records = recipe_records(args) if args.recipes else feed_records(args.source, args.arch)
+    for name, info in records:
+        if name in packages:
+            raise ValueError(f"duplicate package {name}")
+        packages[name] = info
+        providers[name].append((name, info["pkgver"][0]))
+        for provide in info["provides"]:
+            alias, operator, version = requirement(provide)
+            if operator not in (None, "="):
+                raise ValueError(f"invalid provides expression {provide!r}")
+            providers[alias].append((name, version))
     if not packages:
-        raise ValueError("empty feed")
+        raise ValueError("no target packages")
     edges = []
     needs = {name: set() for name in packages}
     waiting = set()
@@ -106,6 +137,12 @@ def plan(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("arch", choices=("x86_64", "aarch64"))
-    parser.add_argument("feed", type=Path)
+    parser.add_argument("source", type=Path, help="published feed, or ports root with --recipes")
     parser.add_argument("output", type=Path)
-    plan(parser.parse_args())
+    parser.add_argument("--recipes", action="store_true", help="read native Vile recipes using vpac")
+    parser.add_argument("--extra-recipe", type=Path, default=[], action="append",
+                        help="include an externally prepared recipe such as vinix-keyring")
+    args = parser.parse_args()
+    if args.extra_recipe and not args.recipes:
+        parser.error("--extra-recipe requires --recipes")
+    plan(args)
