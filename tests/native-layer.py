@@ -2,6 +2,7 @@
 import csv
 import hashlib
 import io
+import os
 from pathlib import Path
 import runpy
 import tempfile
@@ -44,6 +45,21 @@ class NativeLayer(unittest.TestCase):
             ["usr/bin/vinix-desktop", "file", "0755", hashlib.sha256(b"native desktop").hexdigest()],
             ["usr/bin/vinix-system-information", "link", "", "vinix-desktop"],
         ])
+
+    def test_preserves_hard_links_inside_the_staged_root(self):
+        program = self.source / "usr/bin/vinix-desktop"
+        program.write_bytes(b"native desktop")
+        program.chmod(0o755)
+        fallback = "usr/libexec/vinix-desktop-system"
+        (self.source / fallback).parent.mkdir()
+        os.link(program, self.source / fallback)
+
+        rows = self.install()
+
+        installed = self.root / "usr/bin/vinix-desktop"
+        self.assertTrue(installed.samefile(self.root / fallback))
+        self.assertFalse(installed.samefile(program))
+        self.assertEqual(rows[1], [fallback, *rows[0][1:]])
 
     def test_refuses_to_replace_a_package_owner(self):
         (self.source / "usr/bin/pkg").write_bytes(b"shadow")

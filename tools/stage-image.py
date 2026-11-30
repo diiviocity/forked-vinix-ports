@@ -50,13 +50,16 @@ def native_link_target(relative, link):
 
 
 def install_native_layer(source, root, table):
+    hard_links = {}
+
     def walk(directory, destination):
         for origin in sorted(directory.iterdir()):
             target = destination / origin.name
             relative = target.relative_to(root)
             if any(relative.is_relative_to(path) for path in NATIVE_RESERVED):
                 raise ValueError(f"native layer touches a reserved path: /{relative}")
-            mode = origin.lstat().st_mode
+            info = origin.lstat()
+            mode = info.st_mode
             exists = os.path.lexists(target)
             if stat.S_ISDIR(mode):
                 if exists and (target.is_symlink() or not target.is_dir()):
@@ -75,9 +78,16 @@ def install_native_layer(source, root, table):
                 target.symlink_to(link)
                 table.writerow((relative, "link", "", link))
             elif stat.S_ISREG(mode):
-                shutil.copy2(origin, target)
-                with target.open("rb") as stream:
-                    digest = hashlib.file_digest(stream, "sha256").hexdigest()
+                inode = (info.st_dev, info.st_ino)
+                if inode in hard_links:
+                    staged, digest = hard_links[inode]
+                    os.link(staged, target)
+                else:
+                    shutil.copy2(origin, target)
+                    with target.open("rb") as stream:
+                        digest = hashlib.file_digest(stream, "sha256").hexdigest()
+                    if info.st_nlink > 1:
+                        hard_links[inode] = (target, digest)
                 table.writerow((relative, "file", f"{stat.S_IMODE(mode):04o}", digest))
             else:
                 raise ValueError(f"unsupported native file type: /{relative}")
