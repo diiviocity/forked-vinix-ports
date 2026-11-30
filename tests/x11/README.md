@@ -61,6 +61,8 @@ The x86_64 worker also packaged LLVM 17.0.6-2 and its development archive from t
 
 The x86_64 QEMU guest ran the installed `llvm-config-17` and executed the generated addition function for both argument pairs. See `xorg/llvm/x86_64-guest17-01`, receipt SHA-256 `08ddb2c359e16723c73894b9d25a1160e9fe38aae91be40d09f0c0f7e66909f8`.
 
+The guest disk, boot media and signed clients are recoverable from `foundation/archived-x86-llvm17-qemu-roots-01`, receipt SHA-256 `26b319406dbf24991e50fea0a7a258ab5e1563c11c9f5bbc48bfdbe30129479d`. Verify `llvm17-guest-roots.tar.zst` against `archives.sha256` and extract it from the worker state directory to restore the paths in `restore-paths`.
+
 The AArch64 LLVM 19 build uses the existing signed x86_64 `llvm-config` 19.1.4 as its native helper. The worker verified the signed input archives and pointed only a private executable copy's ELF interpreter at its packaged musl loader. It checked the native tool's version, target, library directory and shared-link flags before passing it as `LLVM_CONFIG_PATH`. See `xorg/llvm/native-config19-source-built-01`, receipt SHA-256 `4a42f832d564e6e3568c332d18a93b0a75b334417102ce0f58141b73a186e127`.
 
 The AArch64 worker packaged `llvm17-libs` 17.0.6-2 and `llvm17-dev` 17.0.6-1 from completed objects. The clean signed development root passed the 16 KiB ELF and ownership audit with ten packages, 3,298 owned paths and 23 target ELFs. See `xorg/llvm/work/arm-dev-reuse-01/17`, receipt SHA-256 `34bc22cabc4b6d42c98e8a736dfee54f5a0e0b70873b5d3218da09834b66e544`.
