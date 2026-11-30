@@ -170,6 +170,10 @@ The worker built the x86_64 compositor, desktop services, login programs and Sof
 
 The AArch64 compositor, services, login programs and Software tools also built against the signed SDK. The staged compositor and its `/usr/libexec/vinix-desktop-system` fallback share an inode. QEMU booted the source-built native layer over a cold 69-package release root, checked the expected program digests and reached registration with the watchdog active and at least 24 sampled framebuffer colors at 1024×768. See `foundation/vpac-desktop-native-aarch64-01` and `foundation/release-native-desktop-arm64-01`, receipt SHA-256 `3e611f9b21eeb66537f738543e3da0a7be537194401eba0c5647119142d80bf6` and `5a07a05229796defdf34e15f59a154e9e59b77e4cbd38ecd4096e9968bf90769`.
 
+The worker checked 11 x86_64 and 12 AArch64 ELF paths across the two native layers. Each ELF matched the target machine, had no dynamic interpreter, and had congruent load addresses and file offsets for the Vinix page size. See `foundation/source-native-layer-elf-audit-01/elf.tsv`, receipt SHA-256 `312847528c4662f4b1eb75824ae1cab9dd1e4eb8f9f5ab9e8bf738c9c60883ac`.
+
+The source-built x86_64 desktop disk, staged root and package cache are recoverable from `foundation/archived-native-desktop-amd64-01/restore-paths`, receipt SHA-256 `dc8245eb5cdc058a7c32f6d9acfc1920ae62dfd80a96bbe901436a84634c3b27`. The checked archive moved to disk-backed storage as recorded in `foundation/offloaded-audit-bundles-03`, receipt SHA-256 `ea9a3cd35d5ba4b177eb9ad14879e883c3aea6c2dd2384aaa5d9971dd9a4b160`.
+
 For Vinix's release driver with `--ports-inputs` support, prepare one directory per architecture. Use a signed feed containing both desktop and X11, a cold desktop client, and a second client with X11 installed in addition to the same desktop versions. Pass a native layer built from the selected Vinix source revision and the release signer's independently obtained fingerprint.
 
 ```sh
