@@ -64,14 +64,14 @@ grep -Fx ID=vinix "$client/root/etc/os-release"
 
 ### Preserve account databases on upgrade
 
-The account seed uses the locked root account from Vinix’s own account service. On a builder configured for native vpac builds, this fixture creates two private signed snapshots. The second snapshot adds a vendor group to the package defaults.
+The account seed keeps Vinix's locked root account and supplies a locked `nobody` account for vpac downloads. The fixture signs and installs the actual release 1 and release 2 archives in separate repositories.
 
 ```sh
-PATH="$work:$PATH" python3 tests/accounts-upgrade.py vinix-accounts/PKGBUILD.vile \
-    "$work/keys" "$work/accounts-upgrade" x86_64
+PATH="$work:$PATH" python3 tests/accounts-upgrade.py "$old_accounts_archive" \
+    "$new_accounts_archive" "$work/keys" "$work/accounts-upgrade" "$arch"
 ```
 
-The worker installed the first snapshot, added a locked fixture account and upgraded the same root. vpac kept all three edited databases, retained mode 0600 on shadow and wrote the changed default group to `/etc/group.pacnew`. The receipt at `foundation/receipts/accounts-upgrade-01.log` has SHA-256 `34a898a73168702748ae211a6d1b673a445b99e063f5ed8880583f612d46e294`.
+The worker installed and upgraded fresh clients for both target architectures. vpac kept their locally edited databases, retained mode 0600 on shadow and wrote the new defaults into the matching `.pacnew` files. The release 2 cold installs independently validated `nobody` with UID and GID 65534, a locked shadow entry and `/bin/false` as its shell. See `foundation/actual-account-upgrade-02` and `foundation/sandbox-user-accounts-01`, receipt SHA-256 `89fb3e0ec55471b79580ec5fe16d0585f4048a0b36c3157f8c9296a018eabc04` and `21df3c7374876be520ba8fac62f6fb47a46255bac27b7618a56cf1bfc422fb60`.
 
 ### Reuse a signed SDK
 

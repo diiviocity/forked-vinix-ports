@@ -1,7 +1,7 @@
 defpkgbuild(vinix-accounts,
   #:pkgname, "vinix-accounts",
   #:pkgver, "0.1.0",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "Initial account databases from the Vinix account service",
   #:arch, [#:any],
   #:url, "https://github.com/vlang/vinix",
@@ -13,10 +13,19 @@ defpkgbuild(vinix-accounts,
   #:sha256sums, ["79492b90d473e2387338ef1518dfbceb9e3392ae5740235a6696621e42218efa",
                  "7a696fcfba89a55a6d73fa1a03c7f071fad2141340027b17a25db249e26b9be8",
                  "5dffe858d3df0b14106a1bae99da509d4820468fcbb134044627fced7c2534e7"],
+  #:prepare, fn() {
+    ; vpac uses this locked account for sandboxed downloads from first boot.
+    run("sed", "-i", "$a nobody:x:65534:65534:Unprivileged user:/nonexistent:/bin/false", "passwd")
+    run("sed", "-i", "$a nobody:x:65534:", "group")
+    run("sed", "-i", "$a nobody:*:0:0:99999:7:::", "shadow")
+  },
   #:check, fn() {
     run("grep", "-Fx", "root:x:0:0:root:/root:/bin/sh", "passwd")
     run("grep", "-Fx", "root:x:0:", "group")
     run("grep", "-Eq", "^root:[!*]", "shadow")
+    run("grep", "-Fx", "nobody:x:65534:65534:Unprivileged user:/nonexistent:/bin/false", "passwd")
+    run("grep", "-Fx", "nobody:x:65534:", "group")
+    run("grep", "-Eq", "^nobody:[!*]", "shadow")
   },
   #:package, fn() {
     for-each(fn(file) {
