@@ -68,6 +68,8 @@ The packaged musl loader relocated all 150 dynamically linked position-independe
 
 The same client's file ownership and exported-symbol comparison against the published initramfs is in `foundation/release-roots-audit-cold-01/x86_64`, receipt SHA-256 `53c9dada6393e3608bd24bfed1f27d194271861f747b023a734ed121f2681e9b`. The comparison found full export coverage at 60 library paths, export differences at eight, and one absent provider for Alpine's `libapk`.
 
+Image assembly verified the packaged trust certificate against the independent test pin and embedded all 70 signed seed packages and the installed vpac database. The staged x86_64 image root is in `foundation/desktop-release-x86-01/install/image/root`, receipt SHA-256 `0859ea6deef81ff172662ac0a671a06c6829a46fc754de459b4025655df1cdb3`.
+
 The worker resolved all 81 packages in `foundation/xlib-combined-01/repo` into seven stages. For example, BusyBox follows musl and Linux headers, Xlib follows XCB and Xtrans, and the bitmap fonts follow mkfontscale. The order is in `foundation/xlib-order-01/order.tsv` with SHA-256 `51d1464a0a994328c40264105f8b95b7b22a8922cad177daef98e593d4a6930c`. The first signed ARM feed puts both musl and Linux headers in stage zero. Its signed, installed root passed the ownership and ELF audit for 1,165 files and links, including six target ELFs. The worker keeps that receipt in `arm/common/sdk-01-audit.log` with SHA-256 `b315f8d20f2d4c7737fd2e5078c33e12b6183d2ee86a22a9ba6db6852d68c59b`.
 
 ## Running the shared worker
