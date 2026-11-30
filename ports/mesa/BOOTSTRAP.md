@@ -8,6 +8,8 @@ Mesa 24.2.8 uses a native `intel_clc` to compile the built-in shaders for the x8
 
 The build-host generator’s Meson configure found LLVM 19.1.4, clang-cpp, libclc 0.2.0, SPIRV-Tools 2024.4.1 and LLVMSPIRVLib 19.1.0.0. Clang 19 compiled the generator’s `clc_helpers.cpp` with `CXXFLAGS="-O0 -g0"` on the 1 GiB worker. The configure log and compiler commands are in `xorg/llvm/work/intel-clc-02` on the release worker.
 
+Mesa 24.2.8's Nouveau build failed when GCC's atomic fast-integer type and the Vinix SDK's `uint_fast32_t` had different widths. The recipe uses `atomic_uint` with an `unsigned int` comparison value and builds the affected Ninja object before the rest of Mesa. The worker reproduced the original x86_64 compile error, then built and ran the corrected decrement test against the Vinix SDK on each architecture. Each probe decremented two to one and preserved one. See `foundation/mesa-nouveau-atomic-proof-01`, receipt SHA-256 `ed9f9b6416a151f6e44c6e187168ae06f8e42def55b82b12155e2fe4b3dda966`.
+
 Both target Mesa profiles build the Zink Gallium backend with Mesa's Vulkan headers. If a client selects Zink, the driver opens `libvulkan.so.1` at runtime. The loader is therefore a driver-specific dependency that an ELF `DT_NEEDED` scan cannot detect. The software EGL and GLX checks exercise the software Gallium backend. [Zink loader selection in Mesa 24.2.8](https://gitlab.freedesktop.org/mesa/mesa/-/blob/mesa-24.2.8/src/gallium/drivers/zink/zink_screen.c#L3293)
 
 ## Sharing a builder

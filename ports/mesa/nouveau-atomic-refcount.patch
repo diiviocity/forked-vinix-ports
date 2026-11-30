@@ -1,0 +1,24 @@
+--- a/src/nouveau/winsys/nouveau_bo.c
++++ b/src/nouveau/winsys/nouveau_bo.c
+@@ -237,7 +237,7 @@
+ static bool
+-atomic_dec_not_one(atomic_uint_fast32_t *counter)
++atomic_dec_not_one(atomic_uint *counter)
+ {
+-   uint_fast32_t old = *counter;
++   unsigned int old = *counter;
+    while (1) {
+       assert(old != 0);
+       if (old == 1)
+--- a/src/nouveau/winsys/nouveau_bo.h
++++ b/src/nouveau/winsys/nouveau_bo.h
+@@ -9,3 +9,3 @@
+ #include <atomic>
+-using std::atomic_uint_fast32_t;
++using std::atomic_uint;
+ #else
+@@ -40,3 +40,3 @@
+    enum nouveau_ws_bo_flags flags;
+-   atomic_uint_fast32_t refcnt;
++   atomic_uint refcnt;
+ };
