@@ -11,7 +11,7 @@ defpkgbuild(llvm17-dev,
   #:arch, [#:x86-64, #:aarch64],
   #:license, "Apache-2.0 WITH LLVM-exception",
   #:url, "https://llvm.org/",
-  #:depends, ["llvm17-libs=17.0.6-1"],
+  #:depends, ["llvm17-libs=17.0.6-2"],
   #:makedepends, ["linux-headers"],
   #:source, if reuse { list() } else { ["llvm-project-17.0.6.src.xz::https://github.com/llvm/llvm-project/releases/download/llvmorg-17.0.6/llvm-project-17.0.6.src.tar.xz",
              "https://raw.githubusercontent.com/alpinelinux/aports/d556464b9015ef9447ce4ecacad98c956d730bb6/main/llvm17/fix-memory-mf_exec-on-aarch64.patch",
@@ -26,8 +26,11 @@ defpkgbuild(llvm17-dev,
   #:prepare, fn() {
     if reuse {
       ; Use only the tree whose library is the installed runtime from this feed.
-      run("cmp", string-append(build-dir, "/lib/libLLVM-17.so"),
+      normalized := string-append(srcdir(), "/llvm-runtime-check")
+      run("env", string-append("DESTDIR=", normalized), "cmake", "--install", build-dir, "--component", "LLVM", "--prefix", "/usr")
+      run("cmp", string-append(normalized, "/usr/lib/libLLVM-17.so"),
           string-append(sdk, "/usr/lib/libLLVM-17.so"))
+      run("rm", "-r", "--", normalized)
       run("test", "-s", string-append(build-dir, "/CMakeCache.txt"))
     } else {
       ; LLVM's release archive also contains Clang, LLDB and other independent projects.
@@ -49,8 +52,7 @@ defpkgbuild(llvm17-dev,
   },
   #:package, fn() {
     run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", build-dir, "--component", "llvm-headers")
-    run("install", "-Dm755", string-append(build-dir, "/bin/llvm-config"),
-        string-append(pkgdir(), "/usr/lib/llvm17/bin/llvm-config"))
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", build-dir, "--component", "llvm-config", "--prefix", "/usr/lib/llvm17")
     run("mkdir", "-p", string-append(pkgdir(), "/usr/bin"), string-append(pkgdir(), "/usr/lib/llvm17/lib"))
     run("ln", "-s", "../lib/llvm17/bin/llvm-config", string-append(pkgdir(), "/usr/bin/llvm-config-17"))
     for-each(fn(soname) {
