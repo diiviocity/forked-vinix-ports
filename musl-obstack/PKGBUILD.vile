@@ -1,0 +1,27 @@
+defpkgbuild(musl-obstack,
+  #:pkgname, "musl-obstack",
+  #:pkgver, "1.2.3",
+  #:pkgrel, 1,
+  #:pkgdesc, "GNU object stack allocation functions for musl",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://github.com/void-linux/musl-obstack",
+  #:license, "GPL-2.0-or-later",
+  #:depends, ["musl"],
+  #:source, ["musl-obstack-1.2.3.tar.gz::https://github.com/void-linux/musl-obstack/archive/refs/tags/v1.2.3.tar.gz"],
+  #:sha256sums, ["9ffb3479b15df0170eba4480e51723c3961dbe0b461ec289744622db03a69395"],
+  #:prepare, fn() {
+    run("env", "-C", "musl-obstack-1.2.3", "autoreconf", "-fi")
+  },
+  #:build, fn() {
+    run("env", "CFLAGS=-O2 -fPIC", "vinix-configure", "musl-obstack-1.2.3/configure", "--with-pkgconfigdir=/usr/lib/pkgconfig")
+    run("make")
+  },
+  #:check, fn() {
+    run("readelf", "-d", ".libs/libobstack.so")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("rm", string-append(pkgdir(), "/usr/lib/libobstack.la"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/pkgconfig/musl-obstack.pc"))
+    run("install", "-Dm644", "musl-obstack-1.2.3/COPYING", string-append(pkgdir(), "/usr/share/licenses/musl-obstack/COPYING"))
+  })

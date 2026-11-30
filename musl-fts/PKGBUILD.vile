@@ -1,0 +1,29 @@
+defpkgbuild(musl-fts,
+  #:pkgname, "musl-fts",
+  #:pkgver, "1.2.7",
+  #:pkgrel, 1,
+  #:pkgdesc, "BSD file tree traversal functions for musl",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://github.com/void-linux/musl-fts",
+  #:license, "BSD-3-Clause",
+  #:depends, ["musl"],
+  #:provides, ["fts=1.2.7"],
+  #:source, ["musl-fts-1.2.7.tar.gz::https://github.com/void-linux/musl-fts/archive/refs/tags/v1.2.7.tar.gz"],
+  #:sha256sums, ["49ae567a96dbab22823d045ffebe0d6b14b9b799925e9ca9274d47d26ff482a6"],
+  #:prepare, fn() {
+    run("env", "-C", "musl-fts-1.2.7", "autoreconf", "-fi")
+  },
+  #:build, fn() {
+    run("env", "CFLAGS=-O2 -fPIC", "vinix-configure", "musl-fts-1.2.7/configure", "--with-pkgconfigdir=/usr/lib/pkgconfig")
+    run("make")
+  },
+  #:check, fn() {
+    run("readelf", "-d", ".libs/libfts.so")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("rm", string-append(pkgdir(), "/usr/lib/libfts.la"))
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/pkgconfig/musl-fts.pc"))
+    run("install", "-Dm644", "musl-fts-1.2.7/COPYING", string-append(pkgdir(), "/usr/share/licenses/musl-fts/COPYING"))
+    run("install", "-Dm644", "musl-fts-1.2.7/fts.3", string-append(pkgdir(), "/usr/share/man/man3/musl-fts.3"))
+  })
