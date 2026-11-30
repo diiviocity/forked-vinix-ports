@@ -100,6 +100,17 @@ def relocated(row, path, arch, versions):
     return None
 
 
+def replacement(row, path):
+    if row["binary"] == "alpine-keys" and path.endswith(".rsa.pub"):
+        if path.startswith(("etc/apk/keys/", "usr/share/apk/keys/")):
+            return "usr/share/vpac/keyrings/vinix.gpg", "vinix-keyring", "repository trust"
+    if row["binary"] == "alpine-release" and path == "etc/alpine-release":
+        return "etc/os-release", "vinix-release", "operating system identity"
+    if row["binary"] == "apk-tools" and path == "sbin/apk":
+        return "usr/bin/vpac", "vpac", "package management"
+    return None
+
+
 def rows(path):
     with path.open() as stream:
         yield from csv.DictReader(stream, delimiter="\t")
@@ -136,6 +147,7 @@ def compare(args):
     details = defaultdict(Counter)
     seen = set()
     moved = []
+    replacements = []
     args.output.mkdir()
     if audit:
         (args.output / "installed-root.log").write_text(audit)
@@ -160,10 +172,20 @@ def compare(args):
                     target = relocated(packages[k], path, args.arch, versions)
                     if target and owners.get(target) in expected:
                         moved.append((*k, row["layer"], path, target, owners[target]))
+                    change = replacement(packages[k], path)
+                    if change:
+                        native, package, function = change
+                        replacements.append((*k, row["layer"], path, native, package,
+                                             owners.get(native, ""), function))
     with (args.output / "relocations.tsv").open("x") as stream:
         writer = csv.writer(stream, delimiter="\t", lineterminator="\n")
         writer.writerow(["binary", "version", "repository", "layer", "published_path", "installed_path", "owner"])
         writer.writerows(sorted(moved))
+    with (args.output / "replacements.tsv").open("x") as stream:
+        writer = csv.writer(stream, delimiter="\t", lineterminator="\n")
+        writer.writerow(["binary", "version", "repository", "layer", "published_path", "native_path",
+                         "expected_owner", "installed_owner", "function"])
+        writer.writerows(sorted(replacements))
     with (args.output / "packages.tsv").open("x") as stream:
         writer = csv.writer(stream, delimiter="\t", lineterminator="\n")
         writer.writerow(["binary", "version", "repository", "origin", "profiles", "expected_packages",
