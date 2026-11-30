@@ -1,7 +1,7 @@
 defpkgbuild(ca-certificates-bundle,
   #:pkgname, "ca-certificates-bundle",
   #:pkgver, "20261020",
-  #:pkgrel, 2,
+  #:pkgrel, 3,
   #:pkgdesc, "Mozilla TLS certificate authorities for Vinix",
   #:arch, [#:any],
   #:url, "https://gitlab.alpinelinux.org/alpine/ca-certificates",
@@ -25,6 +25,10 @@ defpkgbuild(ca-certificates-bundle,
     run("install", "-Dm644", "ca-certificates-20261020/cert.pem",
         string-append(pkgdir(), "/etc/ssl/certs/ca-certificates.crt"))
     run("ln", "-s", "certs/ca-certificates.crt", string-append(pkgdir(), "/etc/ssl/cert.pem"))
+    run("mkdir", "-p", string-append(pkgdir(), "/etc/ssl1.1"))
+    run("ln", "-s", "../ssl/certs", string-append(pkgdir(), "/etc/ssl1.1/certs"))
+    run("ln", "-s", "../ssl/cert.pem", string-append(pkgdir(), "/etc/ssl1.1/cert.pem"))
+    run("cmp", string-append(pkgdir(), "/etc/ssl1.1/cert.pem"), string-append(pkgdir(), "/etc/ssl1.1/certs/ca-certificates.crt"))
     ; The Java trust-store builder also consumes the authorities individually.
     dest := string-append(pkgdir(), "/usr/share/ca-certificates/mozilla")
     run("mkdir", "-p", dest)
