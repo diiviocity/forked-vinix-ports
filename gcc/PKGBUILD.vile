@@ -38,7 +38,7 @@ itm-compiler := fn() {
 defpkgbuild(gcc,
   #:pkgname, "gcc",
   #:pkgver, "14.2.0",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "GNU C and C++ compilers, headers and development libraries for Vinix",
   #:arch, [#:x86-64, #:aarch64],
   #:url, "https://gcc.gnu.org/",
@@ -159,4 +159,6 @@ defpkgbuild(gcc,
     run("rm", "-f", string-append(pkgdir(), "/usr/share/info/dir"))
     run("install", "-Dm644", string-append(build-dir(), "/gcc-14.2.0/COPYING3"), string-append(pkgdir(), "/usr/share/licenses/gcc/COPYING3"))
     run("install", "-Dm644", string-append(build-dir(), "/gcc-14.2.0/COPYING.RUNTIME"), string-append(pkgdir(), "/usr/share/licenses/gcc/COPYING.RUNTIME"))
+    ; The worker's private umask must not restrict public compiler paths.
+    run("find", pkgdir(), "-type", "d", "-exec", "chmod", "755", "{}", "+")
   })
