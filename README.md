@@ -81,6 +81,8 @@ a new initramfs with the installed package and a test probe. It boots the
 package's `/sbin/init`, exercises `ash` and the applet symlinks, and compares
 the BusyBox executable's SHA-256 inside the guest to the installed copy.
 The serial transcript goes into `$work/guest/serial.log`.
+The [AArch64 boot instructions](tests/busybox/README.md) cover the packaged
+musl loader, UEFI firmware and full release applet checks.
 
 To try commands in the packaged shell, generate the interactive image and
 attach QEMU's serial port to your terminal:
