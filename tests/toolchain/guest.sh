@@ -20,4 +20,9 @@ cp /usr/share/vinix-toolchain-test/* /tmp/vinix-toolchain-test/
 cd /tmp/vinix-toolchain-test
 phase=compile-and-run
 make -j1 check
+if [ -n "${VINIX_TOOLCHAIN_NEXT_FIXTURE:-}" ]; then
+    echo 'Vinix toolchain compiled and ran all six fixtures'
+    trap - EXIT
+    exec /bin/sh "$VINIX_TOOLCHAIN_NEXT_FIXTURE"
+fi
 echo 'VPAC FIXTURE GUEST PASS'
