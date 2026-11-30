@@ -14,6 +14,7 @@ cd /tmp
     zmodload zsh/attr && zmodload zsh/zle && zmodload zsh/complete || exit 1
     autoload -Uz compinit && compinit -i -D || exit 1
     (( $+functions[_main_complete] )) || exit 1
+    [[ ${_comps[pmap]} == _pmap && ${_comps[chcon]} == _selinux ]] || exit 1
     print -r -- "Zsh $ZSH_VERSION loaded modules and completions"
 '
 phase=terminfo

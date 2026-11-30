@@ -90,7 +90,13 @@ def relocated(row, path, arch, versions):
         for base in ("usr/share/zsh", "usr/lib/zsh"):
             prefix = f"{base}/{old}/"
             if path.startswith(prefix):
-                return f"{base}/{new}/" + path.removeprefix(prefix)
+                suffix = path.removeprefix(prefix)
+                if base == "usr/share/zsh" and old == "5.9" and new == "5.9.2":
+                    suffix = {
+                        "functions/Completion/Linux/_pmap": "functions/Completion/Unix/_pmap",
+                        "functions/Completion/Linux/_chcon": "functions/Completion/Linux/_selinux",
+                    }.get(suffix, suffix)
+                return f"{base}/{new}/{suffix}"
     if origin in ("font-misc-misc", "font-cursor-misc", "font-alias") and path.startswith("usr/share/fonts/misc/"):
         return "usr/share/fonts/X11/misc/" + path.removeprefix("usr/share/fonts/misc/")
     if origin == "ncurses" and path.startswith("etc/terminfo/"):
@@ -108,6 +114,12 @@ def replacement(row, path):
         return "etc/os-release", "vinix-release", "operating system identity"
     if row["binary"] == "apk-tools" and path == "sbin/apk":
         return "usr/bin/vpac", "vpac", "package management"
+    if row["binary"] == "musl-dev" and path == "usr/include/bits/posix.h":
+        return "usr/include/unistd.h", "musl", "POSIX LP64/OFF64 feature macros"
+    if row["binary"] == "ca-certificates" and path == "etc/apk/protected_paths.d/ca-certificates.list":
+        return "usr/sbin/update-ca-certificates", "ca-certificates", "regeneration of CA bundle and hash links"
+    if row["binary"] == "alpine-baselayout-data" and path == "etc/inittab":
+        return "sbin/init", "vinix-desktop-init", "default desktop startup"
     return None
 
 
