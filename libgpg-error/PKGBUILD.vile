@@ -1,7 +1,7 @@
 defpkgbuild(libgpg-error,
   #:pkgname, "libgpg-error",
   #:pkgver, "1.51",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "Common error codes and runtime support for GnuPG",
   #:arch, [#:x86-64, #:aarch64],
   #:url, "https://www.gnupg.org/software/libgpg-error/",
@@ -21,6 +21,7 @@ defpkgbuild(libgpg-error,
   },
   #:package, fn() {
     run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("rm", "-f", string-append(pkgdir(), "/usr/share/info/dir"))
     run("find", pkgdir(), "-name", "*.la", "-delete")
     run("install", "-Dm644", "libgpg-error-1.51/COPYING.LIB", string-append(pkgdir(), "/usr/share/licenses/libgpg-error/COPYING.LIB"))
   })

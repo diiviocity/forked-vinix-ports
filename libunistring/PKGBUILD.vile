@@ -1,7 +1,7 @@
 defpkgbuild(libunistring,
   #:pkgname, "libunistring",
   #:pkgver, "1.2",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "Unicode string validation, conversion and normalization",
   #:arch, [#:x86-64, #:aarch64],
   #:url, "https://www.gnu.org/software/libunistring/",
@@ -20,6 +20,7 @@ defpkgbuild(libunistring,
   },
   #:package, fn() {
     run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("rm", "-f", string-append(pkgdir(), "/usr/share/info/dir"))
     run("find", pkgdir(), "-name", "*.la", "-delete")
     run("install", "-Dm644", "libunistring-1.2/COPYING.LIB", string-append(pkgdir(), "/usr/share/licenses/libunistring/COPYING.LIB"))
   })

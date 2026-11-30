@@ -1,7 +1,7 @@
 defpkgbuild(libassuan,
   #:pkgname, "libassuan",
   #:pkgver, "2.5.7",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "Assuan IPC library for GnuPG and GPGME",
   #:arch, [#:x86-64, #:aarch64],
   #:url, "https://www.gnupg.org/software/libassuan/",
@@ -19,6 +19,7 @@ defpkgbuild(libassuan,
   },
   #:package, fn() {
     run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("rm", "-f", string-append(pkgdir(), "/usr/share/info/dir"))
     run("find", pkgdir(), "-name", "*.la", "-delete")
     run("install", "-Dm644", "libassuan-2.5.7/COPYING.LIB", string-append(pkgdir(), "/usr/share/licenses/libassuan/COPYING.LIB"))
   })
