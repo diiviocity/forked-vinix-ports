@@ -11,7 +11,7 @@ defpkgbuild(vinix-release-x11,
   #:arch, [#:x86-64, #:aarch64],
   #:url, "https://github.com/vlang/vinix",
   #:license, "0BSD",
-  #:depends, if string=?("aarch64", arch) { append(common, list("musl>=1.2.6-3")) } else { common },
+  #:depends, if string=?("aarch64", arch) { append(common, list("musl>=1.2.6-4")) } else { common },
   #:package, fn() {
     ; The release sidecar exposed its bitmap files at this shorter path.
     ; Share the owned fonts and mutable index with the X server's standard path.
