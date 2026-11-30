@@ -1,0 +1,25 @@
+defpkgbuild(xclock,
+  #:pkgname, "xclock",
+  #:pkgver, "1.1.1",
+  #:pkgrel, 1,
+  #:pkgdesc, "Clock for the X Window System",
+  #:arch, [#:x86-64, #:aarch64],
+  #:license, "MIT",
+  #:url, "https://www.x.org/",
+  #:depends, ["libxaw", "libxmu", "libxft", "libxrender", "libxkbfile", "libxt", "libx11"],
+  #:makedepends, ["xorgproto"],
+  #:source, ["https://xorg.freedesktop.org/archive/individual/app/xclock-1.1.1.tar.xz"],
+  #:sha256sums, ["df7ceabf8f07044a2fde4924d794554996811640a45de40cb12c2cf1f90f742c"],
+
+  #:build, fn() {
+    run("vinix-configure", "xclock-1.1.1/configure", "--with-xft", "--with-xkb", "--with-appdefaultdir=/usr/share/X11/app-defaults")
+    run("make")
+  },
+  #:check, fn() {
+    run("readelf", "-l", "xclock")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("install", "-Dm644", "xclock-1.1.1/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/xclock/COPYING"))
+  })
