@@ -5,14 +5,14 @@ arch := if string?(selected) { selected } else if memq(string->symbol("aarch64")
 musl := if string=?("aarch64", arch) { "musl>=1.2.6-4" } else { "musl>=1.2.6-2" }
 common := list(musl, "busybox>=1.38.0-5", "musl-utils", "ssl-client", "netbase",
            "vinix-release", "vinix-filesystem>=0.1.0-2", "vinix-accounts", "vinix-keyring",
-           "ca-certificates", "curl", "git", "openssh-client", "vpac", "xbps",
+           "ca-certificates", "curl", "git", "openssh-client", "vpac", "vinix-pkg", "xbps",
            "zsh", "vim", "btop", "build-base",
            if string=?(arch, "aarch64") { "vinix-desktop-init>=20261130-1" } else { "vinix-desktop-init" })
 
 defpkgbuild(vinix-release-desktop,
   #:pkgname, "vinix-release-desktop",
   #:pkgver, "20261130",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "Base, network and toolchain packages for the Vinix desktop release",
   #:arch, [#:x86-64, #:aarch64],
   #:url, "https://github.com/vlang/vinix",

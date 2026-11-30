@@ -25,6 +25,7 @@ def build(args):
         name, = [field.splitlines()[1] for field in desc if field.startswith("%NAME%\n")]
         records[name] = record.with_name("files")
     owners = {"busybox": "bin/sh", "vinix-desktop-init": "sbin/init", "vpac": "usr/bin/vpac",
+              "vinix-pkg": "usr/bin/pkg",
               "vinix-keyring": "usr/share/vpac/keyrings/vinix.gpg", "gcc": "usr/bin/gcc",
               "binutils": "usr/bin/ld", "make": "usr/bin/make", "zsh": "bin/zsh", "btop": "usr/bin/btop"}
     for name, path in owners.items():

@@ -1,0 +1,17 @@
+defpkgbuild(vinix-pkg,
+  #:pkgname, "vinix-pkg",
+  #:pkgver, "1.0.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "Vinix pkg command for the vpac package repository",
+  #:arch, [#:any],
+  #:url, "https://github.com/vlang/vinix",
+  #:license, "0BSD",
+  #:depends, ["busybox", "vpac>=1.0.0-2"],
+  #:source, ["pkg"],
+  #:sha256sums, ["35a291f69a5965bbbbcd4692eea6db4db746324760a46f8fcc8b78f5798858cf"],
+  #:check, fn() {
+    run("sh", "-n", "pkg")
+  },
+  #:package, fn() {
+    run("install", "-Dm755", "pkg", string-append(pkgdir(), "/usr/bin/pkg"))
+  })
