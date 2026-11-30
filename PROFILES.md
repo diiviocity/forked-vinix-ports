@@ -24,6 +24,22 @@ For `order-06`, `tools/release-archives.py` checks each receipt, the archive's p
 
 The reuse trial selected historical recipe bytes for 17 x86_64 and two AArch64 builds. Both regenerated dependency orders and their edges matched `order-06` byte for byte. A new archive scan matched 135 x86_64 and 127 AArch64 archives against the trial; the latter includes the newly built libxaw. The AArch64 libxml2 manifests record different library payloads. See `release-inputs/upstream-7f173671/reuse-plan-01`, receipt SHA-256 `b406f696aec1c7926f28a84d3ed9592fcf3444aef623356a38bb3c1e206ae65e`.
 
+`release-recipes/reuse.tsv` records the tested recipe variants in Git. Run this loop from the ports checkout on a copy of the source snapshot for one target. The x86_64 musl patch reconstructs the archived recipe bytes for that target. The AArch64 profile keeps its 16 KiB compiler-spec fix. The reconstructed recipes matched all 19 recorded hashes.
+
+```sh
+while IFS="$(printf '\t')" read -r target package revision checksum adjustment; do
+    test "$target" = "$arch" || continue
+    recipe="$recipes/$package/PKGBUILD.vile"
+    git cat-file blob "$revision:$package/PKGBUILD.vile" > "$recipe" || exit 1
+    if test "$adjustment" != -; then
+        patch --batch --fuzz=0 "$recipe" "$adjustment" || exit 1
+    fi
+    printf '%s  %s\n' "$checksum" "$recipe" | sha256sum -c - || exit 1
+done < release-recipes/reuse.tsv
+```
+
+The two AArch64 libxml2 archives have 1,749 matching exported symbols, including symbol versions and the sizes of exported data. Their SONAME and dependency entries match. Each installed into an independently signed client and its `xmllint` accepted the valid XML fixture and rejected the malformed one in QEMU user mode. The X11 queue already selects the archive with SHA-256 `b5cda4ef51da15ed533f54354aa54bdadf0b604fa3db5cfa1b903ed914206a5e`. Use that same archive for the X11 release feed. See `xorg/arm/libxml2-same-version-01`, receipt SHA-256 `64d1132b297a8a99275126ac6f5538974cc55bf5f570561a330eb5df3ed30663`.
+
 Run the audit on the worker with the exact source snapshot and the saved receipt pools. The output includes each rejected candidate and the packages waiting on it. The worker tested the successful Make archive, changed recipe bytes and a wrong archive checksum. See `archive-provenance-controls-02`, receipt SHA-256 `ab654bd7de369594a78f6e5cae0ac49dea1a9c248ec92824f4a7699a5015ccad`.
 
 ```sh

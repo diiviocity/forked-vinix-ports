@@ -1,0 +1,12 @@
+--- a/musl/PKGBUILD.vile
++++ b/musl/PKGBUILD.vile
+@@ -8 +7,0 @@
+-release := if string=?(target-arch, "aarch64") { 4 } else { 3 }
+@@ -13 +12 @@
+-  #:pkgrel, release,
++  #:pkgrel, 3,
+@@ -75,3 +74 @@
+-      ; Bootlin places a 4 KiB -Wl option after *link. A self spec appends the
+-      ; target link option after those driver arguments, including -nostdlib.
+-      run("sed", "-i", "1i%rename self_spec vinix_original_self_spec\\n\\n*self_spec:\\n%(vinix_original_self_spec) %{!fsyntax-only:%{!c:%{!M:%{!MM:%{!E:%{!S:-Wl,-z,max-page-size=16384}}}}}}\\n", native-specs, specs)
++      run("sed", "-i", "-e", "s|-dynamic-linker |-z max-page-size=16384 -dynamic-linker |", native-specs, specs)
