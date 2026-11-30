@@ -56,6 +56,8 @@ python3 tools/build-order.py --recipes aarch64 ports "$work/source-order" \
     --extra-recipe "$work/vinix-keyring/PKGBUILD.vile"
 ```
 
+The build worker prepared the keyring from its moved template, ordered 158 package outputs in 14 stages for each architecture, and reused the exact Netbase archive through the new `ports/` path. See `foundation/ports-subdirectory-02`, receipt SHA-256 `0fdfe63d6f8c5ddf12f6bc94d0223f7d3c45239dc8209cb285813cc4cf4ca767`.
+
 The worker cross-checked the source plan against the signed x86_64 archives for musl, Linux UAPI, zlib and PCRE2. The package versions, stages and dependency edges matched byte for byte. A second check of ports revision `c745c03` found an unsatisfied check dependency on xkeyboard-config for xkbcomp on both targets. It ordered the other 100 x86_64 and 99 arm64 packages in that checkout. The worker keeps the results in `foundation/source-order-01`. Its receipt manifest has SHA-256 `d46e8c29cb0404a5dc61489662e41e8999aaea0bb4186d534fea50dea7a15797`.
 
 At ports revision `06d5cb5`, xkeyboard-config supplies the missing check dependency. The source planner placed all 114 recipes in seven stages independently on each architecture. See `foundation/source-order-02`, receipt SHA-256 `813b33eb878851d7c32bae9a9cd2b05ad6365f034e286183d633f1836e09901c`. Signed installation and guest execution have their own receipts.
