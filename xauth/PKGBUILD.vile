@@ -1,0 +1,25 @@
+defpkgbuild(xauth,
+  #:pkgname, "xauth",
+  #:pkgver, "1.1.3",
+  #:pkgrel, 1,
+  #:pkgdesc, "X.Org authorization settings program",
+  #:arch, [#:x86-64, #:aarch64],
+  #:license, "MIT",
+  #:url, "https://www.x.org/",
+  #:depends, ["libx11", "libxau", "libxext", "libxmu"],
+  #:makedepends, ["xorgproto"],
+  #:source, ["https://xorg.freedesktop.org/archive/individual/app/xauth-1.1.3.tar.xz"],
+  #:sha256sums, ["e7075498bae332f917f01d660f9b940c0752b2556a8da61ccb62a44d0ffe9d33"],
+
+  #:build, fn() {
+    run("vinix-configure", "xauth-1.1.3/configure")
+    run("make")
+  },
+  #:check, fn() {
+    run("vinix-run", "./xauth", "-V")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("install", "-Dm644", "xauth-1.1.3/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/xauth/COPYING"))
+  })

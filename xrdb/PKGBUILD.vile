@@ -1,0 +1,25 @@
+defpkgbuild(xrdb,
+  #:pkgname, "xrdb",
+  #:pkgver, "1.2.2",
+  #:pkgrel, 1,
+  #:pkgdesc, "X server resource database utility",
+  #:arch, [#:x86-64, #:aarch64],
+  #:license, "MIT",
+  #:url, "https://www.x.org/",
+  #:depends, ["libx11", "libxmu"],
+  #:makedepends, ["xorgproto"],
+  #:source, ["https://xorg.freedesktop.org/archive/individual/app/xrdb-1.2.2.tar.xz"],
+  #:sha256sums, ["31f5fcab231b38f255b00b066cf7ea3b496df712c9eb2d0d50c670b63e5033f4"],
+
+  #:build, fn() {
+    run("vinix-configure", "xrdb-1.2.2/configure", "--with-cpp=/usr/bin/cpp")
+    run("make")
+  },
+  #:check, fn() {
+    run("vinix-run", "./xrdb", "-version")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("install", "-Dm644", "xrdb-1.2.2/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/xrdb/COPYING"))
+  })
