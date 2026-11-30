@@ -1,12 +1,16 @@
+selected := get-environment-variable("VPAC_TARGET_ARCH")
+arm := if string?(selected) { string=?(selected, "aarch64") } else { memq(string->symbol("aarch64"), features()) }
+libc := if arm { "musl>=1.2.6-4" } else { "musl" }
+
 defpkgbuild(mpfr,
   #:pkgname, "mpfr",
   #:pkgver, "4.2.1",
-  #:pkgrel, 2,
+  #:pkgrel, if arm { 3 } else { 2 },
   #:pkgdesc, "Multiple precision floating-point arithmetic with correct rounding",
   #:arch, [#:x86-64, #:aarch64],
   #:url, "https://www.mpfr.org/",
   #:license, "LGPL-3.0-or-later",
-  #:depends, ["musl", "gmp"],
+  #:depends, list(libc, if arm { "gmp>=6.3.0-3" } else { "gmp" }),
   #:source, ["https://distfiles.alpinelinux.org/distfiles/v3.21/mpfr-4.2.1.tar.xz"],
   #:sha256sums, ["277807353a6726978996945af13e52829e3abd7a9a5b7fb2793894e18f1fcbb2"],
   #:build, fn() {

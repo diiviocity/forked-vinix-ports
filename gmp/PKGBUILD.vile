@@ -1,17 +1,19 @@
+selected := get-environment-variable("VPAC_TARGET_ARCH")
+arm := if string?(selected) { string=?(selected, "aarch64") } else { memq(string->symbol("aarch64"), features()) }
+libc := if arm { "musl>=1.2.6-4" } else { "musl" }
+
 defpkgbuild(gmp,
   #:pkgname, "gmp",
   #:pkgver, "6.3.0",
-  #:pkgrel, 2,
+  #:pkgrel, if arm { 3 } else { 2 },
   #:pkgdesc, "GNU multiple precision arithmetic library",
   #:arch, [#:x86-64, #:aarch64],
   #:url, "https://gmplib.org/",
   #:license, "LGPL-3.0-or-later",
-  #:depends, ["musl"],
+  #:depends, list(libc),
   #:source, ["https://distfiles.alpinelinux.org/distfiles/v3.21/gmp-6.3.0.tar.xz"],
   #:sha256sums, ["a3c2b80201b89e68616f4ad30bc66aee4927c3ce50e33929ca819d5c43538898"],
   #:build, fn() {
-    selected := get-environment-variable("VPAC_TARGET_ARCH")
-    arm := if string?(selected) { string=?(selected, "aarch64") } else { memq(string->symbol("aarch64"), features()) }
     ; Upstream provides runtime CPU dispatch on x86-64.
     dispatch := if arm { "--disable-fat" } else { "--enable-fat" }
     run("env", "CFLAGS=-O2 -std=gnu17", "CC_FOR_BUILD=gcc", "vinix-configure", "gmp-6.3.0/configure",
