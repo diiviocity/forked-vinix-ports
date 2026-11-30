@@ -1,0 +1,30 @@
+defpkgbuild(argp-standalone,
+  #:pkgname, "argp-standalone",
+  #:pkgver, "1.5.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "GNU argp option parser for musl programs",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://github.com/argp-standalone/argp-standalone",
+  #:license, "LGPL-2.1-or-later",
+  #:depends, ["musl"],
+  #:source, ["argp-standalone-1.5.0.tar.gz::https://github.com/argp-standalone/argp-standalone/archive/refs/tags/1.5.0.tar.gz",
+             "https://raw.githubusercontent.com/alpinelinux/aports/a7de3e63cc8015474a4feadd8bb7c0ecc097b1fa/main/argp-standalone/gnu89-inline.patch"],
+  #:sha256sums, ["c29eae929dfebd575c38174f2c8c315766092cec99a8f987569d0cad3c6d64f6",
+                 "29be7cf514ecebe0c8879e9c510931d5ed03cb5f06ddd230f08b541b168fd5b6"],
+  #:prepare, fn() {
+    run("patch", "--batch", "--fuzz=0", "-d", "argp-standalone-1.5.0", "-p1", "-i", "../gnu89-inline.patch")
+    run("env", "-C", "argp-standalone-1.5.0", "autoreconf", "-fi")
+  },
+  #:build, fn() {
+    run("env", "CFLAGS=-O2 -fPIC", string-append("CPPFLAGS=-I", srcdir(), "/argp-standalone-1.5.0"),
+        "vinix-configure", "argp-standalone-1.5.0/configure")
+    run("make")
+  },
+  #:check, fn() {
+    run("vinix-run", "./argp-test", "--help")
+  },
+  #:package, fn() {
+    run("install", "-Dm644", "libargp.a", string-append(pkgdir(), "/usr/lib/libargp.a"))
+    run("install", "-Dm644", "argp-standalone-1.5.0/argp.h", string-append(pkgdir(), "/usr/include/argp.h"))
+    run("install", "-Dm644", "argp-standalone-1.5.0/README.md", string-append(pkgdir(), "/usr/share/licenses/argp-standalone/README.md"))
+  })
