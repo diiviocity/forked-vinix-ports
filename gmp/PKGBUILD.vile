@@ -5,7 +5,7 @@ libc := if arm { "musl>=1.2.6-4" } else { "musl" }
 defpkgbuild(gmp,
   #:pkgname, "gmp",
   #:pkgver, "6.3.0",
-  #:pkgrel, if arm { 3 } else { 2 },
+  #:pkgrel, 3,
   #:pkgdesc, "GNU multiple precision arithmetic library",
   #:arch, [#:x86-64, #:aarch64],
   #:url, "https://gmplib.org/",
@@ -14,11 +14,16 @@ defpkgbuild(gmp,
   #:source, ["https://distfiles.alpinelinux.org/distfiles/v3.21/gmp-6.3.0.tar.xz"],
   #:sha256sums, ["a3c2b80201b89e68616f4ad30bc66aee4927c3ce50e33929ca819d5c43538898"],
   #:build, fn() {
-    ; Upstream provides runtime CPU dispatch on x86-64.
-    dispatch := if arm { "--disable-fat" } else { "--enable-fat" }
     run("env", "CFLAGS=-O2 -std=gnu17", "CC_FOR_BUILD=gcc", "vinix-configure", "gmp-6.3.0/configure",
-        "--enable-shared", "--enable-static", "--disable-cxx", dispatch)
+        "--enable-shared", "--enable-static", "--disable-cxx", "--disable-fat")
     run("make")
+  },
+  #:check, fn() {
+    if not(arm) {
+      for-each(fn(symbol) {
+        run("sh", "-ec", "nm -D --defined-only \"$1\" | awk -v name=\"$2\" '$3 == name { found = 1 } END { exit !found }'", "check-mpn", ".libs/libgmp.so", symbol)
+      }, list("__gmpn_add_nc", "__gmpn_addaddmul_1msb0", "__gmpn_modexact_1_odd", "__gmpn_mul_1c", "__gmpn_sub_nc"))
+    }
   },
   #:package, fn() {
     run("make", string-append("DESTDIR=", pkgdir()), "install")
