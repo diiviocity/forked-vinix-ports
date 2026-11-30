@@ -36,8 +36,11 @@ def assemble(args):
         work = Path(temporary)
         bundle = work / "bundle"
         stage = work / "image"
-        subprocess.run([sys.executable, tools / "bundle-x11.py", args.arch, args.desktop,
-                        args.graphics, args.auditor, bundle], check=True)
+        bundle_command = [sys.executable, tools / "bundle-x11.py", args.arch, args.desktop,
+                          args.graphics, args.auditor, bundle]
+        if args.prepared_x11:
+            bundle_command.extend(["--prepared", args.prepared_x11])
+        subprocess.run(bundle_command, check=True)
         command = [sys.executable, tools / "stage-image.py", args.arch, args.desktop,
                    args.repo, stage, args.auditor, args.fingerprint, "--native-layer",
                    args.native, "--initramfs", f"--release={args.release}",
@@ -65,4 +68,5 @@ if __name__ == "__main__":
     for name in ("fingerprint", "commit", "release"):
         parser.add_argument(name)
     parser.add_argument("--archive-coverage", type=Path, help="verified archive inventory for the signed seed")
+    parser.add_argument("--prepared-x11", type=Path, help="directory of the previously assembled X11 sidecar")
     assemble(parser.parse_args())

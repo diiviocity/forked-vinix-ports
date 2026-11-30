@@ -7,6 +7,7 @@ import hashlib
 from importlib import import_module
 import os
 from pathlib import Path
+import shutil
 import stat
 import subprocess
 import tarfile
@@ -62,6 +63,22 @@ def owner_root(entry):
     return entry
 
 
+def write_payload(output, root, paths):
+    with tarfile.open(fileobj=output, mode="w|", format=tarfile.USTAR_FORMAT) as tar:
+        for path in paths:
+            tar.add(root / path, arcname=f"./{path}", recursive=False, filter=owner_root)
+
+
+class TarComparison:
+    def __init__(self, source):
+        self.source = source
+
+    def write(self, data):
+        if self.source.read(len(data)) != data:
+            raise ValueError("prepared X11 archive differs from the audited overlay")
+        return len(data)
+
+
 def bundle(args):
     base, full = args.desktop.resolve(), args.x11.resolve()
     output = args.output.resolve()
@@ -87,14 +104,22 @@ def bundle(args):
         staging = Path(work, "sidecar")
         staging.mkdir(mode=0o755)
         archive = staging / name
-        with archive.open("xb") as data:
-            with gzip.GzipFile(filename="", mode="wb", fileobj=data, mtime=0) as compressed:
-                with tarfile.open(fileobj=compressed, mode="w|", format=tarfile.USTAR_FORMAT) as tar:
-                    for path in paths:
-                        tar.add(full / path, arcname=f"./{path}", recursive=False, filter=owner_root)
+        if args.prepared:
+            shutil.copyfile(args.prepared / name, archive)
+            with gzip.open(archive, "rb") as compressed:
+                write_payload(TarComparison(compressed), full, paths)
+                if compressed.read(1):
+                    raise ValueError("prepared X11 archive contains extra data")
+        else:
+            with archive.open("xb") as data:
+                with gzip.GzipFile(filename="", mode="wb", fileobj=data, mtime=0) as compressed:
+                    write_payload(compressed, full, paths)
         with archive.open("rb") as data:
             digest = hashlib.file_digest(data, "sha256").hexdigest()
-        (staging / (name + ".sha256")).write_text(f"{digest}  {name}\n")
+        checksum = f"{digest}  {name}\n"
+        if args.prepared and (args.prepared / (name + ".sha256")).read_text() != checksum:
+            raise ValueError("prepared X11 archive checksum differs")
+        (staging / (name + ".sha256")).write_text(checksum)
         staging.rename(output)
 
 
@@ -103,4 +128,5 @@ if __name__ == "__main__":
     parser.add_argument("arch", choices=("x86_64", "aarch64"))
     for label in ("desktop", "x11", "auditor", "output"):
         parser.add_argument(label, type=Path)
+    parser.add_argument("--prepared", type=Path, help="reuse and verify the archive in this sidecar directory")
     bundle(parser.parse_args())

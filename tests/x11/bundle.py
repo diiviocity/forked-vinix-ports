@@ -35,10 +35,11 @@ class BundleTest(unittest.TestCase):
         directory.mkdir(parents=True)
         (directory / "desc").write_text(f"%NAME%\n{name}\n\n%VERSION%\n{version}\n\n")
 
-    def write_bundle(self, arch="x86_64"):
+    def write_bundle(self, arch="x86_64", *, output=None, prepared=None):
         # Signature and ELF checks run in the signed-root release fixture.
         sidecar.bundle(argparse.Namespace(
-            desktop=self.base, x11=self.full, output=self.output, auditor="/bin/true", arch=arch))
+            desktop=self.base, x11=self.full, output=output or self.output,
+            auditor="/bin/true", arch=arch, prepared=prepared))
 
     def test_arm64_overlay_preserves_links_and_omits_desktop_paths(self):
         drivers = self.full / "root/usr/lib/dri"
@@ -61,6 +62,9 @@ class BundleTest(unittest.TestCase):
             self.assertEqual((binary.uid, binary.gid, binary.mode), (0, 0, 0o755))
             self.assertEqual(tar.getmember("./usr/lib/dri/swrast.so").linkname, driver.name)
             self.assertTrue(tar.getmember("./usr/lib/dri/swrast_dri.so").islnk())
+        reused = self.output.with_name("reused")
+        self.write_bundle("aarch64", output=reused, prepared=self.output)
+        self.assertEqual((reused / archive.name).read_bytes(), archive.read_bytes())
 
     def test_changed_desktop_bytes_prevent_publication(self):
         (self.full / "root/usr/bin/pkg").write_bytes(b"replaced package manager")
@@ -73,6 +77,24 @@ class BundleTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "missing executable /usr/bin/Xvfb-glx"):
             self.write_bundle()
         self.assertFalse(self.output.exists())
+
+    def test_prepared_archive_must_match_current_overlay_and_checksum(self):
+        self.write_bundle()
+        reused = self.output.with_name("reused")
+        checksum = self.output / "vinix-x11-amd64.tar.gz.sha256"
+        original = checksum.read_text()
+        checksum.write_text(original.replace(original[:64], "0" * 64))
+        with self.assertRaisesRegex(ValueError, "archive checksum differs"):
+            self.write_bundle(output=reused, prepared=self.output)
+        self.assertFalse(reused.exists())
+        checksum.write_text(original)
+        binary = self.full / "root/usr/bin/Xvfb-glx"
+        metadata = binary.stat()
+        binary.write_bytes(b"x" * metadata.st_size)
+        os.utime(binary, ns=(metadata.st_atime_ns, metadata.st_mtime_ns))
+        with self.assertRaisesRegex(ValueError, "archive differs from the audited overlay"):
+            self.write_bundle(output=reused, prepared=self.output)
+        self.assertFalse(reused.exists())
 
 
 if __name__ == "__main__":

@@ -187,10 +187,15 @@ For Vinix's release driver with `--ports-inputs` support, prepare one directory 
 ```sh
 python3 tools/release-inputs.py "$arch" "$repo" "$desktop_client" "$desktop_x11_client" \
     "$native_layer" "$auditor" "$release_inputs/$release_arch" \
-    "$fingerprint" "$vinix_commit" "$release_tag" --archive-coverage "$coverage"
+    "$fingerprint" "$vinix_commit" "$release_tag" --archive-coverage "$coverage" \
+    --prepared-x11 "$sidecar_directory"
 ```
 
 Use `amd64` or `arm64` for `release_arch`. The tool checks the native desktop and login ELF targets, rejects collisions with files from either installed client, requires the signed seed to contain the installed versions from both clients, and adds the release tag to the initramfs. It writes the initramfs, X11 overlay, build info and checksum files together. The ISO driver checks the checksums and build info against its selected release before building the kernel.
+
+Pass `--prepared-x11` if `tools/bundle-x11.py` already assembled the sidecar from these clients. Release assembly copies the checked archive, verifies its checksum and compares its uncompressed payload against the audited files, modes and links from both clients. Omitting the option builds the sidecar during release-input assembly.
+
+The worker replayed sidecar reuse with symlinks and hard links, rejected a changed checksum and a same-size payload change, and staged the signed three-package seed on both architectures. See `foundation/ports-prepared-sidecar-proof-01`, receipt SHA-256 `94e083bbc5db1cfe2a5ff191fee163043288a3dc574434d0e1a8fce3fac5175f`.
 
 `python3 tests/release-inputs.py` covers the output format and wrong-architecture rejection. The worker also confirmed the tag in a signed test initramfs and rejected a second client requiring a package missing from the signed seed. See `foundation/ports-release-inputs-contract-02`, receipt SHA-256 `75e7b4ae23a4f0ea27f93dfd740d37d1ed3abc4cfbea906ec957186c65a1e543`.
 

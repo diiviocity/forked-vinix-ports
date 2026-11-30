@@ -23,7 +23,7 @@ class ReleaseInputs(unittest.TestCase):
             arch="aarch64", native=root / "native", output=root / "arm64", release="iso-fixture",
             commit="a" * 40, repo=root / "repo", desktop=root / "desktop",
             graphics=root / "graphics", auditor=root / "audit", fingerprint="a" * 40,
-            archive_coverage=root / "coverage.tsv")
+            archive_coverage=root / "coverage.tsv", prepared_x11=root / "previous-sidecar")
         for name in ("bin/vinix-desktop", "sbin/vinix-session", "sbin/vinix-authd",
                      "sbin/vinix-system", "sbin/vinix-account"):
             path = self.args.native / "usr" / name
@@ -37,7 +37,8 @@ class ReleaseInputs(unittest.TestCase):
         def stage(argv, check):
             self.assertTrue(check)
             if argv[1].name == "bundle-x11.py":
-                target = argv[-1]
+                self.assertEqual(argv[-2:], ["--prepared", self.args.prepared_x11])
+                target = argv[-3]
                 target.mkdir()
                 sidecar = target / names[1]
                 sidecar.write_bytes(b"sidecar")
