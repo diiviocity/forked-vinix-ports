@@ -21,6 +21,8 @@ The x86_64 `libitm` preflight built the static archive and the musl shared libra
 
 The x86_64 compiler build then compiled and linked `libitm` with the newly built G++ and reached the install phase. The package phase failed while listing versioned libraries to move out of the compiler archive. The revised package phase uses each shared library's SONAME and leaves the versioned files to `gcc-libs`. A fixture ran the revised phase against representative installed files on both targets and checked the generated linker paths. The full retry reuses the compiler objects after comparing the unchanged build phases. See `gnu/gcc-packaging-fixture-01`, receipt SHA-256 `73293fe3468aadfaf8aed523777330d2c0002fed45c0dd2e8d765ebd7a20d423`.
 
+The retry produced `gcc-14.2.0-1-x86_64.pkg.tar.zst`, SHA-256 `136aeee3c040fcf356e3ff0d3e83150883c6452e4c3de9ea18bac4e60809b22a`. It reused the compiler objects and peaked at 545 MiB. The new signed SDK installed 18 packages and the auditor checked 3,763 owned paths and 101 target ELFs. See `gnu/gcc-package-release-01`, receipt SHA-256 `c7bce72a61d40ab598c25b7171b4f4ba244bc4574e353ba74d091fc6199b24f4`, and `gnu/gcc-final-verification-01/sdk/audit.log`. Running programs built by this compiler remains a separate acceptance check.
+
 For the exact order within a source-built feed, run the following on the worker. The checker verifies each archive against the receipt from `feed publish`, reads its `.PKGINFO`, and resolves runtime, build and check dependencies including versioned providers. Its inputs are the feed and the indicated target architecture. The worker supplies `bsdtar`, ALPM's `vercmp` and Python 3.11 or later.
 
 ```sh
