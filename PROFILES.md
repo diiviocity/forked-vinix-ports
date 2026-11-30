@@ -75,3 +75,15 @@ python3 tools/release-files.py "$state/all.tsv" "$state/installed" \
 ```
 
 `$state/installed` is from the Alpine minirootfs. Use the corresponding arm64 assets and a fresh output directory for the other target. The worker keeps the four published assets, input hashes and detailed manifests in `musl-busybox-CqkBEA/release-inputs/iso-2026-11-28`. Under each architecture, `comparison/packages.tsv` gives the input hash and counts per candidate, and `comparison/package-files.tsv` lists the evidence per path. The package summaries have SHA-256 `09ad06488a1f35e7bc6e5410e743a09f478cc5773e3227c7745c237255133017` (amd64) and `810b8612a6e786f412f1882022542978c7f43a4d2a5b328e3286fa63c021d2d4` (arm64).
+
+## Tracking replacement owners
+
+Run the owner comparison against an installed vpac root on the build worker. It reruns the installed-root auditor, then joins each published path to its actual vpac owner. It retains the original Alpine binary, version, repository and image or sidecar layer. The summary gives the expected Vinix packages, their presence in the signed root and an outstanding check for each input. To inventory an architecture awaiting its first root, omit both client options.
+
+```sh
+python3 tools/release-owners.py x86_64 "$release/amd64/comparison" "$work/owners" \
+    --client "$work/client" --auditor "$work/installed-root"
+python3 tools/release-owners.py aarch64 "$release/arm64/comparison" "$work/arm-pending"
+```
+
+The 62-package x86_64 root for the November 28 image had 3,899 matching input/layer/path observations. It had 928 with an expected owner, 117 with another owner and 2,854 without an owner in this snapshot. The same path can appear in more than one Alpine package version or release layer. Rebuilt bytes normally differ, and matching an owned path still leaves ABI and runtime behavior to verify. The arm64 baseline had 4,019 observations awaiting an installed root. The worker retains the per-row results and hashes in `amd64/owners-62` and `arm64/owners-pending` beside the release comparisons.
