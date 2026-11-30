@@ -31,6 +31,27 @@ fn build(ninja string, directory string, targets []string) ! {
 	}
 }
 
+fn wait_for_space(fd int, directory string, minimum_mib u64) ! {
+	if minimum_mib == 0 {
+		return
+	}
+	mut reported := false
+	for {
+		disk := os.disk_usage(directory)!
+		available_mib := disk.available / (1024 * 1024)
+		if available_mib >= minimum_mib {
+			return
+		}
+		if !reported {
+			eprintln('Waiting for ${minimum_mib} MiB of free space in ${directory}; ${available_mib} MiB available.')
+			reported = true
+		}
+		lock(fd, C.LOCK_UN)!
+		time.sleep(30 * time.second)
+		lock(fd, C.LOCK_EX)!
+	}
+}
+
 fn run(directory string, targets []string) ! {
 	ninja := os.find_abs_path_of_executable('ninja')!
 	shared := os.getenv('VINIX_BUILD_LOCK')
@@ -51,6 +72,7 @@ fn run(directory string, targets []string) ! {
 	if seconds < 1 {
 		return error('VINIX_BUILD_SLICE_SECONDS must be positive')
 	}
+	minimum_mib := strconv.parse_uint(os.getenv_opt('VINIX_BUILD_MIN_FREE_MIB') or { '0' }, 10, 64)!
 	lock(fd, C.LOCK_EX)!
 	mut query := [ninja, '-C', directory, '-t', 'inputs']
 	query << targets
@@ -63,6 +85,7 @@ fn run(directory string, targets []string) ! {
 	objects := inputs.output.split_into_lines().filter(it.ends_with('.o'))
 	mut since := time.sys_mono_now()
 	for first := 0; first < objects.len; first += 8 {
+		wait_for_space(fd, directory, minimum_mib)!
 		end := if first + 8 < objects.len { first + 8 } else { objects.len }
 		build(ninja, directory, objects[first..end])!
 		if end < objects.len && time.sys_mono_now() - since >= u64(seconds) * 1_000_000_000 {
@@ -75,6 +98,7 @@ fn run(directory string, targets []string) ! {
 	}
 	// Ninja rechecks every dependency and performs the requested final links.
 	// Its caller still owns the same locked file description for packaging.
+	wait_for_space(fd, directory, minimum_mib)!
 	build(ninja, directory, targets)!
 }
 

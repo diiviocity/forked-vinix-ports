@@ -17,12 +17,15 @@ Compile `tools/vinix-ninja.v` as `vinix-ninja` on the build host. Its default in
 ```sh
 export VINIX_BUILD_LOCK="$worker_state/compile.lock" VINIX_BUILD_LOCK_FD=9
 export VINIX_BUILD_SLICE_SECONDS=180
+export VINIX_BUILD_MIN_FREE_MIB=6912
 exec 9>>"$VINIX_BUILD_LOCK"
 flock -x 9
 vpac --native-build "$ports/llvm19-libs/PKGBUILD.vile" "$receipts/llvm19.manifest"
 ```
 
 The helper obtains the object prerequisites from Ninja’s graph and completes them in batches of eight. Once a batch exceeds the time slice, it hands the lock to waiting workers. The next batch resumes in the same verified source and build directory. Ninja rechecks the full requested dependency graph and runs the final links while holding the lock. The surrounding vpac process keeps ownership through its checks and archive creation.
+
+`VINIX_BUILD_MIN_FREE_MIB` is an optional free-space threshold for the build filesystem. Before starting each batch or final link, the helper checks the available space. If it falls below this threshold, the helper releases the lock and checks every 30 seconds. Set the threshold above the required reserve to leave room for the next batch. The example leaves a 768 MiB margin above a 6 GiB reserve. The worker test confirmed a waiting build produced no object, a second process acquired the lock, and a build with sufficient space completed. Receipts are in `~/.local/state/vinix/ports/musl-busybox-CqkBEA/xorg/worker/ninja-free-space`.
 
 Monitor the build log for the last completed batch. A clean wait for the lock leaves the original vpac process alive. If the process or host is terminated, preserve its logs and start a fresh native build from the pinned recipe. Use the completed manifest, verify the archive digest, then sign and install it into a clean target root before using the result.
 
