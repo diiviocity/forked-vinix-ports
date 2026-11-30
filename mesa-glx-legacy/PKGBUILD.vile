@@ -1,0 +1,37 @@
+defpkgbuild(mesa-glx-legacy,
+  #:pkgname, "mesa-glx-legacy",
+  #:pkgver, "24.0.9",
+  #:pkgrel, 1,
+  #:pkgdesc, "Mesa GLX and indirect DRI renderer for Xorg and Xvfb",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://www.mesa3d.org/",
+  #:license, "MIT AND SGI-B-2.0 AND BSD-3-Clause",
+  #:depends, ["llvm17-libs", "musl", "gcc-libs", "libdrm", "libelf", "libx11", "libxcb", "libxext", "libxfixes", "libxshmfence", "libxxf86vm", "expat", "zlib", "zstd"],
+  #:makedepends, ["llvm17-dev", "linux-headers", "wayland", "wayland-protocols", "xorgproto", "libxrandr"],
+  #:source, ["https://archive.mesa3d.org/mesa-24.0.9.tar.xz",
+             "https://raw.githubusercontent.com/alpinelinux/aports/49045b8723e3c2e02f24b11e468631103ef2661b/main/mesa/enable-mali-t600.patch",
+             "https://raw.githubusercontent.com/alpinelinux/aports/49045b8723e3c2e02f24b11e468631103ef2661b/main/mesa/no-unlink-megadrivers.patch",
+             "https://raw.githubusercontent.com/alpinelinux/aports/49045b8723e3c2e02f24b11e468631103ef2661b/main/mesa/musl-stacksize.patch"],
+  #:sha256sums, ["51aa686ca4060e38711a9e8f60c8f1efaa516baf411946ed7f2c265cd582ca4c",
+                 "4cc636d1080f4ce8413145f53a68f90481d2defacbf87c9253a8231c0cec21ba",
+                 "2eac5a17bda598d13d570592c1fb2b5b80eb2e1cd6f01ef04f1a6d7ac9457f0b",
+                 "47fc425a8000c47460f8521389c766a6d181865237dfa60dd4480ccf0a309f21"],
+  #:prepare, fn() {
+    for-each(fn(file) {
+      run("patch", "--batch", "-d", "mesa-24.0.9", "-p1", "-i", string-append("../", file))
+    }, list("enable-mali-t600.patch", "no-unlink-megadrivers.patch", "musl-stacksize.patch"))
+  },
+  #:build, fn() {
+    run("vinix-mesa", "legacy", "mesa-24.0.9", "build")
+    run("vinix-ninja", "build", "all")
+  },
+  #:check, fn() {
+    for-each(fn(file) { run("readelf", "-d", string-append("build/", file)) },
+        list("src/glx/libGL.so", "src/gallium/targets/dri/libgallium_dri.so"))
+  },
+  #:package, fn() {
+    stage := string-append(srcdir(), "/mesa-install")
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", stage)
+    run("vinix-mesa", "package", "legacy", stage, pkgdir())
+    run("install", "-Dm644", "mesa-24.0.9/docs/license.rst", string-append(pkgdir(), "/usr/share/licenses/mesa-glx-legacy/license.rst"))
+  })
