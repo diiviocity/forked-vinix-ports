@@ -148,11 +148,15 @@ fn install(state string, repo string, arch string, client string, packages []str
 	mut cmd := if fakeroot { ['fakeroot', '--'] } else { ['unshare', '-Urn'] }
 	cmd << [os.find_abs_path_of_executable('vpac')!, '--config', config, 'i', '--noconfirm']
 	cmd << packages
+	os.setenv('LC_ALL', 'C', true)
 	result := os.exec(cmd)
 	os.write_file(os.join_path(client, 'install.log'), result.output)!
 	print(result.output)
 	if result.exit_code != 0 {
 		return error('vpac install exited ${result.exit_code}')
+	}
+	if result.output.split_into_lines().any(it.starts_with('error:')) {
+		return error('vpac reported a transaction error in the install log')
 	}
 }
 

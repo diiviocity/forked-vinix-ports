@@ -12,10 +12,10 @@ fn run(argv []string) ! {
 	}
 }
 
-fn boot_image(root string, iso string, output string, mode string) ! {
+fn boot_image(root string, iso string, output string, mode string, fixture string) ! {
 	shell := mode == '--shell'
-	arm := mode in ['--aarch64-musl', '--aarch64-userland']
-	userland := mode in ['--userland', '--aarch64-userland']
+	arm := mode.starts_with('--aarch64-')
+	userland := mode in ['--userland', '--aarch64-userland'] || fixture != ''
 	musl := mode in ['--musl', '--aarch64-musl']
 	machine := if arm { 'aarch64' } else { 'x86_64' }
 	loader := '/lib/ld-musl-${machine}.so.1'
@@ -49,7 +49,8 @@ fn boot_image(root string, iso string, output string, mode string) ! {
 	os.write_file(os.join_path(additions, 'etc/inittab'), inittab + '\n')!
 	mut loader_digest := ''
 	if userland {
-		os.cp(os.join_path(os.dir(@FILE), '..', 'userland', 'check.sh'), os.join_path(additions, helper))!
+		source := if fixture != '' { fixture } else { os.join_path(os.dir(@FILE), '..', 'userland', 'check.sh') }
+		os.cp(source, os.join_path(additions, helper))!
 	} else {
 		source := if shell { 'serial-line.v' } else { 'guest.v' }
 		mut compiler := [@VEXE, '-prod', '-gc', 'none']
@@ -112,7 +113,8 @@ fn boot_image(root string, iso string, output string, mode string) ! {
 	run(['timeout', '120s', ...emulator])!
 	lines := os.read_lines(log)!.map(it.trim_space())
 	if userland {
-		if 'VPAC USERLAND GUEST PASS' !in lines {
+		pass := if fixture != '' { 'VPAC FIXTURE GUEST PASS' } else { 'VPAC USERLAND GUEST PASS' }
+		if pass !in lines {
 			return error('userland guest verification failed; see ${log}')
 		}
 		println('Vinix ${machine} userland checks passed. See ${log}')
@@ -128,15 +130,17 @@ fn boot_image(root string, iso string, output string, mode string) ! {
 }
 
 fn main() {
-	mode := if os.args.len == 5 { os.args[4] } else { '' }
-	if os.args.len != 4 && mode !in ['--shell', '--musl', '--aarch64-musl', '--userland',
-		'--aarch64-userland'] {
-		eprintln('usage: boot.v INSTALLED_ROOT VINIX_ISO NEW_OUTPUT_DIRECTORY [--shell|--musl|--aarch64-musl|--userland|--aarch64-userland]')
+	mode := if os.args.len >= 5 { os.args[4] } else { '' }
+	script_mode := mode in ['--fixture', '--aarch64-fixture']
+	if !(os.args.len == 4 || (os.args.len == 5 && mode in ['--shell', '--musl', '--aarch64-musl',
+		'--userland', '--aarch64-userland']) || (os.args.len == 6 && script_mode)) {
+		eprintln('usage: boot.v ROOT ISO NEW_DIRECTORY [--shell|--musl|--aarch64-musl|--userland|--aarch64-userland|--fixture SCRIPT|--aarch64-fixture SCRIPT]')
 		exit(2)
 	}
 	output := os.abs_path(os.args[3])
 	new_dir := os.join_path(os.real_path(os.dir(output)), os.file_name(output))
-	boot_image(os.real_path(os.args[1]), os.abs_path(os.args[2]), new_dir, mode) or {
+	fixture := if script_mode { os.real_path(os.args[5]) } else { '' }
+	boot_image(os.real_path(os.args[1]), os.abs_path(os.args[2]), new_dir, mode, fixture) or {
 		eprintln(err)
 		exit(1)
 	}

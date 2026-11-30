@@ -15,6 +15,8 @@ Each destination must be new. The publisher verifies each package signature, emb
 
 A builder with its own unprivileged service account and private state directory can use `feed install KEY_STATE REPO ARCH NEW_CLIENT --fakeroot PACKAGE_NAME...` when user namespaces are unavailable. This runs vpac under fakeroot and keeps the same signed file repository and new client directory.
 
+Target post-transaction hooks need permission to enter the installed root. For the worker's x86_64 font test, systemd granted the dynamic user `CAP_SYS_CHROOT` within its private user namespace using `PrivateUsers=yes`, `CapabilityBoundingSet=CAP_SYS_CHROOT` and `AmbientCapabilities=CAP_SYS_CHROOT`. The install fixture also checks vpac's transaction log for hook errors. Without that capability, vpac returned zero after a hook failed and the fixture rejected the result.
+
 For a separate consumer, transfer the repository directory and obtain the expected fingerprint independently from the test owner. Import the public key into a client-only keyring.
 
 ```sh
@@ -82,6 +84,8 @@ In the x86_64 run, vpac originally refused to install four libraries together be
 
 The arm64 run combined the signed musl and Linux header SDK with GMP, MPFR, MPC, the BSD compatibility headers, CA data, the public keyring and the Vinix account, filesystem and network defaults. The clean-root audit found 11 signed package records, 1,346 owned files and links, and nine target ELFs. Its four dependency stages and the filesystem policy check are under `foundation/arm-base-01`. The receipt manifest has SHA-256 `2ec471799105369ea1ba4b9c18b8c3ecfd13083beff91a4efbd359950f0faf41`.
 
+The larger x86_64 root in `foundation/combined-hooks-03` passed a cold install of 106 signed packages. Its generated `/usr/share/fonts/X11/misc/fonts.dir` indexed 335 fonts. The audit checked 17,128 owned files and links and 273 target ELFs. All 106 packages had their dependency providers in the feed. Of the 3,899 matching published input/layer/path observations, 1,133 had an expected owner in this root, 117 had a different owner and 2,649 still lacked an owner. The receipt manifest has SHA-256 `fc1aa7c5b7f6f126d5c3df984844b6f98dd994514146d796f0df559d00527b8b`.
+
 For a later SDK, publish the cumulative archive set to a new repository directory and install the desired package names into a new SDK. A remote builder can unpack a relative snapshot and set `VPAC_MAKEPKG_ROOT` and `VPAC_MAKEPKG_DB` to its extracted `root` and `db` directories.
 
 ```sh
@@ -112,6 +116,8 @@ v -o "$work/boot" tests/busybox/boot.v
 ```
 
 The x86_64 audit verified 27 signed package records, 9,583 owned files and links, and 110 target ELFs. Inside Vinix, the fixture loaded Zsh modules, edited a file with Vim, ran a Makefile, round-tripped compressed files, resolved pkg-config modules, parsed XML and verified the packaged ISRG root through OpenSSL. The serial log ends with `VPAC USERLAND GUEST PASS`. The worker keeps it under `musl-busybox-CqkBEA/foundation/userland-guest-01/serial.log` (SHA-256 `237592ae4c71ca99438e4fba943472c44c6890f60495a43204202c7ba2eb0837`). Boot harness revision `0a0ab0a` supports this run.
+
+To run another package fixture in the same boot environment, use `boot ROOT ISO OUTPUT --fixture SCRIPT` on x86_64 or `--aarch64-fixture SCRIPT` on arm64. BusyBox init invokes the script on the guest console. The test must print `VPAC FIXTURE GUEST PASS` on a line by itself and shut down the guest. The x86_64 worker replayed the userland checks through this entry point in `foundation/fixture-replay-01`. Its receipt manifest has SHA-256 `9aefb17b4cce7db8ec99f96e297b8acc244ee61a55401fb3165213a01f02f55d`.
 
 ### Seed a fresh image with a distributor's verification key
 
