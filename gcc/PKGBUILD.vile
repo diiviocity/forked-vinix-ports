@@ -127,14 +127,20 @@ defpkgbuild(gcc,
     run("make", "-C", build-dir(), string-append("DESTDIR=", pkgdir()), "install-gcc", "install-libcc1", "install-lto-plugin", "install-target-libgcc",
         "install-target-libstdc++-v3", "install-target-libatomic", "install-target-libgomp")
     run("make", "-C", build-dir(), string-append("DESTDIR=", pkgdir()), itm-compiler(), "install-target-libitm")
-    ; The versioned shared objects are owned by gcc-libs. Keep the unversioned
-    ; linker entries, static archives and headers here.
-    for-each(fn(lib) {
-      files := glob(string-append(pkgdir(), "/usr/lib/", lib, ".so.[0-9]*"))
-      run("test", "-f", car(files))
-      for-each(fn(file) { run("rm", file) }, files)
-    }, list("libgcc_s", "libstdc++", "libatomic", "libgomp"))
-    for-each(fn(la) { run("rm", la) }, glob(string-append(pkgdir(), "/usr/lib/*.la")))
+    ; gcc-libs owns the versioned ELF files. Point the development links at
+    ; their SONAMEs so they work with that package's installed filenames.
+    libdir := string-append(pkgdir(), "/usr/lib/")
+    for-each(fn(lib, version) {
+      linker := string-append(libdir, lib, ".so")
+      soname := string-append(lib, ".so.", version)
+      run("test", "-f", string-append(libdir, soname))
+      if not(string=?("libgcc_s", lib)) {
+        run("ln", "-sfn", soname, linker)
+      }
+      for-each(fn(file) { run("rm", file) }, glob(string-append(linker, ".*")))
+    }, list("libgcc_s", "libstdc++", "libatomic", "libgomp"), list("1", "6", "1", "1"))
+    for-each(fn(la) { run("rm", la) }, glob(string-append(libdir, "*.la")))
+    run("mv", string-append(libdir, "libitm.spec"), string-append(libdir, "gcc/", triplet, "/14.2.0/libitm.spec"))
     run("ln", "-s", "gcc", string-append(pkgdir(), "/usr/bin/cc"))
     for-each(fn(standard) {
       path := string-append(pkgdir(), "/usr/bin/", standard)
