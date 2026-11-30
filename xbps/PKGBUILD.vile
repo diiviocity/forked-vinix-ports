@@ -1,0 +1,36 @@
+defpkgbuild(xbps,
+  #:pkgname, "xbps",
+  #:pkgver, "0.59.2",
+  #:pkgrel, 1,
+  #:pkgdesc, "XBPS package database and archive utilities used by the Vinix network layer",
+  #:arch, [#:x86-64, #:aarch64],
+  #:license, "BSD-2-Clause AND BSD-3-Clause AND ISC",
+  #:url, "https://github.com/void-linux/xbps",
+  #:depends, ["musl", "ca-certificates-bundle", "libarchive", "openssl", "zlib"],
+  #:source, ["xbps-0.59.2.tar.gz::https://codeload.github.com/void-linux/xbps/tar.gz/0.59.2",
+             "https://raw.githubusercontent.com/alpinelinux/aports/a7de3e63cc8015474a4feadd8bb7c0ecc097b1fa/community/xbps/no-werror.patch", "check.py"],
+  #:sha256sums, ["a6607e83fcd654a0ae846d729e43fefd8da9a61323e91430f884caf895b4f59b",
+                 "c5cf8d2e0fda5fcf5d3a388cd242e70f746350e3e0141dba9962d3bbee855295", "883c98e7c8f8a4ee3062a3438463b3e0b6d92094a66873225d857f4215a0df35"],
+  #:prepare, fn() {
+    run("patch", "-d", "xbps-0.59.2", "-p1", "-i", string-append(srcdir(), "/no-werror.patch"))
+  },
+  #:build, fn() {
+    target := get-environment-variable("VPAC_TARGET_ARCH")
+    arch := if string?(target) { target } else { "x86_64" }
+    root := get-environment-variable("VPAC_MAKEPKG_ROOT")
+    run("env", "-C", "xbps-0.59.2", "CC=vinix-cc",
+        string-append("LDFLAGS=-Wl,--sysroot=", root, " -L", root, "/usr/lib -Wl,-rpath-link,", root, "/usr/lib"),
+        "./configure", string-append("--host=", arch, "-unknown-linux-musl"),
+        "--prefix=/usr", "--bindir=/usr/bin", "--sysconfdir=/etc", "--localstatedir=/var/lib/xbps")
+    run("make", "-C", "xbps-0.59.2", "V=1")
+  },
+  #:check, fn() {
+    run("make", "-C", "xbps-0.59.2", string-append("DESTDIR=", srcdir(), "/checked"), "install")
+    run("python3", "check.py")
+  },
+  #:package, fn() {
+    run("make", "-C", "xbps-0.59.2", string-append("DESTDIR=", pkgdir()), "install")
+    for-each(fn(file) {
+      run("install", "-Dm644", string-append("xbps-0.59.2/", file), string-append(pkgdir(), "/usr/share/licenses/xbps/", file))
+    }, list("LICENSE", "LICENSE.3RDPARTY"))
+  })
