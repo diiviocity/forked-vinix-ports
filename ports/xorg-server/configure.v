@@ -14,7 +14,12 @@ fn configure(profile string, source string, build string) ! {
 	script := os.abs_path(os.join_path(source, 'configure'))
 	os.mkdir_all(build)!
 	os.chdir(build)!
-	os.setenv('CPPFLAGS', (os.getenv('CPPFLAGS') + ' -D__vinix__').trim_space(), true)
+	mut cppflags := os.getenv('CPPFLAGS') + ' -D__vinix__'
+	if profile == 'accelerated' {
+		// The Xorg-only glamor module includes xf86drm.h outside the DRI3 build.
+		cppflags += ' -I' + root + '/usr/include/libdrm'
+	}
+	os.setenv('CPPFLAGS', cppflags.trim_space(), true)
 	os.setenv('LDFLAGS', (os.getenv('LDFLAGS') + ' -Wl,-rpath-link,' + root + '/usr/lib -rdynamic').trim_space(), true)
 	mut args := [script, '--localstatedir=/var', '--with-xkb-bin-directory=/usr/bin',
 		'--with-xkb-path=/usr/share/X11/xkb', '--with-xkb-output=/var/lib/xkb',

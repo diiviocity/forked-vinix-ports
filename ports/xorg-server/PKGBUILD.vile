@@ -18,7 +18,7 @@ defpkgbuild(xorg-server,
   #:sha256sums, [
     "b14a116d2d805debc5b5b2aac505a279e69b217dae2fae2dfcb62400471a9970",
     "74929113283893aff082d39edfa4a39f6e4f68134572831ce55ad75ebbc47449",
-    "9ac9cb2e6ae8e24833ba13c8cf6a34bfdf6ca49fa6e9f3bc16f2e876cbcbede5"
+    "7db6b08c06911f0c59916bda8c5fd61d6c610833f6e461fdaac8333dc06458cb"
   ],
   #:prepare, fn() {
     run("patch", "--batch", "--fuzz=0", "-d", "xorg-server-21.1.16", "-p1", "-i", "../jinx-working-patch.patch")
@@ -27,6 +27,7 @@ defpkgbuild(xorg-server,
     run("v", "run", "configure.v", "accelerated", "xorg-server-21.1.16", "accelerated")
     run("sed", "-i", "s|^#define DRI_DRIVER_PATH .*|#define DRI_DRIVER_PATH \"/usr/lib/xorg/modules/dri\"|", "accelerated/include/dix-config.h")
     run("sed", "-i", "s|^export_dynamic_flag_spec=\"\"$|export_dynamic_flag_spec=\"\\${wl}--export-dynamic\"|", "accelerated/libtool")
+    run("make", "-C", "accelerated/hw/xfree86/glamor_egl", "glamor_egl.lo")
     run("make", "-C", "accelerated")
   },
   #:check, fn() {
