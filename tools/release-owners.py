@@ -23,7 +23,9 @@ SOURCE_OWNERS = {
 }
 BINARY_OWNERS = {
     "ca-certificates-bundle": ("ca-certificates-bundle",),
+    "glu-dev": ("glu-headers",),
     "libatomic": ("gcc-libs",),
+    "libelf": ("libelf",),
     "libgcc": ("gcc-libs",),
     "libgomp": ("gcc-libs",),
     "libstdc++": ("gcc-libs",),
@@ -31,7 +33,7 @@ BINARY_OWNERS = {
     "musl-utils": ("musl-utils",),
     "ssl_client": ("ssl-client",),
     "mesa-dev": ("mesa", "mesa-platform-headers", "mesa-gallium-sdk"),
-    "mesa-dri-gallium": ("mesa-gallium-sdk",),
+    "mesa-dri-gallium": ("mesa",),
     "mesa-osmesa": ("mesa-gallium-sdk",),
     "mesa-xatracker": ("mesa-gallium-sdk",),
 }
