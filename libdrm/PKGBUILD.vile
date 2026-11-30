@@ -1,0 +1,25 @@
+defpkgbuild(libdrm,
+  #:pkgname, "libdrm",
+  #:pkgver, "2.4.123",
+  #:pkgrel, 1,
+  #:pkgdesc, "Direct rendering manager userspace libraries",
+  #:arch, [#:x86-64, #:aarch64],
+  #:license, "MIT",
+  #:url, "https://gitlab.freedesktop.org/mesa/drm",
+  #:depends, ["musl", "libpciaccess"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://distfiles.alpinelinux.org/distfiles/v3.21/drm-libdrm-2.4.123.tar.gz"],
+  #:sha256sums, ["35d40fb9046adfd3d309b677a4c11cc837b095db76b291ce573082e26671ea34"],
+  #:build, fn() {
+    run("vinix-meson", "drm-libdrm-2.4.123", "build", "-Dintel=enabled", "-Dradeon=enabled",
+        "-Damdgpu=enabled", "-Dnouveau=enabled", "-Dvmwgfx=enabled", "-Domap=enabled",
+        "-Dexynos=enabled", "-Dfreedreno=enabled", "-Dtegra=enabled", "-Dvc4=enabled",
+        "-Detnaviv=enabled", "-Dudev=true", "-Dtests=false", "-Dinstall-test-programs=false")
+    run("meson", "compile", "-C", "build", "-j2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/libdrm.so")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+  })
