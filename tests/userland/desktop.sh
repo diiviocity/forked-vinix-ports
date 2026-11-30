@@ -26,10 +26,19 @@ case "$arch" in
     aarch64) test "$(readlink /proc/1/exe)" = /sbin/init ;;
     x86_64) tr '\000' '\n' </proc/1/cmdline | grep -Fx /sbin/init ;;
 esac
+watchdog=
+watchdog_program=/usr/libexec/vinix-desktop-watchdog
 for attempt in $(seq 1 60); do
+    if [ -x "$watchdog_program" ] && [ -z "$watchdog" ]; then
+        watchdog=$(find_command "$watchdog_program") || true
+    fi
     if session=$(find_command '/usr/sbin/vinix-session graphical --desktop /usr/bin/vinix-desktop') &&
        registration=$(find_command '/usr/bin/vinix-desktop --register-only') &&
        /framebuffer-check; then
+        if [ -x "$watchdog_program" ]; then
+            test -n "$watchdog"
+            echo "desktop watchdog PID $watchdog"
+        fi
         echo "graphical session PID $session, registration PID $registration"
         echo 'VPAC FIXTURE GUEST PASS'
         exit 0

@@ -40,9 +40,13 @@ def native_overlay(archive, arch, root):
             copies.add(name)
     if copies != set(PROGRAMS):
         raise ValueError(f"missing release programs: {set(PROGRAMS) - copies}")
+    watchdog = "usr/libexec/vinix-desktop-watchdog"
+    checksummed = ["sbin/init", *PROGRAMS]
+    if (root / watchdog).is_file():
+        checksummed.append(watchdog)
     manifest = root / "desktop-programs.sha256"
     with manifest.open("x") as output:
-        for name in ("sbin/init", *PROGRAMS):
+        for name in checksummed:
             output.write(f"{digest(root / name)}  /{name}\n")
 
 
