@@ -40,8 +40,11 @@ def build(args):
         if (root / path).exists() or (root / path).is_symlink():
             raise ValueError(f"unexpected Alpine package-management path /{path}")
     if not args.install_only:
-        run("stage", [sys.executable, Path(__file__).with_name("stage-image.py"), args.arch, client,
-                      args.repo, work / "image", args.auditor, args.fingerprint])
+        command = [sys.executable, Path(__file__).with_name("stage-image.py"), args.arch, client,
+                   args.repo, work / "image", args.auditor, args.fingerprint]
+        if args.native_layer:
+            command += ["--native-layer", args.native_layer]
+        run("stage", command)
     with (work / "receipts.sha256").open("x") as receipts:
         for path in sorted(work.glob("*.log")):
             with path.open("rb") as stream:
@@ -56,4 +59,9 @@ if __name__ == "__main__":
     parser.add_argument("fingerprint", help="the distributor's fingerprint supplied independently of the feed")
     parser.add_argument("--install-only", action="store_true",
                         help="prepare the audited client for a separate image assembly")
-    build(parser.parse_args())
+    parser.add_argument("--native-layer", type=lambda p: Path(p).resolve(),
+                        help="install the source-built native desktop layer into the staged image")
+    args = parser.parse_args()
+    if args.install_only and args.native_layer:
+        parser.error("--native-layer requires image staging")
+    build(args)
