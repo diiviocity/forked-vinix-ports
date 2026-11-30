@@ -2,12 +2,21 @@
 module main
 
 import os
+import strconv
+
+struct VersionUse {
+	consumer string
+	provider string
+	version  string
+}
 
 struct Client {
 	root string
 	arch string
 mut:
 	owners map[string]string
+	exports map[string][]string
+	imports []VersionUse
 	files  int
 	elfs   int
 }
@@ -79,12 +88,45 @@ fn (mut client Client) load_owners(database string) !int {
 	return packages
 }
 
-fn (client &Client) library(name string, search []string) bool {
+fn (client &Client) library(name string, search []string) string {
 	for dir in search {
 		path := client.resolve(dir + '/' + name) or { continue }
-		if path in client.owners && os.is_file(client.root + '/' + path) { return true }
+		if path in client.owners && os.is_file(client.root + '/' + path) { return path }
 	}
-	return false
+	return ''
+}
+
+fn (mut client Client) symbol_versions(path string, providers map[string]string) ! {
+	// objdump -p prints the version tables without dumping a line per symbol.
+	result := os.exec(['objdump', '-p', client.root + '/' + path])
+	if result.exit_code != 0 { return error('objdump ${path}: ${result.output}') }
+	mut section := ''
+	mut provider := ''
+	for line in result.output.split_into_lines() {
+		entry := line.trim_space()
+		if entry in ['Version definitions:', 'Version References:'] {
+			section = entry
+		} else if entry == '' {
+			section = ''
+		} else if section == 'Version definitions:' {
+			words := entry.fields()
+			// A single indented name is an inherited version.
+			if words.len == 4 { client.exports[path] << words[3] }
+		} else if section == 'Version References:' {
+			if entry.starts_with('required from ') {
+				lib := entry.all_after('required from ').trim_right(':')
+				provider = providers[lib] or { return error('${path} names unknown version provider ${lib}') }
+			} else {
+				words := entry.fields()
+				if provider == '' || words.len != 4 { return error('unexpected version reference in ${path}: ${entry}') }
+				// VER_FLG_WEAK lets the requested version be absent.
+				flags := strconv.parse_uint(words[1], 0, 16)!
+				if (flags & 2) == 0 {
+					client.imports << VersionUse{consumer: path, provider: provider, version: words[3]}
+				}
+			}
+		}
+	}
 }
 
 fn (mut client Client) inspect(path string, defaults []string) ! {
@@ -107,11 +149,24 @@ fn (mut client Client) inspect(path string, defaults []string) ! {
 	if result.exit_code != 0 { return error('readelf ${path}: ${result.output}') }
 	mut needed := []string{}
 	mut search := []string{}
+	page := if client.arch == 'aarch64' { u64(16384) } else { u64(4096) }
+	mut loads := 0
 	for line in result.output.split_into_lines() {
-		if line.contains('Requesting program interpreter: ') {
+		if line.trim_space().starts_with('LOAD ') {
+			words := line.fields()
+			if words.len < 8 { return error('malformed LOAD header in ${path}') }
+			offset := strconv.parse_uint(words[1], 0, 64)!
+			address := strconv.parse_uint(words[2], 0, 64)!
+			memsz := strconv.parse_uint(words[5], 0, 64)!
+			if memsz == 0 { continue }
+			if address % page != offset % page {
+				return error('${path}: PT_LOAD offset 0x${offset:x} and virtual address 0x${address:x} disagree on ${page}-byte Vinix pages')
+			}
+			loads++
+		} else if line.contains('Requesting program interpreter: ') {
 			interp := line.all_after('Requesting program interpreter: ').all_before(']')
 			if interp != '/lib/ld-musl-' + client.arch + '.so.1'
-				|| !client.library(os.base(interp), ['/lib']) {
+				|| client.library(os.base(interp), ['/lib']) == '' {
 				return error('wrong or unowned interpreter ${interp} in ${path}')
 			}
 		} else if line.contains('(NEEDED)') {
@@ -127,11 +182,18 @@ fn (mut client Client) inspect(path string, defaults []string) ! {
 			}
 		}
 	}
+	if header[16] in [u8(2), 3] && loads == 0 { return error('no loadable segments in ${path}') }
 	search << defaults
+	mut providers := map[string]string{}
 	for lib in needed {
-		if lib.contains('/') || !client.library(lib, search) {
+		provider := client.library(lib, search)
+		if lib.contains('/') || provider == '' {
 			return error('${path} (${client.owners[path]}) needs missing or unowned library ${lib}')
 		}
+		providers[lib] = provider
+	}
+	if result.output.contains('(VERNEED)') || result.output.contains('(VERDEF)') {
+		client.symbol_versions(path, providers)!
 	}
 }
 
@@ -168,6 +230,11 @@ fn audit(arch string, sdk string) ! {
 	}
 	mut seen := map[string]bool{}
 	client.walk('', defaults, mut seen)!
+	for requirement in client.imports {
+		if requirement.version !in client.exports[requirement.provider] {
+			return error('${requirement.consumer} requires ABI version ${requirement.version} from ${requirement.provider}')
+		}
+	}
 	for path, pkg in client.owners {
 		if path !in seen { return error('absent package file: ${pkg} ${path}') }
 	}
