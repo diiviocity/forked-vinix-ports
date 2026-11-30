@@ -1,6 +1,7 @@
 """Build selected native Vile ports in dependency order against clean signed SDKs."""
 import argparse
 import csv
+import errno
 import fcntl
 import hashlib
 import os
@@ -61,6 +62,71 @@ def archive_from_receipt(artifacts, name, version, arch):
     return artifacts / filename, checksum
 
 
+def archive_fields(archive, member):
+    metadata = subprocess.check_output(["bsdtar", "-xOf", archive, member], text=True)
+    return dict(line.split(" = ", 1) for line in metadata.splitlines() if " = " in line)
+
+
+def check_archive(archive, name, version, arch):
+    fields = archive_fields(archive, ".PKGINFO")
+    machine = fields["arch"]
+    if (machine not in (arch, "any") or fields["pkgname"] != name or fields["pkgver"] != version
+            or archive.name != f"{name}-{version}-{machine}.pkg.tar.zst"):
+        raise ValueError(f"{name}: archive does not match the source plan")
+
+
+def record_archive(artifacts, name, filename, checksum):
+    receipt = artifacts / (name + ".sha256")
+    receipt.with_suffix(".new").write_text(f"{checksum}  {filename}\n")
+    receipt.with_suffix(".new").replace(receipt)
+
+
+def reuse_archive(args, artifacts, logs, name, version):
+    recipe = args.recipes / name / "PKGBUILD.vile"
+    if not recipe.is_file():
+        return
+    filename = f"{name}-{version}"
+    inputs = set()
+    for pool in args.reuse:
+        receipt = pool / (name + ".sha256")
+        if not receipt.is_file():
+            continue
+        checksum, candidate = receipt.read_text().split()
+        if candidate in (f"{filename}-{args.arch}.pkg.tar.zst", f"{filename}-any.pkg.tar.zst"):
+            inputs.add((checksum, pool / candidate))
+    if not inputs:
+        return
+    if len({checksum for checksum, _ in inputs}) != 1:
+        raise ValueError(f"{name}: distinct reuse archives for version {version}")
+    expected_recipe = digest(recipe)
+    for checksum, archive in sorted(inputs):
+        if digest(archive) != checksum:
+            raise ValueError(f"{name}: reusable archive checksum mismatch: {archive}")
+        check_archive(archive, name, version, args.arch)
+        if archive_fields(archive, ".BUILDINFO").get("pkgbuild_sha256sum") != expected_recipe:
+            raise ValueError(f"{name}: reusable archive uses different recipe bytes at version {version}")
+    checksum, archive = min(inputs)
+    output = artifacts / archive.name
+    if not output.exists():
+        try:
+            os.link(archive, output)
+        except OSError as error:
+            if error.errno != errno.EXDEV:
+                raise
+            with tempfile.NamedTemporaryFile(dir=artifacts) as staged:
+                shutil.copyfile(archive, staged.name)
+                if digest(Path(staged.name)) != checksum:
+                    raise ValueError(f"{name}: reusable archive changed during copy")
+                os.link(staged.name, output)
+    if digest(output) != checksum:
+        raise ValueError(f"{name}: conflicting archive for version {version}")
+    with (logs / (name + "-pages.tsv")).open("w") as report:
+        subprocess.run([sys.executable, Path(__file__).resolve().parents[1] / "tests/archive-pages.py",
+                        args.arch, output], stdout=report, check=True)
+    record_archive(artifacts, name, archive.name, checksum)
+    print(f"Reused {name} {version} from {archive.parent}", flush=True)
+
+
 def build(args, name, version, receipts, logs, artifacts):
     # Each package gets its own SDK and source directory. Keep the small
     # evidence files and signed input hashes after recycling the scratch space.
@@ -94,12 +160,7 @@ def build(args, name, version, receipts, logs, artifacts):
                 command.append("--target=" + args.arch)
             run(["flock", args.lock, *command], env=env)
             archive, = [Path(p) for p in manifest.read_text().splitlines() if p]
-            metadata = subprocess.check_output(["bsdtar", "-xOf", archive, ".PKGINFO"], text=True)
-            fields = dict(line.split(" = ", 1) for line in metadata.splitlines() if " = " in line)
-            arch = fields["arch"]
-            if (arch not in (args.arch, "any") or fields["pkgname"] != name or fields["pkgver"] != version
-                    or archive.name != f"{name}-{version}-{arch}.pkg.tar.zst"):
-                raise ValueError(f"{name}: archive does not match the source plan")
+            check_archive(archive, name, version, args.arch)
             with (logs / (name + "-pages.tsv")).open("w") as report:
                 subprocess.run([sys.executable, scripts / "archive-pages.py", args.arch, archive],
                                check=True, stdout=report, stderr=log)
@@ -109,9 +170,7 @@ def build(args, name, version, receipts, logs, artifacts):
                 raise ValueError(f"{name}: conflicting archive for version {version}")
             if not output.exists():
                 os.replace(archive, output)
-            receipt = artifacts / (name + ".sha256")
-            receipt.with_suffix(".new").write_text(f"{checksum}  {output.name}\n")
-            receipt.with_suffix(".new").replace(receipt)
+            record_archive(artifacts, name, output.name, checksum)
 
 
 def run_queue(args):
@@ -126,6 +185,12 @@ def run_queue(args):
             shutil.rmtree(old)
     pending = list(dict.fromkeys(args.packages))
     dependencies = {name: prerequisites(name, graph) for name in pending}
+    reusable = set(pending)
+    for deps in dependencies.values():
+        reusable.update(deps)
+    for name in sorted(reusable):
+        if args.reuse and not (artifacts / (name + ".sha256")).exists():
+            reuse_archive(args, artifacts, logs, name, graph[name]["version"])
     failed = []
     while pending:
         progress = False
@@ -171,6 +236,8 @@ if __name__ == "__main__":
     for name in ("order", "recipes", "work", "keys", "auditor", "vpac", "lock"):
         parser.add_argument(name, type=lambda p: Path(p).resolve())
     parser.add_argument("--reserve-mib", type=int, default=0)
+    parser.add_argument("--reuse", action="append", type=lambda p: Path(p).resolve(), default=[],
+                        metavar="ARTIFACT_DIR", help="reuse exact verified build receipts from another queue")
     parser.add_argument("packages", nargs="+")
     args = parser.parse_args()
     args.work.mkdir(exist_ok=True, parents=True)
