@@ -1,17 +1,17 @@
 defpkgbuild(mpc,
   #:pkgname, "mpc",
   #:pkgver, "1.3.1",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "Multiple precision complex arithmetic",
-  #:arch, [#:x86-64],
+  #:arch, [#:x86-64, #:aarch64],
   #:url, "https://www.multiprecision.org/mpc/",
   #:license, "LGPL-3.0-or-later",
   #:depends, ["musl", "gmp", "mpfr"],
   #:source, ["https://distfiles.alpinelinux.org/distfiles/v3.21/mpc-1.3.1.tar.gz"],
   #:sha256sums, ["ab642492f5cf882b74aa0cb730cd410a81edcdbec895183ce930e706c1c759b8"],
   #:build, fn() {
-    run("env", "CC=vinix-cc", "CFLAGS=-O2 -std=gnu17", "CC_FOR_BUILD=gcc", "mpc-1.3.1/configure", "--prefix=/usr",
-        "--build=x86_64-pc-linux-gnu", "--host=x86_64-linux-musl", "--enable-shared", "--enable-static")
+    run("env", "CFLAGS=-O2 -std=gnu17", "CC_FOR_BUILD=gcc", "vinix-configure", "mpc-1.3.1/configure",
+        "--enable-shared", "--enable-static")
     run("make")
   },
   #:package, fn() {
