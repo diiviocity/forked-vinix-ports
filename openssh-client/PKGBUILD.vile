@@ -23,11 +23,17 @@ defpkgbuild(openssh-client,
     run("make", "ssh", "scp", "sftp", "ssh-keygen", "ssh-agent", "ssh-add", "ssh-keyscan", "ssh-pkcs11-helper")
   },
   #:check, fn() {
-    run("vinix-run", "./ssh", "-V")
-    run("vinix-run", "./ssh", "-Q", "cipher")
-    run("vinix-run", "./ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", "test-key")
-    run("vinix-run", "./ssh-keygen", "-lf", "test-key.pub")
-    run("vinix-run", "./ssh-keygen", "-Y", "sign", "-f", "test-key", "-n", "vinix", "openssh-9.9p2/LICENCE")
+    target := get-environment-variable("VPAC_TARGET_ARCH")
+    arm := if string?(target) { string=?("aarch64", target) } else { false }
+    ; The emulated musl process resolves its UID through /etc/passwd, which
+    ; lacks the build worker's systemd-managed account. Give the check an
+    ; existing account without changing the package or the worker's users.
+    runner := if arm { list("fakeroot", "--", "vinix-run") } else { list("vinix-run") }
+    apply(run, append(runner, list("./ssh", "-V")))
+    apply(run, append(runner, list("./ssh", "-Q", "cipher")))
+    apply(run, append(runner, list("./ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", "test-key")))
+    apply(run, append(runner, list("./ssh-keygen", "-lf", "test-key.pub")))
+    apply(run, append(runner, list("./ssh-keygen", "-Y", "sign", "-f", "test-key", "-n", "vinix", "openssh-9.9p2/LICENCE")))
     run("test", "-s", "openssh-9.9p2/LICENCE.sig")
   },
   #:package, fn() {
