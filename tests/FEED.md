@@ -174,6 +174,8 @@ The worker checked 11 x86_64 and 12 AArch64 ELF paths across the two native laye
 
 The source-built x86_64 desktop disk, staged root and package cache are recoverable from `foundation/archived-native-desktop-amd64-01/restore-paths`, receipt SHA-256 `dc8245eb5cdc058a7c32f6d9acfc1920ae62dfd80a96bbe901436a84634c3b27`. The checked archive moved to disk-backed storage as recorded in `foundation/offloaded-audit-bundles-03`, receipt SHA-256 `ea9a3cd35d5ba4b177eb9ad14879e883c3aea6c2dd2384aaa5d9971dd9a4b160`.
 
+The AArch64 desktop disk, staged root and cold client are recoverable from `foundation/archived-native-desktop-arm64-01/desktop-guest.tar.zst`. Extract it from the worker project directory to restore the paths in `restore-paths`. The receipt SHA-256 is `c6547584b10663b6ce1b413b55e8045883630836d7547a981afc4fb82fad1693`.
+
 For Vinix's release driver with `--ports-inputs` support, prepare one directory per architecture. Use a signed feed containing both desktop and X11, a cold desktop client, and a second client with X11 installed in addition to the same desktop versions. Pass a native layer built from the selected Vinix source revision and the release signer's independently obtained fingerprint.
 
 ```sh
