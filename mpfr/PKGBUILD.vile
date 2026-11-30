@@ -5,22 +5,25 @@ libc := if arm { "musl>=1.2.6-4" } else { "musl" }
 defpkgbuild(mpfr,
   #:pkgname, "mpfr",
   #:pkgver, "4.2.1",
-  #:pkgrel, if arm { 4 } else { 3 },
+  #:pkgrel, if arm { 5 } else { 3 },
   #:pkgdesc, "Multiple precision floating-point arithmetic with correct rounding",
   #:arch, [#:x86-64, #:aarch64],
   #:url, "https://www.mpfr.org/",
   #:license, "LGPL-3.0-or-later",
   #:depends, list(libc, if arm { "gmp>=6.3.0-3" } else { "gmp" }),
-  #:source, ["https://distfiles.alpinelinux.org/distfiles/v3.21/mpfr-4.2.1.tar.xz", "thread-state.c"],
-  #:sha256sums, ["277807353a6726978996945af13e52829e3abd7a9a5b7fb2793894e18f1fcbb2", "2950b3f63b5596ce23f83edbee76ef80d3266aa936ff88dc7fab5d97b6ce8acd"],
+  #:source, ["https://distfiles.alpinelinux.org/distfiles/v3.21/mpfr-4.2.1.tar.xz", "thread-state.c", "decimal.c"],
+  #:sha256sums, ["277807353a6726978996945af13e52829e3abd7a9a5b7fb2793894e18f1fcbb2", "2950b3f63b5596ce23f83edbee76ef80d3266aa936ff88dc7fab5d97b6ce8acd",
+                 "c43b2b4185f324d67351e2e15a9ee97beb2ba27b30d1543b9ab2e5e4286a3396"],
   #:build, fn() {
     run("env", "CFLAGS=-O2 -std=gnu17", "CC_FOR_BUILD=gcc", "vinix-configure", "mpfr-4.2.1/configure",
-        "--enable-shared", "--enable-static", "--enable-thread-safe")
+        "--enable-shared", "--enable-static", "--enable-thread-safe", "--enable-decimal-float=bid")
     run("make")
   },
   #:check, fn() {
     run("vinix-cc", "-std=gnu17", "-pthread", "-Impfr-4.2.1/src", "thread-state.c", "-Lsrc/.libs", "-lmpfr", "-lgmp", "-o", "thread-state")
     run("vinix-run", "--library-path", "src/.libs", "./thread-state")
+    run("vinix-cc", "-std=gnu17", "-Impfr-4.2.1/src", "decimal.c", "-Lsrc/.libs", "-lmpfr", "-lgmp", "-o", "decimal")
+    run("vinix-run", "--library-path", "src/.libs", "./decimal")
   },
   #:package, fn() {
     run("make", string-append("DESTDIR=", pkgdir()), "install")
