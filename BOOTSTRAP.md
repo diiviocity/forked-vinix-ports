@@ -61,3 +61,12 @@ On the operator machine, `~/.local/state/vinix/ports/musl-busybox-CqkBEA/foundat
 The x86_64 SQLite 3.48.0-1 build used 724 MiB at peak under the 1 GiB limit. Its recipe creates an FTS5 database with the target shell and reads it through the target shared library. A fresh signed installation of SQLite, musl, readline, ncurses and zlib passed commit, rollback, search and integrity checks. All eight dynamic executables in that root relocated. The worker keeps the install and query logs in `foundation/signed-sqlite-02`, receipt SHA-256 `660aec4a9ed85889b15c79eab19439c8364cb7bc870f6809bdff26dd1732938e`.
 
 The installed x86_64 XBPS 0.59.2-1 tools created a package, indexed it, installed it into an empty directory and read its version from the local database. The fixture compared the installed bytes with the input. Its 13-package signed root contained 57 target ELFs. See `foundation/signed-xbps-01`, receipt SHA-256 `c54c52e01e076177f73be1830574c3c256d6af8627679d1b24353f145cf1f078`.
+
+For later builds, `tools/build-queue.py` uses the source order and a verified bootstrap feed. Place the input archives and a `NAME.sha256` receipt for each in `$work/artifacts`. Configure the host compiler and signing tools as for a single native build, then select the ports to build. The worker uses this command form.
+
+```sh
+python3 tools/build-queue.py --reserve-mib 6144 "$arch" "$plan/order.tsv" "$ports" "$work" \
+    "$test_keys" "$auditor" "$vpac_builder" "$compile_lock" zlib make openssl
+```
+
+Each port gets a fresh, signed SDK containing its transitive prerequisites. The queue records recipe and dependency hashes, compiler logs and ELF page results. A subsequent port consumes an archive after its final checksum is available. Exit status 2 reports outstanding input packages. Rerunning reuses verified outputs and reclaims interrupted scratch directories. The worker built musl-fts, resumed it, and rejected an incorrect input version and a damaged receipt in `foundation/queue-test-03`, receipt SHA-256 `1de747944bd569219494cd127fc1f42cf110f7b0ad2a4e513099249a2e0b3bb1`. Two concurrent resumptions passed in `foundation/queue-resume-04`, receipt SHA-256 `a58a80c0050294666d4ecd41ce5c2affc371c5fbeb58fc672e98a9b7c8c3b14b`.
