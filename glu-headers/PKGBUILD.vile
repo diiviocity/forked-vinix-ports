@@ -1,0 +1,13 @@
+defpkgbuild(glu-headers,
+  #:pkgname, "glu-headers",
+  #:pkgver, "9.0.3",
+  #:pkgrel, 1,
+  #:pkgdesc, "OpenGL utility declarations shipped in the Vinix X11 sidecar",
+  #:arch, [#:any],
+  #:license, "SGI-B-2.0",
+  #:url, "https://archive.mesa3d.org/glu/",
+  #:source, ["https://archive.mesa3d.org/glu/glu-9.0.3.tar.xz"],
+  #:sha256sums, ["bd43fe12f374b1192eb15fe20e45ff456b9bc26ab57f0eee919f96ca0f8a330f"],
+  #:package, fn() {
+    run("install", "-Dm644", "glu-9.0.3/include/GL/glu.h", string-append(pkgdir(), "/usr/include/GL/glu.h"))
+  })
