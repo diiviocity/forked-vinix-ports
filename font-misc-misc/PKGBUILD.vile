@@ -1,0 +1,32 @@
+defpkgbuild(font-misc-misc,
+  #:pkgname, "font-misc-misc",
+  #:pkgver, "1.1.3",
+  #:pkgrel, 1,
+  #:pkgdesc, "X.org misc font",
+  #:arch, [#:any],
+  #:license, "Public Domain",
+  #:url, "https://www.x.org/",
+  #:depends, ["font-alias", "mkfontscale"],
+  #:makedepends, ["bdftopcf", "font-util"],
+  #:source, ["https://xorg.freedesktop.org/archive/individual/font/font-misc-misc-1.1.3.tar.xz"],
+  #:sha256sums, ["79abe361f58bb21ade9f565898e486300ce1cc621d5285bec26e14b6a8618fed"],
+
+  #:build, fn() {
+    root := get-environment-variable("VPAC_MAKEPKG_ROOT")
+    run("env", "PKG_CONFIG_PATH=", string-append("PKG_CONFIG_SYSROOT_DIR=", root),
+        string-append("PKG_CONFIG_LIBDIR=", root, "/usr/lib/pkgconfig:", root, "/usr/share/pkgconfig"),
+        string-append("BDFTOPCF=", root, "/usr/bin/bdftopcf"), "MKFONTDIR=/usr/bin/true", "MKFONTSCALE=/usr/bin/true",
+        string-append("UCS2ANY=", root, "/usr/bin/ucs2any"), string-append("BDFTRUNCATE=", root, "/usr/bin/bdftruncate"),
+        "font-misc-misc-1.1.3/configure", "--prefix=/usr", "--with-fontdir=/usr/share/fonts/X11/misc", "--with-compression=gzip")
+    run("make", string-append("BDFTOPCF=vinix-run ", root, "/usr/bin/bdftopcf"),
+        string-append("UCS2ANY=vinix-run ", root, "/usr/bin/ucs2any"), string-append("BDFTRUNCATE=vinix-run ", root, "/usr/bin/bdftruncate"),
+        string-append("UTIL_DIR=", root, "/usr/share/fonts/X11/util"))
+  },
+  #:check, fn() {
+    run("gzip", "-t", "6x13.pcf.gz")
+  },
+  #:package, fn() {
+    run("make", "install", "MKFONTDIR=:", "MKFONTSCALE=:", "FCCACHE=:", string-append("DESTDIR=", pkgdir()))
+    run("install", "-Dm644", "font-misc-misc-1.1.3/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/font-misc-misc/COPYING"))
+  })

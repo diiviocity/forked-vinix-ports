@@ -1,0 +1,24 @@
+defpkgbuild(encodings,
+  #:pkgname, "encodings",
+  #:pkgver, "1.0.7",
+  #:pkgrel, 1,
+  #:pkgdesc, "X11 font encoding tables",
+  #:arch, [#:any],
+  #:license, "Public Domain",
+  #:url, "https://www.x.org/",
+  #:makedepends, ["mkfontscale"],
+  #:source, ["https://xorg.freedesktop.org/archive/individual/font/encodings-1.0.7.tar.xz"],
+  #:sha256sums, ["3a39a9f43b16521cdbd9f810090952af4f109b44fa7a865cd555f8febcea70a4"],
+  #:build, fn() {
+    root := get-environment-variable("VPAC_MAKEPKG_ROOT")
+    run("env", string-append("MKFONTSCALE=", root, "/usr/bin/mkfontscale"),
+        "encodings-1.0.7/configure", "--prefix=/usr", "--with-encodingsdir=/usr/share/fonts/X11/encodings")
+    run("make", string-append("MKFONTSCALE=vinix-run ", root, "/usr/bin/mkfontscale"))
+  },
+  #:package, fn() {
+    root := get-environment-variable("VPAC_MAKEPKG_ROOT")
+    run("make", "install", string-append("MKFONTSCALE=vinix-run ", root, "/usr/bin/mkfontscale"),
+        string-append("DESTDIR=", pkgdir()))
+    run("test", "-s", string-append(pkgdir(), "/usr/share/fonts/X11/encodings/encodings.dir"))
+    run("install", "-Dm644", "encodings-1.0.7/COPYING", string-append(pkgdir(), "/usr/share/licenses/encodings/COPYING"))
+  })
