@@ -52,6 +52,8 @@ The third scan reconstructed all 24 source pins, including the x86_64 GCC runtim
 
 The x86_64 LLVM 17 runtime and development archives bring x86_64 to 148 of 158 verified source outputs. The remaining ten rows list Mesa and the X11 stack in dependency order. AArch64 remains at 147 of 158 while the worker builds LLVM 19. See `release-inputs/upstream-7f173671/llvm17-x86-release-coverage-01`, receipt SHA-256 `617d62bc726335d2a28a421239b375b930b71072763c89e252f862e5a352c0f4`.
 
+After Mesa, the x86_64 build finished Xorg and GLX-enabled Xvfb, the fbdev driver, xinit, the Mesa demos, and `vinix-release-x11`. Xorg reported its version through the SDK's musl loader and all 11 ELFs in its archive passed the page audit. The x86_64 archive scan verified all 158 planned outputs against the exact recipe snapshot. See `release-inputs/upstream-7f173671/x11-x86-release-coverage-01`, receipt SHA-256 `88b649a55a70fb923dd9f1bafa3ad2f6cc2dc266be11168a6f6dfe5140785e8c`.
+
 Run the audit on the worker with the exact source snapshot and the saved receipt pools. The output includes each rejected candidate and the packages waiting on it. The worker tested the successful Make archive, changed recipe bytes and a wrong archive checksum. See `archive-provenance-controls-02`, receipt SHA-256 `ab654bd7de369594a78f6e5cae0ac49dea1a9c248ec92824f4a7699a5015ccad`.
 
 ```sh
