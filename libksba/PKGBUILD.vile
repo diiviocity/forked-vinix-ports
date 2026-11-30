@@ -1,0 +1,28 @@
+defpkgbuild(libksba,
+  #:pkgname, "libksba",
+  #:pkgver, "1.6.7",
+  #:pkgrel, 1,
+  #:pkgdesc, "X.509 and CMS parsing for GnuPG",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://www.gnupg.org/software/libksba/",
+  #:license, "LGPL-3.0-only AND GPL-2.0-only AND GPL-3.0-only",
+  #:depends, ["musl", "libgpg-error"],
+  #:source, ["https://www.gnupg.org/ftp/gcrypt/libksba/libksba-1.6.7.tar.bz2"],
+  #:sha256sums, ["cf72510b8ebb4eb6693eef765749d83677a03c79291a311040a5bfd79baab763"],
+  #:build, fn() {
+    root := get-environment-variable("VPAC_MAKEPKG_ROOT")
+    run("vinix-configure", "libksba-1.6.7/configure", string-append("--with-libgpg-error-prefix=", root, "/usr"))
+    run("make")
+  },
+  #:check, fn() {
+    run("make", "-C", "tests", "t-oid", "t-der-builder", "t-dnparser")
+    run("vinix-run", "--library-path", "src/.libs", "tests/t-oid")
+    run("vinix-run", "--library-path", "src/.libs", "tests/t-der-builder")
+    run("vinix-run", "--library-path", "src/.libs", "tests/t-dnparser")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("rm", "-f", string-append(pkgdir(), "/usr/share/info/dir"))
+    run("find", pkgdir(), "-name", "*.la", "-delete")
+    run("install", "-Dm644", "libksba-1.6.7/COPYING", string-append(pkgdir(), "/usr/share/licenses/libksba/COPYING"))
+  })
