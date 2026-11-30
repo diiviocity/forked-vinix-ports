@@ -24,13 +24,13 @@ For `order-06`, `tools/release-archives.py` checks each receipt, the archive's p
 
 The reuse trial selected historical recipe bytes for 17 x86_64 and two AArch64 builds. Both regenerated dependency orders and their edges matched `order-06` byte for byte. A new archive scan matched 135 x86_64 and 127 AArch64 archives against the trial; the latter includes the newly built libxaw. The AArch64 libxml2 manifests record different library payloads. See `release-inputs/upstream-7f173671/reuse-plan-01`, receipt SHA-256 `b406f696aec1c7926f28a84d3ed9592fcf3444aef623356a38bb3c1e206ae65e`.
 
-`release-recipes/reuse.tsv` records the tested recipe variants in Git. Run this loop from the ports checkout on a copy of the source snapshot for one target. The x86_64 musl patch reconstructs the archived recipe bytes for that target. The AArch64 profile keeps its 16 KiB compiler-spec fix. The reconstructed recipes matched all 19 recorded hashes.
+`release-recipes/reuse.tsv` records the tested recipe variants in Git. Run this loop from the ports checkout on a copy of the source snapshot for one target. The x86_64 musl patch reconstructs the archived recipe bytes for that target. The AArch64 profile keeps its 16 KiB compiler-spec fix. Restore the package directory at each specified revision so local inputs such as Git's `config.mak` match the recipe.
 
 ```sh
 while IFS="$(printf '\t')" read -r target package revision checksum adjustment; do
     test "$target" = "$arch" || continue
+    git archive "$revision" "$package" | tar -xf - -C "$recipes" || exit 1
     recipe="$recipes/$package/PKGBUILD.vile"
-    git cat-file blob "$revision:$package/PKGBUILD.vile" > "$recipe" || exit 1
     if test "$adjustment" != -; then
         patch --batch --fuzz=0 "$recipe" "$adjustment" || exit 1
     fi
@@ -39,6 +39,8 @@ done < release-recipes/reuse.tsv
 ```
 
 The two AArch64 libxml2 archives have 1,749 matching exported symbols, including symbol versions and the sizes of exported data. Their SONAME and dependency entries match. Each installed into an independently signed client and its `xmllint` accepted the valid XML fixture and rejected the malformed one in QEMU user mode. The X11 queue already selects the archive with SHA-256 `b5cda4ef51da15ed533f54354aa54bdadf0b604fa3db5cfa1b903ed914206a5e`. Use that same archive for the X11 release feed. See `xorg/arm/libxml2-same-version-01`, receipt SHA-256 `64d1132b297a8a99275126ac6f5538974cc55bf5f570561a330eb5df3ed30663`.
+
+The second reuse trial adds the tested x86_64 Git and AArch64 OpenSSH recipes. It uses the selected AArch64 libxml2 archive and the shared `vinix-release` archive. All 21 source pins reconstructed with matching recipe hashes. Both dependency orders and their edges still match `order-06`. The archive check matched 137 of 158 x86_64 packages and 132 of 158 AArch64 packages. See `release-inputs/upstream-7f173671/reuse-plan-02`, receipt SHA-256 `86006adf587e68849f38aaf48ab820ae4d569dcd1093e3995a8df7d616750ccb`.
 
 Run the audit on the worker with the exact source snapshot and the saved receipt pools. The output includes each rejected candidate and the packages waiting on it. The worker tested the successful Make archive, changed recipe bytes and a wrong archive checksum. See `archive-provenance-controls-02`, receipt SHA-256 `ab654bd7de369594a78f6e5cae0ac49dea1a9c248ec92824f4a7699a5015ccad`.
 
