@@ -40,6 +40,9 @@ for attempt in $(seq 1 60); do
             echo "desktop watchdog PID $watchdog"
         fi
         echo "graphical session PID $session, registration PID $registration"
+        if [ -n "${VINIX_DESKTOP_NEXT_FIXTURE:-}" ]; then
+            exec /bin/sh "$VINIX_DESKTOP_NEXT_FIXTURE"
+        fi
         echo 'VPAC FIXTURE GUEST PASS'
         exit 0
     fi

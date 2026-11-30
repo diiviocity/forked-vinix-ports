@@ -3,7 +3,7 @@ set -eu
 export PATH=/bin:/usr/bin:/sbin:/usr/sbin HOME=/tmp
 export DISPLAY=:71 XAUTHORITY=/tmp/vinix-glx.Xauthority LIBGL_ALWAYS_SOFTWARE=1
 server=
-phase=egl
+phase=identity
 finish() {
     status=$?
     if [ "$status" -ne 0 ]; then
@@ -16,6 +16,20 @@ finish() {
 trap finish EXIT
 
 test "$(uname -o)" = Vinix
+if [ "${VINIX_X11_INSTALL_FROM_PKG:-0}" = 1 ]; then
+    phase=package-install
+    test ! -e /usr/bin/Xvfb-glx
+    test "$(vpac o --quiet /usr/bin/pkg)" = vinix-pkg
+    test "$(pkg search --exact x11)" = x11
+    pkg install x11
+    vpac q -F validation local/vinix-release-x11 >/tmp/x11-validation
+    grep -Eq '^validation[[:space:]]+signature$' /tmp/x11-validation
+    test "$(vpac o --quiet /usr/bin/Xvfb-glx)" = xorg-server
+    test "$(vpac o --quiet /usr/lib/libgallium-24.2.8.so)" = mesa
+    echo 'Vinix installed the signed X11 packages'
+fi
+
+phase=egl
 LIBGL_DRIVERS_PATH=/usr/lib/mesa24/dri /vinix-egl-check
 
 phase=glx-server

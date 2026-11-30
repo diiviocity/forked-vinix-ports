@@ -34,7 +34,8 @@ def prepare(args):
                 raise ValueError(f"invalid mount point: {directory}")
             directory.mkdir(exist_ok=True)
         (root / "tmp").chmod(0o1777)
-        for dest in (".vinix-image-id", "userland-check.sh", "etc/inittab"):
+        launcher = "usr/libexec/vinix-version-check" if args.desktop_init else "etc/inittab"
+        for dest in (".vinix-image-id", "userland-check.sh", launcher):
             if os.path.lexists(root / dest):
                 raise ValueError(f"fixture would overwrite /{dest}")
         (root / ".vinix-image-id").write_text(identity)
@@ -44,12 +45,21 @@ def prepare(args):
             script.write(b'#!/bin/sh\nIFS= read -r volume_id </.vinix-image-id || exit 1\n'
                          b'echo "VPAC DISK ROOT $volume_id"\n')
             shutil.copyfileobj(fixture, script)
-        (root / "etc").mkdir(exist_ok=True)
         console = "/dev/console" if args.arch == "aarch64" else "/dev/com1"
-        (root / "etc/inittab").write_text(f"::sysinit:/bin/sh -c 'exec /bin/sh /userland-check.sh >{console} 2>&1'\n")
-        # Account for data, directory blocks, inode tables and free working space.
-        usage = int(subprocess.check_output(["du", "-sB1", root], text=True).split()[0])
-        entries = sum(len(dirs) + len(files) for _, dirs, files in os.walk(root)) + 1
+        command = f"exec /bin/sh /userland-check.sh >{console} 2>&1"
+        launch = root / launcher
+        if launch.parent.resolve() != launch.parent:
+            raise ValueError(f"fixture launcher parent is a symlink: /{launcher}")
+        launch.parent.mkdir(parents=True, exist_ok=True)
+        if args.desktop_init:
+            launch.write_text(f"#!/bin/sh\n{command}\n")
+            launch.chmod(0o755)
+        else:
+            launch.write_text(f"::sysinit:/bin/sh -c '{command}'\n")
+        # Account for the staged files and the files the guest will install.
+        trees = [root, args.space_for] if args.space_for else [root]
+        usage = sum(int(subprocess.check_output(["du", "-sB1", tree], text=True).split()[0]) for tree in trees)
+        entries = sum(1 + sum(len(dirs) + len(files) for _, dirs, files in os.walk(tree)) for tree in trees)
         mib = 1024**2
         size = (usage * 5 // 4 + 64 * mib + mib - 1) // mib * mib
         with disk.open("xb") as output:
@@ -89,6 +99,10 @@ def run(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("arch", choices=("x86_64", "aarch64"))
+    parser.add_argument("--desktop-init", action="store_true",
+                        help="launch the fixture through the native desktop PID 1 hook")
+    parser.add_argument("--space-for", type=lambda path: Path(path).resolve(),
+                        help="reserve bytes and inodes for a separate installed package tree")
     for arg in ("root", "fixture", "iso", "boot", "work"):
         parser.add_argument(arg, type=lambda path: Path(path).resolve())
     run(parser.parse_args())

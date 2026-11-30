@@ -76,8 +76,12 @@ def run(args):
         table.writerow(["name", "version", "sha256", "archive"])
         table.writerows((name, *selected[name]) for name in names)
     repo, client = args.work / "repo", args.work / "client"
+    with (args.work / "publish.log").open("w") as log:
+        subprocess.run(["feed", "publish", args.keys, repo, args.arch, *[selected[n][2] for n in names]],
+                       check=True, stdout=log, stderr=subprocess.STDOUT)
+    if args.publish_only:
+        return
     for label, command in [
-        ("publish", ["feed", "publish", args.keys, repo, args.arch, *[selected[n][2] for n in names]]),
         ("install", ["feed", "install", args.keys, repo, args.arch, client, "--fakeroot", *(args.install or names)]),
         ("audit", [args.auditor, args.arch, client]),
     ]:
@@ -93,6 +97,8 @@ if __name__ == "__main__":
         parser.add_argument(option, type=lambda x: Path(x).resolve())
     parser.add_argument("sources", nargs="+", type=lambda x: Path(x).resolve(),
                         help="artifact directory, individual .sha256 receipt, or signed feed's packages.tsv")
-    parser.add_argument("--install", metavar="NAME", action="append",
-                        help="install this root and its dependencies; repeat for additional roots (default: every package)")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--install", metavar="NAME", action="append",
+                      help="install this root and its dependencies; repeat for additional roots (default: every package)")
+    mode.add_argument("--publish-only", action="store_true", help="publish the signed repository for a separate clean install")
     run(parser.parse_args())
