@@ -1,12 +1,21 @@
 """Assemble an offline image root from a signed vpac client and its package repository."""
 import argparse
+import csv
 import hashlib
+import os
 import shutil
+import stat
 import subprocess
 import sys
 import tarfile
 import tempfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+
+
+NATIVE_RESERVED = tuple(PurePosixPath(path) for path in (
+    ".vinix-image-id", "etc/alpine-release", "etc/apk", "lib/apk", "sbin/apk",
+    "usr/bin/apk", "usr/sbin/apk", "etc/vpac.d", "var/lib/vpac", "var/lib/vinix/repository",
+))
 
 
 def package_fields(data):
@@ -29,6 +38,51 @@ def write_directory(root, relative):
             current.mkdir()
             current.chmod(0o755)
     return directory
+
+
+def native_link_target(relative, link):
+    target = PurePosixPath(link)
+    depth = 0 if target.is_absolute() else len(relative.parent.parts)
+    for name in target.parts[1:] if target.is_absolute() else target.parts:
+        depth += -1 if name == ".." else 1
+        if depth < 0:
+            raise ValueError(f"native link leaves the guest root: /{relative}")
+
+
+def install_native_layer(source, root, table):
+    def walk(directory, destination):
+        for origin in sorted(directory.iterdir()):
+            target = destination / origin.name
+            relative = target.relative_to(root)
+            if any(relative.is_relative_to(path) for path in NATIVE_RESERVED):
+                raise ValueError(f"native layer touches a reserved path: /{relative}")
+            mode = origin.lstat().st_mode
+            exists = os.path.lexists(target)
+            if stat.S_ISDIR(mode):
+                if exists and (target.is_symlink() or not target.is_dir()):
+                    raise ValueError(f"native directory shadows a staged file: /{relative}")
+                if not exists:
+                    target.mkdir()
+                walk(origin, target)
+                if not exists:
+                    shutil.copystat(origin, target)
+                continue
+            if exists:
+                raise ValueError(f"native file shadows a staged path: /{relative}")
+            if stat.S_ISLNK(mode):
+                link = os.readlink(origin)
+                native_link_target(relative, link)
+                target.symlink_to(link)
+                table.writerow((relative, "link", "", link))
+            elif stat.S_ISREG(mode):
+                shutil.copy2(origin, target)
+                with target.open("rb") as stream:
+                    digest = hashlib.file_digest(stream, "sha256").hexdigest()
+                table.writerow((relative, "file", f"{stat.S_IMODE(mode):04o}", digest))
+            else:
+                raise ValueError(f"unsupported native file type: /{relative}")
+
+    walk(source, root)
 
 
 def snapshot(repo, dest, ring, arch, gpg_home):
@@ -78,13 +132,18 @@ def snapshot(repo, dest, ring, arch, gpg_home):
 
 def stage(args):
     client, repo, output = args.client.resolve(), args.repo.resolve(), args.output.resolve()
-    if any(output.is_relative_to(path) for path in (client, repo)):
-        raise ValueError("put image output outside the client and repository")
+    native = args.native_layer.resolve(strict=True) if args.native_layer else None
+    sources = (client, repo, native) if native else (client, repo)
+    if any(output.is_relative_to(path) for path in sources):
+        raise ValueError("put image output outside its input directories")
+    if native and not native.is_dir():
+        raise ValueError("expected a staging directory for the native layer")
     output.mkdir()
     audit = subprocess.check_output([args.auditor, args.arch, client], text=True)
     (output / "audited-root.log").write_text(audit)
     with tempfile.TemporaryDirectory(dir=output) as directory:
-        root = Path(directory) / "image"
+        staging = Path(directory)
+        root = staging / "image"
         subprocess.run(["cp", "-a", "--reflink=auto", client / "root", root], check=True)
         # This compares the installed certificate with the independently supplied pin.
         seed = Path(__file__).resolve().with_name("keyring.py")
@@ -109,6 +168,21 @@ def stage(args):
         sync = write_directory(root, "var/lib/vpac/sync")
         for name in ("vinix.db", "vinix.db.sig"):
             shutil.copy(package_dir / name, sync / name)
+        if native:
+            manifest = staging / "native-layer.tsv"
+            with manifest.open("x", newline="") as records:
+                table = csv.writer(records, delimiter="\t", lineterminator="\n")
+                table.writerow(("path", "type", "mode", "sha256_or_link"))
+                install_native_layer(native, root, table)
+        if args.initramfs:
+            if os.path.lexists(root / ".vinix-image-id"):
+                raise ValueError("the ISO builder assigns the image identity")
+            image = staging / "initramfs.tar"
+            subprocess.run(["tar", "--format=ustar", "--sort=name", "--numeric-owner",
+                            "--owner=0", "--group=0", "-cf", image, "-C", root, "."], check=True)
+        for artifact in ("native-layer.tsv", "initramfs.tar"):
+            if (staging / artifact).exists():
+                (staging / artifact).rename(output / artifact)
         root.rename(output / "root")
     print(audit, end="")
     print(f"staged {len(indexed)} signed seed packages and the installed database")
@@ -120,4 +194,6 @@ if __name__ == "__main__":
     for arg in ("client", "repo", "output", "auditor"):
         parser.add_argument(arg, type=Path)
     parser.add_argument("fingerprint", help="trusted distributor fingerprint from outside the feed")
+    parser.add_argument("--native-layer", type=Path, help="Vinix-built programs and assets to add to the image")
+    parser.add_argument("--initramfs", action="store_true", help="write a root-owned USTAR archive for the ISO builder")
     stage(parser.parse_args())

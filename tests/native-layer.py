@@ -1,0 +1,78 @@
+"""Check that a desktop layer adds native files without replacing the vpac root."""
+import csv
+import hashlib
+import io
+from pathlib import Path
+import runpy
+import tempfile
+import unittest
+
+
+install_native_layer = runpy.run_path(
+    Path(__file__).resolve().parents[1] / "tools/stage-image.py"
+)["install_native_layer"]
+
+
+class NativeLayer(unittest.TestCase):
+    def setUp(self):
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.root = Path(work.name) / "root"
+        self.source = Path(work.name) / "native"
+        for tree in (self.root, self.source):
+            (tree / "usr/bin").mkdir(parents=True)
+        self.package_command = self.root / "usr/bin/pkg"
+        self.package_command.write_bytes(b"package-owned command")
+
+    def install(self):
+        receipt = io.StringIO()
+        install_native_layer(self.source, self.root, csv.writer(receipt, delimiter="\t"))
+        receipt.seek(0)
+        return list(csv.reader(receipt, delimiter="\t"))
+
+    def test_preserves_package_files_and_records_added_native_files(self):
+        program = self.source / "usr/bin/vinix-desktop"
+        program.write_bytes(b"native desktop")
+        program.chmod(0o755)
+        (self.source / "usr/bin/vinix-system-information").symlink_to("vinix-desktop")
+
+        rows = self.install()
+
+        self.assertEqual(self.package_command.read_bytes(), b"package-owned command")
+        self.assertEqual((self.root / "usr/bin/vinix-desktop").stat().st_mode & 0o777, 0o755)
+        self.assertEqual(rows, [
+            ["usr/bin/vinix-desktop", "file", "0755", hashlib.sha256(b"native desktop").hexdigest()],
+            ["usr/bin/vinix-system-information", "link", "", "vinix-desktop"],
+        ])
+
+    def test_refuses_to_replace_a_package_owner(self):
+        (self.source / "usr/bin/pkg").write_bytes(b"shadow")
+
+        with self.assertRaisesRegex(ValueError, "shadows a staged path"):
+            self.install()
+        self.assertEqual(self.package_command.read_bytes(), b"package-owned command")
+
+    def test_refuses_to_traverse_a_destination_symlink(self):
+        (self.root / "usr/share").symlink_to("bin")
+        (self.source / "usr/share").mkdir()
+        (self.source / "usr/share/new-file").touch()
+
+        with self.assertRaisesRegex(ValueError, "directory shadows a staged file"):
+            self.install()
+        self.assertFalse((self.root / "usr/bin/new-file").exists())
+
+    def test_refuses_paths_that_bypass_image_metadata(self):
+        (self.source / "var/lib/vpac").mkdir(parents=True)
+        with self.assertRaisesRegex(ValueError, "reserved path"):
+            self.install()
+        self.assertFalse((self.root / "var/lib/vpac").exists())
+
+    def test_refuses_links_that_leave_the_image(self):
+        (self.source / "usr/bin/vinix-desktop").symlink_to("../../../outside")
+        with self.assertRaisesRegex(ValueError, "leaves the guest root"):
+            self.install()
+        self.assertFalse((self.root / "usr/bin/vinix-desktop").is_symlink())
+
+
+if __name__ == "__main__":
+    unittest.main()

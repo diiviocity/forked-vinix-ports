@@ -151,6 +151,15 @@ python3 tools/stage-image.py "$arch" "$client" "$repo" "$output" "$work/audit" "
 
 The tool audits the package-owned root, makes a separate copy, and seeds the verification keyring using the distributor's fingerprint. It copies the local package records into `/var/lib/vpac/local`, checks their versions against the signed database, and installs the repository under `/var/lib/vinix/repository/$arch`. It verifies the database, file index and each included package signature, and compares the payload hashes with the signed database. The sync cache receives independent copies of the database and signature. Assembly exposes the final root only after these checks pass.
 
+Pass the native desktop programs and assets in a staging directory with `--native-layer`. Assembly rejects a native file at a package-owned path. `native-layer.tsv` records the installed file hashes and the symbolic link targets. `--initramfs` writes the root-owned USTAR archive for Vinix's ISO builder.
+
+```sh
+python3 tools/stage-image.py "$arch" "$client" "$repo" "$output" "$work/audit" \
+    "$trusted_fingerprint" --native-layer "$desktop_layer" --initramfs
+```
+
+Use `$output/initramfs.tar` as `VINIX_AMD64_INITRAMFS` or `VINIX_AARCH64_INITRAMFS` in Vinix's architecture-specific ISO assembly command. The worker checked that adding a native command and its relative symlink kept the signed package database and executable modes. A second layer attempting to replace the signed `usr/bin/pkg` was rejected before exposing the output root or archive. See `foundation/native-layer-image-01`. Run `python3 tests/native-layer.py` for the five layer regression checks. The worker's receipt SHA-256 is `0d79749f6461ed629c39b929099d89d05d7c9037b7e0ccd4e3c792d6fae5968f`.
+
 To publish only the runtime closure selected by the release plan, use `tools/release-feed.py` with the matching `coverage.tsv`. It follows runtime dependency edges and rechecks every planned archive's version and SHA-256 before signing. The worker cold-installed `busybox-init` by name from this feed and audited six packages, 832 owned paths and 15 ELFs. The same test refused an incomplete X11 closure and a changed archive digest before creating either repository. See `foundation/exact-release-feed-proof-01`, receipt SHA-256 `e50d2c759f1e0045a9ef6e42522e02e6de4cfd03d9f51d6b5d6045d23d5cbdc3`.
 
 ```sh
