@@ -5,6 +5,7 @@ both	minirootfs	alpine-release
 both	minirootfs	apk-tools
 both	minirootfs	busybox
 both	minirootfs	libc-utils
+both	userland	btop
 both	userland	vim
 both	userland	zsh
 x86_64	userland	libuuid
