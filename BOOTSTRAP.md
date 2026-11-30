@@ -50,6 +50,8 @@ The Ubuntu build worker runs one build or guest test at a time under its shared 
 
 ## Verified x86_64 bootstrap
 
+A fresh signed Git 2.47.3 installation pulled in 15 packages and passed the audit for 1,842 paths and 46 ELF files. In the isolated root, Git created a commit, read it back and passed `git fsck --full`. The installed OpenSSH 9.9p2 client and its five dependencies passed the audit for 4,319 paths and 34 ELFs. Its `ssh-keygen` generated an Ed25519 key, signed a file and verified it for the named principal. The worker retains those installed-package results in `foundation/signed-git-01` and `foundation/signed-ssh-01`, receipt SHA-256 `f43c1f53e159f97b6e5cfb8db542828f5ab055996e7885b2e4b89b044df9ed76` and `6e30b1d67ad5e9740ca28cf76317ef3f4dac4e75c82c78560785a2395ddb2e32` respectively.
+
 The November 2026 worker run installed 24 packages by name into a fresh root from a test-signed repository. The ownership and ELF auditor at ports revision `4cc4c14` checked 8,169 files and links and 67 ELF files, including interpreter and shared library resolution. The package set includes BusyBox 1.38.0-4, musl, Linux headers, GNU Make, GMP, OpenSSL, the CA bundle, libpng, nghttp2 and c-ares. The worker retains the package hashes in `foundation/feed-01/packages.tsv` and the client in `foundation/sdk-01`.
 
 A separate client upgraded BusyBox 1.38.0-3 to 1.38.0-4 and installed `vinix-release`. vpac recorded BusyBox as owner of `/bin/uname` and the identity package as owner of `/usr/bin/uname`. The installed OS ID was `vinix`. [Signed upgrade commands](tests/FEED.md)

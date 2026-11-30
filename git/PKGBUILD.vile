@@ -1,0 +1,31 @@
+defpkgbuild(git,
+  #:pkgname, "git",
+  #:pkgver, "2.47.3",
+  #:pkgrel, 1,
+  #:pkgdesc, "Distributed version control with HTTP and HTTPS transport",
+  #:arch, [#:x86-64, #:aarch64],
+  #:license, "GPL-2.0-only",
+  #:url, "https://git-scm.com/",
+  #:depends, ["musl", "curl", "expat", "openssl", "pcre2", "zlib"],
+  #:source, ["https://www.kernel.org/pub/software/scm/git/git-2.47.3.tar.xz",
+             "https://raw.githubusercontent.com/alpinelinux/aports/a7de3e63cc8015474a4feadd8bb7c0ecc097b1fa/main/git/fix-t4219-with-sticky-bit.patch",
+             "config.mak", "check.py"],
+  #:sha256sums, ["9c2eb1250781b3e5bfef098572d07fdf132d67e6c065e4307332ade9819a1501",
+                 "2ae5b4901a7ef98ffb35eaba1d201d97b556fca1bf4688f88f79ca24d51a8cd6",
+                 "458eb38655279e40713e134ba778346524279d6787681b1f8af2c16f0fce0c76", "8bc530df1d77f35bfdd0cbbcde4860c3f0964842cfbe6c50bdf878331d73332b"],
+  #:prepare, fn() {
+    run("patch", "-d", "git-2.47.3", "-p1", "-i", string-append(srcdir(), "/fix-t4219-with-sticky-bit.patch"))
+    run("cp", "config.mak", "git-2.47.3/config.mak")
+  },
+  #:build, fn() {
+    root := get-environment-variable("VPAC_MAKEPKG_ROOT")
+    run("make", "-C", "git-2.47.3", string-append("CURL_CONFIG=", root, "/usr/bin/curl-config"), "all")
+  },
+  #:check, fn() {
+    run("python3", "check.py")
+  },
+  #:package, fn() {
+    root := get-environment-variable("VPAC_MAKEPKG_ROOT")
+    run("make", "-C", "git-2.47.3", string-append("CURL_CONFIG=", root, "/usr/bin/curl-config"), string-append("DESTDIR=", pkgdir()), "install")
+    run("install", "-Dm644", "git-2.47.3/COPYING", string-append(pkgdir(), "/usr/share/licenses/git/COPYING"))
+  })
