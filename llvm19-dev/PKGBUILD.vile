@@ -11,7 +11,7 @@ defpkgbuild(llvm19-dev,
   #:arch, [#:x86-64, #:aarch64],
   #:license, "Apache-2.0 WITH LLVM-exception",
   #:url, "https://llvm.org/",
-  #:depends, ["llvm19-libs=19.1.4-1"],
+  #:depends, ["llvm19-libs=19.1.4-2"],
   #:makedepends, ["linux-headers"],
   #:source, if reuse { list() } else { ["llvm-project-19.1.4.src.xz::https://github.com/llvm/llvm-project/releases/download/llvmorg-19.1.4/llvm-project-19.1.4.src.tar.xz",
              "https://raw.githubusercontent.com/alpinelinux/aports/a7de3e63cc8015474a4feadd8bb7c0ecc097b1fa/main/llvm19/fix-memory-mf_exec-on-aarch64.patch",
@@ -22,8 +22,11 @@ defpkgbuild(llvm19-dev,
   #:prepare, fn() {
     if reuse {
       ; Use only the tree whose library is the installed runtime from this feed.
-      run("cmp", string-append(build-dir, "/lib/libLLVM.so.19.1"),
+      normalized := string-append(srcdir(), "/llvm-runtime-check")
+      run("env", string-append("DESTDIR=", normalized), "cmake", "--install", build-dir, "--component", "LLVM", "--prefix", "/usr")
+      run("cmp", string-append(normalized, "/usr/lib/libLLVM.so.19.1"),
           string-append(sdk, "/usr/lib/libLLVM.so.19.1"))
+      run("rm", "-r", "--", normalized)
       run("test", "-s", string-append(build-dir, "/CMakeCache.txt"))
     } else {
       ; LLVM's release archive also contains Clang, LLDB and other independent projects.
@@ -44,8 +47,7 @@ defpkgbuild(llvm19-dev,
   },
   #:package, fn() {
     run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", build-dir, "--component", "llvm-headers")
-    run("install", "-Dm755", string-append(build-dir, "/bin/llvm-config"),
-        string-append(pkgdir(), "/usr/lib/llvm19/bin/llvm-config"))
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", build-dir, "--component", "llvm-config", "--prefix", "/usr/lib/llvm19")
     run("mkdir", "-p", string-append(pkgdir(), "/usr/bin"), string-append(pkgdir(), "/usr/lib/llvm19/lib"))
     run("ln", "-s", "../lib/llvm19/bin/llvm-config", string-append(pkgdir(), "/usr/bin/llvm-config-19"))
     for-each(fn(soname) {
