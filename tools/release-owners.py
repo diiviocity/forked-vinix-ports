@@ -132,6 +132,13 @@ def key(row):
     return row["binary"], row["version"], row["repository"]
 
 
+def owner_requirement(value):
+    path, separator, owner = value.rpartition("=")
+    if not separator or not path.lstrip("/") or not owner:
+        raise argparse.ArgumentTypeError("expected PATH=PACKAGE")
+    return path.removeprefix("/"), owner
+
+
 def action(row, state, names, expected, has_client):
     if int(row["unavailable"]):
         return "obtain and compare original source input"
@@ -154,6 +161,10 @@ def action(row, state, names, expected, has_client):
 
 def compare(args):
     versions, owners, audit = installed(args.client, args.arch, args.auditor) if args.client else ({}, {}, "")
+    for path, expected in args.require_owner:
+        actual = owners.get(path)
+        if actual != expected:
+            raise ValueError(f"{args.arch}: /{path} belongs to {actual or 'no package'}, expected {expected}")
     names = set(versions)
     packages = {key(row): row for row in rows(args.comparison / "packages.tsv")}
     details = defaultdict(Counter)
@@ -163,6 +174,11 @@ def compare(args):
     args.output.mkdir()
     if audit:
         (args.output / "installed-root.log").write_text(audit)
+    if args.require_owner:
+        with (args.output / "required-owners.tsv").open("x") as stream:
+            writer = csv.writer(stream, delimiter="\t", lineterminator="\n")
+            writer.writerow(["path", "owner", "version"])
+            writer.writerows((path, owner, versions[owner]) for path, owner in args.require_owner)
     with (args.output / "paths.tsv").open("x") as stream:
         writer = csv.writer(stream, delimiter="\t", lineterminator="\n")
         writer.writerow(["binary", "version", "repository", "layer", "published_path",
@@ -221,7 +237,11 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--client", type=Path, help="fresh signed vpac client to audit")
     parser.add_argument("--auditor", type=Path, help="compiled tests/installed-root.v")
+    parser.add_argument("--require-owner", action="append", type=owner_requirement, default=[],
+                        metavar="PATH=PACKAGE", help="require an installed owner for a specific path")
     args = parser.parse_args()
     if bool(args.client) != bool(args.auditor):
         parser.error("--client and --auditor must be used together")
+    if args.require_owner and args.client is None:
+        parser.error("--require-owner needs an installed client")
     compare(args)

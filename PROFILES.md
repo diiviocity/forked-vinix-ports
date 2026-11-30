@@ -140,6 +140,8 @@ python3 tools/release-owners.py x86_64 "$release/amd64/comparison" "$work/owners
 python3 tools/release-owners.py aarch64 "$release/arm64/comparison" "$work/arm-pending"
 ```
 
+Pass `--require-owner PATH=PACKAGE` for each replacement that must exist in the signed root. The worker checked the shell, desktop init, OS identity, vpac, the `pkg` frontend, the keyring, GCC and `ssl_client` in fresh 70-package x86_64 and 69-package AArch64 clients. Both reported `ID=vinix` and had no `/sbin/apk`, Alpine release file or Alpine key directory. A control naming vpac as the owner of `/usr/bin/pkg` failed before writing a report. See `foundation/release-desktop-required-owners-02`, receipt SHA-256 `13bfc67c7890b24c8150574202c0f0f818de8f7c2aa07d1743fc9179007704dd`.
+
 The 62-package x86_64 root for the November 28 image had 3,899 matching input/layer/path observations. It had 928 with an expected owner, 117 with another owner and 2,854 without an owner in this snapshot. The same path can appear in more than one Alpine package version or release layer. Rebuilt bytes normally differ, and matching an owned path still leaves ABI and runtime behavior to verify. The arm64 baseline had 4,019 observations awaiting an installed root. The worker retains the per-row results and hashes in `amd64/owners-62` and `arm64/owners-pending` beside the release comparisons.
 
 The first arm64 SDK provided 231 of those 4,019 matching paths under their expected owner. The comparison in `arm64/owners-runtime-01` records the other 3,788. Both architectures' owner tables now assign the versioned GCC runtime libraries to `gcc-libs`.
