@@ -1,16 +1,20 @@
 defpkgbuild(libice,
   #:pkgname, "libice",
   #:pkgver, "1.1.1",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "X11 Inter-Client Exchange library",
   #:arch, [#:x86-64, #:aarch64],
   #:license, "X11",
   #:url, "https://www.x.org/",
-  #:depends, ["musl", "xorgproto"],
+  #:depends, ["musl", "xorgproto", "libbsd"],
   #:makedepends, ["xtrans"],
   #:source, ["https://xorg.freedesktop.org/archive/individual/lib/libICE-1.1.1.tar.xz"],
   #:sha256sums, ["03e77afaf72942c7ac02ccebb19034e6e20f456dcf8dddadfeb572aa5ad3e451"],
 
+  #:prepare, fn() {
+    ; Resolve libbsd in the consumer's sysroot instead of recording the build SDK path.
+    run("sed", "-i", "s/^Libs.private: @LIBBSD_LIBS@$/Requires.private: libbsd/", "libICE-1.1.1/ice.pc.in")
+  },
   #:build, fn() {
     run("vinix-configure", "libICE-1.1.1/configure", "--enable-ipv6", "--disable-docs", "--disable-specs")
     run("make")

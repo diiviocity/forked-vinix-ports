@@ -1,15 +1,18 @@
 defpkgbuild(libxdmcp,
   #:pkgname, "libxdmcp",
   #:pkgver, "1.1.5",
-  #:pkgrel, 2,
+  #:pkgrel, 3,
   #:pkgdesc, "X display manager control protocol library",
   #:arch, [#:x86-64, #:aarch64],
   #:license, "MIT",
   #:url, "https://xorg.freedesktop.org/",
-  #:depends, ["musl", "xorgproto"],
+  #:depends, ["musl", "xorgproto", "libbsd"],
   #:source, ["https://xorg.freedesktop.org/archive/individual/lib/libXdmcp-1.1.5.tar.xz"],
   #:sha256sums, ["d8a5222828c3adab70adf69a5583f1d32eb5ece04304f7f8392b6a353aa2228c"],
 
+  #:prepare, fn() {
+    run("sed", "-i", "/^Requires: xproto$/a Requires.private: libbsd", "libXdmcp-1.1.5/xdmcp.pc.in")
+  },
   #:build, fn() {
     run("vinix-configure", "libXdmcp-1.1.5/configure", "--disable-docs")
     run("make")
