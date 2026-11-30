@@ -7,6 +7,7 @@ defpkgbuild(glu,
   #:license, "SGI-B-1.1 AND SGI-B-2.0",
   #:url, "https://archive.mesa3d.org/glu/",
   #:depends, ["mesa-gallium-sdk", "gcc-libs", "glu-headers"],
+  #:makedepends, ["mesa"],
   #:source, ["https://archive.mesa3d.org/glu/glu-9.0.3.tar.xz"],
   #:sha256sums, ["bd43fe12f374b1192eb15fe20e45ff456b9bc26ab57f0eee919f96ca0f8a330f"],
   #:build, fn() {
