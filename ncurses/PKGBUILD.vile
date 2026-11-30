@@ -1,12 +1,14 @@
 ; Alpine 3.21 source snapshot. The host tic builds architecture-independent
 ; terminfo while the staged musl toolchain builds the guest executables.
+selected := get-environment-variable("VPAC_TARGET_ARCH")
+arm := if string?(selected) { string=?("aarch64", selected) } else { memq(string->symbol("aarch64"), features()) }
 cross-prefix := get-environment-variable("CROSS_COMPILE")
 strip-program := if string?(cross-prefix) { string-append(cross-prefix, "strip") } else { "strip" }
 
 defpkgbuild(ncurses,
   #:pkgname, "ncurses",
   #:pkgver, "6.5_p20241006",
-  #:pkgrel, 3,
+  #:pkgrel, if arm { 3 } else { 2 },
   #:pkgdesc, "Wide-character terminal libraries, tools and terminfo database",
   #:arch, [#:x86-64, #:aarch64],
   #:license, "X11",
