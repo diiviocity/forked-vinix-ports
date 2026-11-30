@@ -166,6 +166,8 @@ The cold and staged roots are archived in `foundation/archived-native-layer-proo
 
 The separate service build in `foundation/vpac-desktop-services-02` used the SDK extracted from the signed x86_64 release root. Vinix's desktop service builder linked `vinix-session`, `vinix-timesync` and `vinix-service-runner` as static x86_64 ELFs against the source-built GCC and musl packages. The receipt SHA-256 is `68b1094001b212c2ec7996d15dc249ccaec5fc75fa296bbb58cad24f3909c139`.
 
+The worker built the x86_64 compositor, desktop services, login programs and Software tools against the signed SDK and staged 76 native files and links over a cold 70-package root. The November 28 release kernel booted that ext2 root in QEMU. The guest checked the source-built program digests, reached graphical registration and sampled at least 24 framebuffer colors at 1024×768. The harness replaced the version-check hook only inside the disposable disk and verified the staged hook's original digest afterward. See `foundation/vpac-desktop-native-amd64-01` and `foundation/release-native-desktop-amd64-01`, receipt SHA-256 `4ecd161061699dbe4364d11c2c6863f7bbf3687a719b291e72c74539ce4a845e` and `3c0c7c289cc76b60200210d00276bd36a3df8f0bd21429a9a1d4aeb047ae6330`.
+
 For Vinix's release driver with `--ports-inputs` support, prepare one directory per architecture. Use a signed feed containing both desktop and X11, a cold desktop client, and a second client with X11 installed in addition to the same desktop versions. Pass a native layer built from the selected Vinix source revision and the release signer's independently obtained fingerprint.
 
 ```sh
