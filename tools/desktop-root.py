@@ -39,8 +39,9 @@ def build(args):
     for path in ("etc/alpine-release", "etc/apk", "lib/apk/db", "sbin/apk", "usr/sbin/apk", "usr/bin/apk"):
         if (root / path).exists() or (root / path).is_symlink():
             raise ValueError(f"unexpected Alpine package-management path /{path}")
-    run("stage", [sys.executable, Path(__file__).with_name("stage-image.py"), args.arch, client,
-                  args.repo, work / "image", args.auditor, args.fingerprint])
+    if not args.install_only:
+        run("stage", [sys.executable, Path(__file__).with_name("stage-image.py"), args.arch, client,
+                      args.repo, work / "image", args.auditor, args.fingerprint])
     with (work / "receipts.sha256").open("x") as receipts:
         for path in sorted(work.glob("*.log")):
             with path.open("rb") as stream:
@@ -53,4 +54,6 @@ if __name__ == "__main__":
     for name in ("repo", "auditor", "work"):
         parser.add_argument(name, type=lambda p: Path(p).resolve())
     parser.add_argument("fingerprint", help="the distributor's fingerprint supplied independently of the feed")
+    parser.add_argument("--install-only", action="store_true",
+                        help="prepare the audited client for a separate image assembly")
     build(parser.parse_args())
