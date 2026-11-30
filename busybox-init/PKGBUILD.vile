@@ -1,0 +1,22 @@
+selected := get-environment-variable("VPAC_TARGET_ARCH")
+host := if memq(string->symbol("aarch64"), features()) { "aarch64" } else { "x86_64" }
+arch := if string?(selected) { selected } else { host }
+runner := if string=?(host, arch) { list() } else { list(string-append("qemu-", arch)) }
+
+defpkgbuild(busybox-init,
+  #:pkgname, "busybox-init",
+  #:pkgver, "1.38.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "BusyBox PID 1 for Vinix bootstrap images",
+  #:arch, [#:any],
+  #:license, "GPL-2.0-only",
+  #:url, "https://busybox.net/",
+  #:depends, ["busybox=1.38.0-5"],
+  #:check, fn() {
+    binary := string-append(get-environment-variable("VPAC_MAKEPKG_ROOT"), "/bin/busybox")
+    apply(run, append(runner, list(binary, "--help", "init")))
+  },
+  #:package, fn() {
+    run("install", "-d", string-append(pkgdir(), "/sbin"))
+    run("ln", "-s", "../bin/busybox", string-append(pkgdir(), "/sbin/init"))
+  })

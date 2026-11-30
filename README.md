@@ -1,9 +1,11 @@
 # Vinix ports
 
 Each port contains a native vpac recipe and its local build inputs. The
-bootstrap packages build Vinix's patched musl and a static BusyBox. BusyBox
-owns the shell, init and applet symlinks. See [the release profiles](PROFILES.md)
-for the Alpine components that need Vinix equivalents on each architecture.
+bootstrap packages build Vinix's patched musl and a static BusyBox. The
+`busybox-bootstrap` package supplies the initial shell, init and utilities.
+The release `busybox` package uses `ssl-client` for HTTPS. Bootstrap images
+using that release package install `busybox-init` to run it as PID 1.
+See [the release profiles](PROFILES.md) for each architecture.
 The [bootstrap order](BOOTSTRAP.md) lists the toolchain, networking and desktop prerequisites.
 
 To reproduce the v3.21 input inventory for either release, compile the
@@ -33,7 +35,7 @@ install both into an empty SDK through vpac and compile BusyBox against it.
 
 ```sh
 work=$(mktemp -d)
-cp -R musl linux-headers busybox "$work/"
+cp -R musl linux-headers busybox-bootstrap "$work/"
 export MAKEFLAGS=-j2 CMAKE_BUILD_PARALLEL_LEVEL=2
 v -o "$work/feed" tests/feed.v
 v -o "$work/vinix-cc" tools/vinix-cc.v
@@ -47,7 +49,7 @@ vpac --native-build "$work/linux-headers/PKGBUILD.vile" "$work/headers.txt"
 export VPAC_MAKEPKG_ROOT="$work/sdk/root"
 export VPAC_MAKEPKG_DB="$work/sdk/db"
 export VINIX_SYSROOT="$VPAC_MAKEPKG_ROOT"
-vpac --native-build "$work/busybox/PKGBUILD.vile" "$work/busybox.txt"
+vpac --native-build "$work/busybox-bootstrap/PKGBUILD.vile" "$work/busybox.txt"
 ```
 
 The manifests contain the paths to the completed archives. Musl includes its
@@ -57,7 +59,7 @@ To install both packages by name into a new root, publish a new test feed:
 
 ```sh
 "$work/feed" publish "$work/test-keys" "$work/repo" x86_64 "$(cat "$work/musl.txt")" "$(cat "$work/busybox.txt")"
-"$work/feed" install "$work/test-keys" "$work/repo" x86_64 "$work/client" musl busybox
+"$work/feed" install "$work/test-keys" "$work/repo" x86_64 "$work/client" musl busybox-bootstrap
 installed_root="$work/client/root"
 v -o "$work/installed-root" tests/installed-root.v
 "$work/installed-root" x86_64 "$work/client"
