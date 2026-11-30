@@ -4,6 +4,7 @@ Operation = Upgrade
 Operation = Remove
 Type = Path
 Target = usr/share/fonts/X11/misc/*.pcf.gz
+Target = usr/share/fonts/X11/misc/fonts.dir
 
 [Action]
 Description = Updating the X11 bitmap font directory

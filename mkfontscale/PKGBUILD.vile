@@ -1,7 +1,7 @@
 defpkgbuild(mkfontscale,
   #:pkgname, "mkfontscale",
   #:pkgver, "1.2.3",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "Scalable font index generator for X",
   #:arch, [#:x86-64, #:aarch64],
   #:license, "MIT",
@@ -11,7 +11,7 @@ defpkgbuild(mkfontscale,
   #:source, ["https://xorg.freedesktop.org/archive/individual/app/mkfontscale-1.2.3.tar.xz", "update-x11-misc-fonts.hook"],
   #:sha256sums, [
     "2921cdc344f1acee04bcd6ea1e29565c1308263006e134a9ee38cf9c9d6fe75e",
-    "3d34e8785692b8df97e86c539004f4fb45bebd0239535bb3e52999cf3aea56ac"
+    "0ae9b28e5c63ef460ab4c847b81b36610eb0935df3b333f1f8a3f2d2d3af53e4"
   ],
 
   #:build, fn() {
@@ -23,6 +23,12 @@ defpkgbuild(mkfontscale,
   },
   #:package, fn() {
     run("make", "install", string-append("DESTDIR=", pkgdir()))
+    ; Own the live index even when no bitmap fonts are installed. The hook
+    ; rebuilds it on font changes and after this package replaces the index.
+    fonts := string-append(pkgdir(), "/usr/share/fonts/X11/misc")
+    run("mkdir", "-p", fonts)
+    run("vinix-run", "./mkfontscale", "-b", "-s", "-l", fonts)
+    run("grep", "-Fx", "0", string-append(fonts, "/fonts.dir"))
     run("install", "-Dm644", "update-x11-misc-fonts.hook",
         string-append(pkgdir(), "/usr/share/libalpm/hooks/60-update-x11-misc-fonts.hook"))
     run("install", "-Dm644", "mkfontscale-1.2.3/COPYING",
