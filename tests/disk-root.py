@@ -27,7 +27,8 @@ def prepare(args):
     disk = work / "root.ext2"
     with tempfile.TemporaryDirectory(dir=work) as tmp, (work / "format.log").open("x") as log:
         root = Path(tmp) / "root"
-        subprocess.run(["cp", "-a", "--reflink=auto", args.root, root], check=True)
+        copy_mode = ["-al"] if args.link_inputs else ["-a", "--reflink=auto"]
+        subprocess.run(["cp", *copy_mode, args.root, root], check=True)
         for item in ("dev", "proc", "tmp", "run"):
             directory = root / item
             if directory.is_symlink():
@@ -103,6 +104,8 @@ if __name__ == "__main__":
                         help="launch the fixture through the native desktop PID 1 hook")
     parser.add_argument("--space-for", type=lambda path: Path(path).resolve(),
                         help="reserve bytes and inodes for a separate installed package tree")
+    parser.add_argument("--link-inputs", action="store_true",
+                        help="stage immutable input files with hard links on the same build volume")
     for arg in ("root", "fixture", "iso", "boot", "work"):
         parser.add_argument(arg, type=lambda path: Path(path).resolve())
     run(parser.parse_args())

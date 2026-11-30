@@ -143,7 +143,9 @@ fn boot_image(root string, iso string, output string, mode string, fixture strin
 	lines := os.read_lines(log)!.map(it.trim_space())
 	if disk != '' {
 		id := os.read_file(os.join_path(root, '.vinix-image-id'))!.trim_space()
-		if id == '' || 'VPAC DISK ROOT ${id}' !in lines {
+		marker := 'VPAC DISK ROOT ${id}'
+		// The kernel can start its exec diagnostic before the shell prints the newline.
+		if id == '' || !lines.any(it == marker || it.starts_with(marker + 'exec: syscall ')) {
 			return error('guest did not read the matching volume identity; see ${log}')
 		}
 	}
