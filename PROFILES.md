@@ -56,6 +56,8 @@ After Mesa, the x86_64 build finished Xorg and GLX-enabled Xvfb, the fbdev drive
 
 The AArch64 LLVM 19 runtime and development archives passed their 16 KiB ELF checks. The development archive reused the runtime build directory, and a clean signed installation audited 10 package records, 3,422 paths and 23 target ELFs. The source archive scan verified 149 of 158 planned AArch64 outputs. The remaining outputs are Mesa and the X11 packages that depend on it. See `release-inputs/upstream-7f173671/llvm19-arm-release-coverage-01`, receipt SHA-256 `91d7e32b2139e7970873b23c5953bd4c9ca12087611675764079580eedbf4a51`.
 
+The AArch64 LLVM 19 guest linked to `libLLVM.so.19.1` and generated and ran a native addition function for both test inputs. See `xorg/llvm/aarch64-guest19-01`, receipt SHA-256 `67221db3c31f02ddec4c61ee664a47b7b740e2664a3acb9ffc1446a65a3af6ed`. Restore the build tree and test roots from `foundation/archived-llvm-arm-19-source-01` and `foundation/archived-llvm-arm19-test-roots-01` after checking their archive digests. The respective receipt SHA-256 values are `99b38d5222d95438d5fecb01da9bcaa4f3e3a88bb048c6e88b6e61a6c0b4b47e` and `2a4017e53e9e94fcb682690cae3474cd526711f04b955f957ba316e3d065c7c3`.
+
 Run the audit on the worker with the exact source snapshot and the saved receipt pools. The output includes each rejected candidate and the packages waiting on it. The worker tested the successful Make archive, changed recipe bytes and a wrong archive checksum. See `archive-provenance-controls-02`, receipt SHA-256 `ab654bd7de369594a78f6e5cae0ac49dea1a9c248ec92824f4a7699a5015ccad`.
 
 ```sh
