@@ -63,17 +63,39 @@ def field(body, name):
 
 def installed(client, arch, auditor):
     result = subprocess.check_output([auditor, arch, client], text=True)
-    names = set()
+    versions = {}
     owners = {}
     for description in sorted((client / "db/local").glob("*/desc")):
-        name, = field(description.read_text(), "NAME")
-        names.add(name)
+        record = description.read_text()
+        name, = field(record, "NAME")
+        version, = field(record, "VERSION")
+        versions[name] = version
         for path in field(description.with_name("files").read_text(), "FILES"):
             if not path.endswith("/"):
                 if path in owners:
                     raise ValueError(f"multiple owners for {path}")
                 owners[path] = name
-    return names, owners, result
+    return versions, owners, result
+
+
+def relocated(row, path, arch, versions):
+    origin = row["origin"]
+    if origin == "zsh" and origin in versions:
+        old = row["version"].rsplit("-r", 1)[0]
+        new = versions[origin].rsplit("-", 1)[0]
+        if path == f"bin/zsh-{old}":
+            return f"bin/zsh-{new}"
+        for base in ("usr/share/zsh", "usr/lib/zsh"):
+            prefix = f"{base}/{old}/"
+            if path.startswith(prefix):
+                return f"{base}/{new}/" + path.removeprefix(prefix)
+    if origin in ("font-misc-misc", "font-cursor-misc", "font-alias") and path.startswith("usr/share/fonts/misc/"):
+        return "usr/share/fonts/X11/misc/" + path.removeprefix("usr/share/fonts/misc/")
+    if origin == "ncurses" and path.startswith("etc/terminfo/"):
+        return "usr/share/terminfo/" + path.removeprefix("etc/terminfo/")
+    if origin == "binutils" and path.startswith(f"usr/{arch}-alpine-linux-musl/"):
+        return f"usr/{arch}-linux-musl/" + path.removeprefix(f"usr/{arch}-alpine-linux-musl/")
+    return None
 
 
 def rows(path):
@@ -106,10 +128,12 @@ def action(row, state, names, expected, has_client):
 
 
 def compare(args):
-    names, owners, audit = installed(args.client, args.arch, args.auditor) if args.client else (set(), {}, "")
+    versions, owners, audit = installed(args.client, args.arch, args.auditor) if args.client else ({}, {}, "")
+    names = set(versions)
     packages = {key(row): row for row in rows(args.comparison / "packages.tsv")}
     details = defaultdict(Counter)
     seen = set()
+    moved = []
     args.output.mkdir()
     if audit:
         (args.output / "installed-root.log").write_text(audit)
@@ -130,6 +154,14 @@ def compare(args):
             if known and observation not in seen:
                 seen.add(observation)
                 details[k][match] += 1
+                if match == "unowned":
+                    target = relocated(packages[k], path, args.arch, versions)
+                    if target and owners.get(target) in expected:
+                        moved.append((*k, row["layer"], path, target, owners[target]))
+    with (args.output / "relocations.tsv").open("x") as stream:
+        writer = csv.writer(stream, delimiter="\t", lineterminator="\n")
+        writer.writerow(["binary", "version", "repository", "layer", "published_path", "installed_path", "owner"])
+        writer.writerows(sorted(moved))
     with (args.output / "packages.tsv").open("x") as stream:
         writer = csv.writer(stream, delimiter="\t", lineterminator="\n")
         writer.writerow(["binary", "version", "repository", "origin", "profiles", "expected_packages",
