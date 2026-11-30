@@ -1,10 +1,15 @@
 """Use the installed musl loader to relocate each dynamic executable in a signed root."""
 import argparse
+import csv
+import hashlib
 import os
 from pathlib import Path
 import shlex
+import shutil
 import struct
 import subprocess
+import tarfile
+import tempfile
 
 
 def interpreter(path):
@@ -49,8 +54,64 @@ def commands(arch, sdk):
                 yield [loader, "--list", "/" + path.relative_to(root).as_posix()]
 
 
+def release_probe(args):
+    archive, expected, report = args.release
+    with Path(archive).open("rb") as source:
+        if hashlib.file_digest(source, "sha256").hexdigest() != expected:
+            raise ValueError("release archive checksum mismatch")
+    root = args.client / "root"
+    loader = f"/lib/ld-musl-{args.arch}.so.1"
+    rows = []
+    with tempfile.TemporaryDirectory() as folder, tarfile.open(archive, "r|gz") as members:
+        program = Path(folder) / "program"
+        program.touch(mode=0o755)
+        for entry in members:
+            if not entry.isfile():
+                continue
+            with members.extractfile(entry) as member:
+                magic = member.read(4)
+                if magic != b"\x7fELF":
+                    continue
+                with program.open("wb") as out:
+                    out.write(magic)
+                    shutil.copyfileobj(member, out)
+            interp = interpreter(program)
+            if interp is None:
+                continue
+            path = Path(entry.name.removeprefix("./"))
+            if path.is_absolute() or ".." in path.parts or ":" in str(path) or "!" in str(path):
+                raise ValueError(f"invalid guest bind path: {path}")
+            if interp != loader:
+                rows.append((str(path), "other interpreter", interp))
+                continue
+            # Bind only the original program at its release path. Dependencies
+            # and the interpreter come from the independently audited root.
+            result = subprocess.run([args.proot, "-r", root, "-w", "/", "-b", f"{program}:/{path}!",
+                                     loader, "--list", "/" + str(path)], capture_output=True, text=True)
+            diagnostic = " | ".join(result.stderr.splitlines())
+            status = "failed" if result.returncode else "relocated"
+            with program.open("rb") as source:
+                kind, = struct.unpack_from("<H", source.read(18), 16)
+            if kind == 2 and result.returncode and "Not a valid dynamic program" in diagnostic:
+                # The loader's explicit --list entry cannot map some fixed-address
+                # executables that do start through the kernel's normal ELF entry.
+                status = "requires direct execution"
+            rows.append((str(path), status, diagnostic))
+    if not rows:
+        raise ValueError("release contained no executable with an interpreter")
+    with Path(report).open("x") as output:
+        table = csv.writer(output, delimiter="\t", lineterminator="\n")
+        table.writerow(("release_path", "status", "diagnostic"))
+        table.writerows(sorted(rows))
+    passed = sum(status == "relocated" for _, status, _ in rows)
+    print(f"Relocated {passed} of {len(rows)} original {args.arch} executables")
+    return int(passed != len(rows))
+
+
 def main(args):
     subprocess.run([args.auditor, args.arch, args.client], check=True)
+    if args.release:
+        return release_probe(args)
     entries = sorted(commands(args.arch, args.client))
     if not entries:
         raise ValueError("root has no dynamically linked executables")
@@ -79,9 +140,13 @@ if __name__ == "__main__":
         parser.add_argument(arg, type=lambda p: Path(p).resolve())
     parser.add_argument("--fixture", type=Path, help="write a guest script for the Vinix boot harness")
     parser.add_argument("--proot", type=Path, help="also check a host-architecture root in unprivileged PRoot")
+    parser.add_argument("--release", nargs=3, metavar=("ARCHIVE", "SHA256", "REPORT"),
+                        help="bind each original release executable over its guest path and record relocation results")
     options = parser.parse_args()
     if not (options.fixture or options.proot):
         parser.error("supply --fixture or --proot")
     if options.proot and options.arch != os.uname().machine:
         parser.error("use the Vinix guest fixture for a foreign architecture")
-    main(options)
+    if options.release and (not options.proot or options.fixture):
+        parser.error("--release requires --proot and an independent report path")
+    raise SystemExit(main(options))
