@@ -23,6 +23,10 @@ SOURCE_OWNERS = {
 }
 BINARY_OWNERS = {
     "ca-certificates-bundle": ("ca-certificates-bundle",),
+    "libatomic": ("gcc-libs",),
+    "libgcc": ("gcc-libs",),
+    "libgomp": ("gcc-libs",),
+    "libstdc++": ("gcc-libs",),
     "libuuid": ("libuuid",),
     "musl-utils": ("musl-utils",),
     "ssl_client": ("ssl-client",),

@@ -1,0 +1,26 @@
+defpkgbuild(netbase,
+  #:pkgname, "netbase",
+  #:pkgver, "6.4",
+  #:pkgrel, 1,
+  #:pkgdesc, "IP protocol and network service name registries",
+  #:url, "https://salsa.debian.org/md/netbase",
+  #:arch, [#:any],
+  #:license, "GPL-2.0-only",
+  #:backup, ["etc/protocols", "etc/services"],
+  #:source, ["protocols::https://salsa.debian.org/md/netbase/-/raw/v6.4/etc/protocols",
+             "services::https://salsa.debian.org/md/netbase/-/raw/v6.4/etc/services",
+             "copyright::https://salsa.debian.org/md/netbase/-/raw/v6.4/debian/copyright"],
+  #:sha256sums, ["4959498abbadaa1e50894a266f8d0d94500101cfe5b5f09dcad82e9d5bdfab46",
+                 "f6183055fd949f9c53d49ee620f85d0150123ea691d25ed1bba0c641b4ee2f48",
+                 "795b66147ea5ad692991caa7008ece551fb0fa88b9c53656223bd1518dc58ab2"],
+  #:check, fn() {
+    run("grep", "-Eq", "^tcp[[:space:]]+6[[:space:]]", "protocols")
+    run("grep", "-Eq", "^ssh[[:space:]]+22/tcp", "services")
+    run("grep", "-Eq", "^domain[[:space:]]+53/udp", "services")
+  },
+  #:package, fn() {
+    for-each(fn(file) {
+      run("install", "-Dm644", file, string-append(pkgdir(), "/etc/", file))
+    }, list("services", "protocols"))
+    run("install", "-Dm644", "copyright", string-append(pkgdir(), "/usr/share/licenses/netbase/copyright"))
+  })
