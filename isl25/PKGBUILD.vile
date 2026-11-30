@@ -1,0 +1,26 @@
+defpkgbuild(isl25,
+  #:pkgname, "isl25",
+  #:pkgver, "0.25",
+  #:pkgrel, 1,
+  #:pkgdesc, "Integer set and relation library with the libisl.so.23 ABI",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://libisl.sourceforge.io/",
+  #:license, "MIT",
+  #:depends, ["musl", "gmp"],
+  #:source, ["https://distfiles.alpinelinux.org/distfiles/v3.21/isl-0.25.tar.bz2", "count.c"],
+  #:sha256sums, ["4305c54d4eebc4bf3ce365af85f04984ef5aa97a52e01128445e26da5b1f467a", "6d9c89822656eb1ae360cdb00b37774cd1cbe790ec5028f64209947404bee201"],
+  #:build, fn() {
+    run("vinix-configure", "isl-0.25/configure", "--with-int=gmp", "--disable-static")
+    run("make", "gitversion.h")
+    run("make", "libisl.la")
+  },
+  #:check, fn() {
+    run("vinix-cc", "-Iinclude", "-Iisl-0.25/include", "count.c", "-L.libs", "-lisl", "-lgmp", "-o", "count")
+    run("vinix-run", "--library-path", ".libs", "./count")
+  },
+  #:package, fn() {
+    run("make", "install-libLTLIBRARIES", "install-pkgincludeHEADERS", "install-nodist_pkgincludeHEADERS",
+        "install-pkgconfigDATA", string-append("DESTDIR=", pkgdir()))
+    run("find", pkgdir(), "-name", "*.la", "-delete")
+    run("install", "-Dm644", "isl-0.25/LICENSE", string-append(pkgdir(), "/usr/share/licenses/isl25/LICENSE"))
+  })
