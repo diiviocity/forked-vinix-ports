@@ -49,3 +49,12 @@ The x86-64 release guest from the same day verified 298 installed BusyBox
 links and ran the hook. Its serial log SHA-256 is
 `2adfdde432ff131e42dea57527fdd99946aa4608156d10887f1e5686d3bbfeb4`.
 The corresponding worker directory is `arm/coverage/release-x86_64`.
+
+The AArch64 release guest used BusyBox 1.38.0-5 and the published 16 KiB Vinix kernel.
+On the worker, the signed root audit verified six packages, 856 owned files and
+links, and 15 target ELFs. The fixture checked the installed applet links and
+ran the hook. The serial log SHA-256 is
+`8e3e5f4a36d8dbbbda47cec5b3cbbacadcb413d263b79a0c9c86de6fba06cfe0`.
+The worker retains the owner report, boot log and image in
+`arm/coverage/release-aarch64`, manifest SHA-256
+`69ab8c9889a56f8a332d83d8527af3e3126853a812259cd7ad1e32cc1a4ad70e`.
