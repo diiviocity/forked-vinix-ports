@@ -1,9 +1,12 @@
 ; Alpine 3.21 source snapshot. The host tic builds architecture-independent
 ; terminfo while the staged musl toolchain builds the guest executables.
+cross-prefix := get-environment-variable("CROSS_COMPILE")
+strip-program := if string?(cross-prefix) { string-append(cross-prefix, "strip") } else { "strip" }
+
 defpkgbuild(ncurses,
   #:pkgname, "ncurses",
   #:pkgver, "6.5_p20241006",
-  #:pkgrel, 2,
+  #:pkgrel, 3,
   #:pkgdesc, "Wide-character terminal libraries, tools and terminfo database",
   #:arch, [#:x86-64, #:aarch64],
   #:license, "X11",
@@ -17,6 +20,7 @@ defpkgbuild(ncurses,
         "--without-cxx", "--without-debug", "--disable-termcap", "--disable-root-access",
         "--disable-rpath-hack", "--disable-setuid-environ", "--with-build-cc=gcc",
         "--with-tic-path=/usr/bin/tic", "--with-shared", "--enable-widec", "--enable-overwrite",
+        string-append("--with-strip-program=", strip-program),
         "--with-pkg-config-libdir=/usr/lib/pkgconfig", "--enable-pc-files", "--enable-symlinks",
         "--with-terminfo-dirs=/etc/terminfo:/usr/share/terminfo:/lib/terminfo:/usr/lib/terminfo")
     run("env", "-u", "CPATH", "-u", "C_INCLUDE_PATH", "-u", "LIBRARY_PATH", "make")
