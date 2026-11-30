@@ -1,13 +1,17 @@
+selected := get-environment-variable("VPAC_TARGET_ARCH")
+arch := if string?(selected) { selected } else if memq(string->symbol("aarch64"), features()) { "aarch64" } else { "x86_64" }
+common := list("xinit", "xf86-video-fbdev", "xauth", "xmodmap", "xrdb", "mesa-demos",
+               "libxv", "libxrandr", "xtrans", "glu-headers")
+
 defpkgbuild(vinix-release-x11,
   #:pkgname, "vinix-release-x11",
   #:pkgver, "20261128",
   #:pkgrel, 1,
   #:pkgdesc, "Vinix release Xorg, Xvfb, X11 clients, graphics libraries, fonts and headers",
-  #:arch, [#:any],
+  #:arch, [#:x86-64, #:aarch64],
   #:url, "https://github.com/vlang/vinix",
   #:license, "0BSD",
-  #:depends, ["xinit", "xf86-video-fbdev", "xauth", "xmodmap", "xrdb", "mesa-demos",
-              "libxv", "libxrandr", "xtrans", "glu-headers"],
+  #:depends, if string=?("aarch64", arch) { append(common, list("musl>=1.2.6-3")) } else { common },
   #:package, fn() {
     ; The release sidecar exposed its bitmap files at this shorter path.
     ; Share the owned fonts and mutable index with the X server's standard path.
