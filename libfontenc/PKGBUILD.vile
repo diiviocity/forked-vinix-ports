@@ -1,12 +1,15 @@
+selected := get-environment-variable("VPAC_TARGET_ARCH")
+arch := if string?(selected) { selected } else if memq(string->symbol("aarch64"), features()) { "aarch64" } else { "x86_64" }
+
 defpkgbuild(libfontenc,
   #:pkgname, "libfontenc",
   #:pkgver, "1.1.10",
-  #:pkgrel, 1,
+  #:pkgrel, if string=?("aarch64", arch) { 2 } else { 1 },
   #:pkgdesc, "X11 font encoding library",
   #:arch, [#:x86-64, #:aarch64],
   #:license, "MIT",
   #:url, "https://www.x.org/",
-  #:depends, ["zlib"],
+  #:depends, if string=?("aarch64", arch) { ["musl>=1.2.6-4", "zlib"] } else { ["zlib"] },
   #:makedepends, ["xorgproto"],
   #:source, ["https://xorg.freedesktop.org/archive/individual/lib/libfontenc-1.1.10.tar.xz"],
   #:sha256sums, ["daa186a49e3cc2b6fc585ca09971351e6f010f618abc6a164eda82e42e4aa4d6"],
