@@ -194,6 +194,8 @@ The AArch64 sidecar preflight used the release driver's SDK extraction list and 
 
 The candidate release worktree built and linked both Vinix kernels with the Makefile from `6e4cb463`, using two compile jobs. The worker checked the two ELF machine types and hashed both binaries before ISO assembly. See `foundation/ports-candidate-kernels-01`, receipt SHA-256 `deef1918e5124396283aa9ac23ca1e0f8e461d2618d878b7da46b812d463e9b2`.
 
+Vinix commit `9faf6dd8` makes these prepared inputs the default for `scripts/deploy-iso.sh`. The real release driver passed the focused fixture's two-architecture handoff, amd64 build-only, malformed X11 checksum, oversize X11 bundle and concurrent assembly cases with local stubs. Run `tests/packages/iso-release-assets-check.v` with `--ports-inputs` to replay the targeted cases. See `foundation/ports-default-release-fixture-01`, receipt SHA-256 `9e7789e0e945485c64751c86065e3c2ea9863bd69e2de745c280083d8f646376`.
+
 To publish only the runtime closure selected by the release plan, use `tools/release-feed.py` with the matching `coverage.tsv`. It follows runtime dependency edges and rechecks every planned archive's version and SHA-256 before signing. The worker cold-installed `busybox-init` by name from this feed and audited six packages, 832 owned paths and 15 ELFs. The same test refused an incomplete X11 closure and a changed archive digest before creating either repository. See `foundation/exact-release-feed-proof-01`, receipt SHA-256 `e50d2c759f1e0045a9ef6e42522e02e6de4cfd03d9f51d6b5d6045d23d5cbdc3`.
 
 ```sh
