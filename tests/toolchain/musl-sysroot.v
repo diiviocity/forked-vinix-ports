@@ -2,6 +2,27 @@
 module main
 
 import os
+import strconv
+
+fn check_load_segments(path string, page u64) ! {
+	result := os.exec(['readelf', '-lW', path])
+	if result.exit_code != 0 { return error(result.output) }
+	mut count := 0
+	for line in result.output.split_into_lines() {
+		fields := line.fields()
+		if fields.len == 0 || fields[0] != 'LOAD' { continue }
+		offset := strconv.parse_uint(fields[1], 0, 64)!
+		address := strconv.parse_uint(fields[2], 0, 64)!
+		alignment := strconv.parse_uint(fields.last(), 0, 64)!
+		if alignment < page || address % page != offset % page {
+			return error('LOAD segment cannot use ${page}-byte Vinix pages in ${path}: ${line}')
+		}
+		count++
+	}
+	if count == 0 { return error('no loadable ELF segments in ${path}') }
+	println('${os.base(path)} has ${count} LOAD segments compatible with ${page}-byte Vinix pages.')
+}
+
 
 fn checked(argv []string) ! {
 	result := os.exec(argv)
@@ -34,6 +55,10 @@ fn check(arch string, sdk string, work string) ! {
 	app := os.join_path(work, 'consumer')
 	link := [...cc, consumer, '-lvinix-sdk-probe', '-lssp_nonshared', '-Wl,-Map,' + os.join_path(work, 'consumer.map'), '-o', app]
 	checked(link)!
+	page := if arch == 'aarch64' { u64(16384) } else { u64(4096) }
+	for file in [target_dso, app, os.join_path(root, 'lib', 'ld-musl-' + arch + '.so.1')] {
+		check_load_segments(file, page)!
+	}
 	mut run := [os.join_path(root, 'lib', 'ld-musl-${arch}.so.1'), '--library-path',
 		lib + ':' + os.join_path(root, 'lib'), app]
 	if arch != os.uname().machine { run.prepend('qemu-' + arch) }

@@ -4,11 +4,13 @@ native-arm := memq(string->symbol("aarch64"), features())
 target-arch := if string?(selected-arch) { selected-arch } else if native-arm { "aarch64" } else { "x86_64" }
 cross-prefix := get-environment-variable("CROSS_COMPILE")
 prefix := if string?(cross-prefix) { cross-prefix } else { "" }
+page-flags := if string=?(target-arch, "aarch64") { " -Wl,-z,max-page-size=16384" } else { "" }
+release := if string=?(target-arch, "aarch64") { 4 } else { 3 }
 
 defpkgbuild(musl,
   #:pkgname, "musl",
   #:pkgver, "1.2.6",
-  #:pkgrel, 2,
+  #:pkgrel, release,
   #:pkgdesc, "Vinix C runtime, development headers and GCC specs",
   #:arch, [#:x86-64, #:aarch64],
   #:url, "https://musl.libc.org/",
@@ -42,7 +44,7 @@ defpkgbuild(musl,
   #:build, fn() {
     run("env", string-append("CC=", prefix, "gcc"), string-append("AR=", prefix, "ar"),
         string-append("RANLIB=", prefix, "ranlib"), "CFLAGS=-fstack-protector-strong -DVINIX_MALLOC_RETAIN=1",
-        string-append("LDFLAGS=-Wl,-soname,libc.musl-", target-arch, ".so.1"), "musl-1.2.6/configure",
+        string-append("LDFLAGS=-Wl,-soname,libc.musl-", target-arch, ".so.1", page-flags), "musl-1.2.6/configure",
         string-append("--target=", target-arch, "-linux-musl"), "--prefix=/usr", "--syslibdir=/lib", "--enable-wrapper=gcc",
         "--enable-optimize=internal,malloc,malloc/mallocng/*.c,string")
     run("make", "WRAPCC_GCC=gcc")
@@ -63,9 +65,16 @@ defpkgbuild(musl,
     ; Pass the sysroot to GNU ld as well, so absolute paths in target linker
     ; scripts resolve inside the SDK. Keep the interpreter path guest-absolute.
     specs := string-append(pkgdir(), "/usr/lib/musl-gcc-sysroot.specs")
+    native-specs := string-append(pkgdir(), "/usr/lib/musl-gcc.specs")
     run("cp", string-append(pkgdir(), "/usr/lib/musl-gcc.specs"), specs)
     run("sed", "-i", "-e", "s|/usr/include|%R/usr/include|g", "-e", "s|/usr/lib|%R/usr/lib|g",
         "-e", "s|^-dynamic-linker |--sysroot=%R -dynamic-linker |", specs)
     run("grep", "-F", "--", string-append("--sysroot=%R -dynamic-linker /lib/", loader-name), specs)
+    ; The arm64 kernel maps executable segments on 16 KiB pages.
+    if string=?(target-arch, "aarch64") {
+      ; Bootlin places a 4 KiB -Wl option after *link. A self spec appends the
+      ; target link option after those driver arguments, including -nostdlib.
+      run("sed", "-i", "1i%rename self_spec vinix_original_self_spec\\n\\n*self_spec:\\n%(vinix_original_self_spec) %{!fsyntax-only:%{!c:%{!M:%{!MM:%{!E:%{!S:-Wl,-z,max-page-size=16384}}}}}}\\n", native-specs, specs)
+    }
     run("install", "-Dm644", "musl-1.2.6/COPYRIGHT", string-append(pkgdir(), "/usr/share/licenses/musl/COPYRIGHT"))
   })
