@@ -100,7 +100,21 @@ def install_native_layer(source, root, table, seed_roots=()):
     walk(source, root)
 
 
-def snapshot(repo, dest, ring, arch, gpg_home):
+def verified_archives(coverage):
+    verified = {}
+    seen = set()
+    with coverage.open() as stream:
+        for row in csv.DictReader(stream, delimiter="\t"):
+            name = row["package"]
+            if name in seen:
+                raise ValueError(f"duplicate archive coverage for {name}")
+            seen.add(name)
+            if row["status"] == "verified":
+                verified[name] = (row["version"], Path(row["archive"]).name, row["archive_sha256"])
+    return verified
+
+
+def snapshot(repo, dest, ring, arch, gpg_home, coverage=None):
     def verify(path):
         subprocess.run(["gpgv", "--homedir", gpg_home, "--keyring", ring, str(path) + ".sig", path],
                        check=True, stdout=subprocess.DEVNULL)
@@ -133,6 +147,8 @@ def snapshot(repo, dest, ring, arch, gpg_home):
             if (name in indexed or package_arch not in (arch, "any") or
                     filename != f"{name}-{version}-{package_arch}.pkg.tar.zst"):
                 raise ValueError(f"invalid database record for {name}")
+            if coverage is not None and coverage.get(name) != (version, filename, info["SHA256SUM"]):
+                raise ValueError(f"signed seed package differs from verified release archives: {name}")
             archive = copy(filename)
             copy(filename + ".sig")
             with archive.open("rb") as stream:
@@ -153,6 +169,7 @@ def stage(args):
         raise ValueError("put image output outside its input directories")
     if native and not native.is_dir():
         raise ValueError("expected a staging directory for the native layer")
+    coverage = verified_archives(args.archive_coverage) if args.archive_coverage else None
     output.mkdir()
     audit = subprocess.check_output([args.auditor, args.arch, client], text=True)
     (output / "audited-root.log").write_text(audit)
@@ -168,7 +185,7 @@ def stage(args):
             raise ValueError("seed repository directory is already populated")
         with tempfile.TemporaryDirectory() as gpg_home:
             indexed = snapshot(repo / args.arch, package_dir, root / "usr/share/vpac/keyrings/vinix.gpg",
-                               args.arch, gpg_home)
+                               args.arch, gpg_home, coverage)
         records = client / "db/local"
         for database in [records, *(root / "db/local" for root in args.seed_client)]:
             descriptions = sorted(database.glob("*/desc"))
@@ -222,5 +239,6 @@ if __name__ == "__main__":
     parser.add_argument("--release", default="", help="release tag stored in /etc/vinix-release")
     parser.add_argument("--seed-client", type=Path, action="append", default=[],
                         help="require the installed versions from another audited client in the seed")
+    parser.add_argument("--archive-coverage", type=Path, help="match signed seed packages to verified release archives")
     parser.add_argument("--initramfs", action="store_true", help="write a root-owned USTAR archive for the ISO builder")
     stage(parser.parse_args())

@@ -22,7 +22,8 @@ class ReleaseInputs(unittest.TestCase):
         self.args = argparse.Namespace(
             arch="aarch64", native=root / "native", output=root / "arm64", release="iso-fixture",
             commit="a" * 40, repo=root / "repo", desktop=root / "desktop",
-            graphics=root / "graphics", auditor=root / "audit", fingerprint="a" * 40)
+            graphics=root / "graphics", auditor=root / "audit", fingerprint="a" * 40,
+            archive_coverage=root / "coverage.tsv")
         for name in ("bin/vinix-desktop", "sbin/vinix-session", "sbin/vinix-authd",
                      "sbin/vinix-system", "sbin/vinix-account"):
             path = self.args.native / "usr" / name
@@ -45,7 +46,8 @@ class ReleaseInputs(unittest.TestCase):
             else:
                 self.assertEqual(argv[1].name, "stage-image.py")
                 self.assertIn("--release=iso-fixture", argv)
-                self.assertEqual(argv[-2:], ["--seed-client", self.args.graphics])
+                self.assertEqual(argv[-4:], ["--seed-client", self.args.graphics,
+                                             "--archive-coverage", self.args.archive_coverage])
                 argv[5].mkdir()
                 (argv[5] / names[0]).write_bytes(b"initramfs")
 

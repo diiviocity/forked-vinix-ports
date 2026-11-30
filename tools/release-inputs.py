@@ -38,10 +38,13 @@ def assemble(args):
         stage = work / "image"
         subprocess.run([sys.executable, tools / "bundle-x11.py", args.arch, args.desktop,
                         args.graphics, args.auditor, bundle], check=True)
-        subprocess.run([sys.executable, tools / "stage-image.py", args.arch, args.desktop,
-                        args.repo, stage, args.auditor, args.fingerprint, "--native-layer",
-                        args.native, "--initramfs", f"--release={args.release}",
-                        "--seed-client", args.graphics], check=True)
+        command = [sys.executable, tools / "stage-image.py", args.arch, args.desktop,
+                   args.repo, stage, args.auditor, args.fingerprint, "--native-layer",
+                   args.native, "--initramfs", f"--release={args.release}",
+                   "--seed-client", args.graphics]
+        if args.archive_coverage:
+            command.extend(["--archive-coverage", args.archive_coverage])
+        subprocess.run(command, check=True)
         (stage / "initramfs.tar").rename(bundle / "initramfs.tar")
         info = bundle / "build-info"
         info.write_text(f"commit={args.commit}\nrelease={args.release}\narch={arch}\n")
@@ -61,4 +64,5 @@ if __name__ == "__main__":
         parser.add_argument(name, type=lambda path: Path(path).absolute())
     for name in ("fingerprint", "commit", "release"):
         parser.add_argument(name)
+    parser.add_argument("--archive-coverage", type=Path, help="verified archive inventory for the signed seed")
     assemble(parser.parse_args())
