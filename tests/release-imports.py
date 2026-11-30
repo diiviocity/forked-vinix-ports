@@ -16,6 +16,7 @@ def scan(args):
         if hashlib.file_digest(stream, "sha256").hexdigest() != args.sha256:
             raise ValueError("release archive checksum mismatch")
     results = []
+    dependencies = []
     files = 0
     with tempfile.TemporaryDirectory() as temp, tarfile.open(args.archive, "r|gz") as archive:
         elf = Path(temp) / "member"
@@ -32,18 +33,26 @@ def scan(args):
             files += 1
             report = subprocess.check_output(["readelf", "-Wd", "--dyn-syms", elf], text=True)
             needed = ",".join(re.findall(r"\(NEEDED\)[^\n]*?\[([^\]]+)\]", report))
+            path = entry.name.removeprefix("./")
+            if args.dependencies:
+                dependencies.append((path, needed))
             for line in report.splitlines():
                 cols = line.split()
                 if len(cols) < 8 or cols[6] != "UND" or not cols[0].removesuffix(":").isdigit():
                     continue
                 if cols[7].split("@", 1)[0] in symbols:
-                    results.append((entry.name.removeprefix("./"), cols[7], cols[4], needed))
+                    results.append((path, cols[7], cols[4], needed))
     if not files:
         raise ValueError("release archive contains no regular ELF files")
     with args.output.open("x") as out:
         table = csv.writer(out, delimiter="\t", lineterminator="\n")
         table.writerow(("release_path", "import", "binding", "needed"))
         table.writerows(sorted(results))
+    if args.dependencies:
+        with args.dependencies.open("x") as out:
+            table = csv.writer(out, delimiter="\t", lineterminator="\n")
+            table.writerow(("release_path", "needed"))
+            table.writerows(sorted(dependencies))
     for name in sorted(symbols):
         count = sum(symbol.split("@", 1)[0] == name for _, symbol, _, _ in results)
         print(f"{name}\t{count}")
@@ -56,4 +65,5 @@ if __name__ == "__main__":
     parser.add_argument("sha256")
     parser.add_argument("output", type=Path)
     parser.add_argument("symbol", nargs="+")
+    parser.add_argument("--dependencies", type=Path, help="list DT_NEEDED entries for every regular ELF")
     scan(parser.parse_args())
