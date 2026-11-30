@@ -1,0 +1,27 @@
+defpkgbuild(wayland,
+  #:pkgname, "wayland",
+  #:pkgver, "1.23.1",
+  #:pkgrel, 1,
+  #:pkgdesc, "Wayland display protocol libraries and scanner",
+  #:arch, [#:x86-64, #:aarch64],
+  #:license, "MIT",
+  #:url, "https://wayland.freedesktop.org/",
+  #:depends, ["musl", "expat", "libffi"],
+  #:source, ["https://gitlab.freedesktop.org/wayland/wayland/-/releases/1.23.1/downloads/wayland-1.23.1.tar.xz"],
+  #:sha256sums, ["864fb2a8399e2d0ec39d56e9d9b753c093775beadc6022ce81f441929a81e5ed"],
+  #:build, fn() {
+    ; Meson uses the matching native wayland-scanner to generate the target protocol.
+    run("vinix-meson", "wayland-1.23.1", "build", "--wrap-mode=nofallback",
+        "-Ddocumentation=false", "-Ddtd_validation=false", "-Dtests=false")
+    run("meson", "compile", "-C", "build", "-j2")
+  },
+  #:check, fn() {
+    run("vinix-run", "build/src/wayland-scanner", "-s", "client-header",
+        "wayland-1.23.1/protocol/wayland.xml", "client-check.h")
+    run("cmp", "client-check.h", "build/src/wayland-client-protocol.h")
+    run("readelf", "-d", "build/src/libwayland-client.so")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("install", "-Dm644", "wayland-1.23.1/COPYING", string-append(pkgdir(), "/usr/share/licenses/wayland/COPYING"))
+  })
