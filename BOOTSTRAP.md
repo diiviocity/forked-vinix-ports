@@ -2,6 +2,8 @@
 
 Build the ports outside the source checkout. Keep a separate SDK and package database for each target. Each SDK contains the target headers, startup objects and libraries installed by vpac from a signed test repository. Build tools such as the bootstrap compiler, Make, Python and Meson execute on the Linux worker. Keep their host libraries out of the target include and linker search paths.
 
+The build box runs up to two compiler jobs under a shared compile lock, with a 6 GiB memory throttle, an 8 GiB hard limit and no swap. The worker verified the pinned GCC tarball checksum at each retained path before hard-linking nine duplicate copies to its existing archive. This recovered 792.3 MiB. See `foundation/gcc-source-archive-space-01`, receipt SHA-256 `b1d4a214b9418509b6606d70587bfde0b772d551613624f710a9f3019c9bc9d5`.
+
 | Stage | Inputs and outputs | Check before advancing |
 | --- | --- | --- |
 | C runtime and headers | Build patched musl and the architecture-specific Linux UAPI package independently. Install both into the first SDK. Build BusyBox against that SDK. | Check the linker map and header inputs. Boot the installed shell and run a dynamically linked program through the packaged loader. |
