@@ -16,7 +16,7 @@ defpkgbuild(xbps,
   },
   #:build, fn() {
     target := get-environment-variable("VPAC_TARGET_ARCH")
-    arch := if string?(target) { target } else { "x86_64" }
+    arch := if string?(target) { target } else if memq(string->symbol("aarch64"), features()) { "aarch64" } else { "x86_64" }
     root := get-environment-variable("VPAC_MAKEPKG_ROOT")
     run("env", "-C", "xbps-0.59.2", "CC=vinix-cc",
         string-append("LDFLAGS=-Wl,--sysroot=", root, " -L", root, "/usr/lib -Wl,-rpath-link,", root, "/usr/lib"),

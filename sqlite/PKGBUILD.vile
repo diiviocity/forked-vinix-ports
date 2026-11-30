@@ -1,0 +1,46 @@
+defpkgbuild(sqlite,
+  #:pkgname, "sqlite",
+  #:pkgver, "3.48.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "SQLite database engine, shell and development headers",
+  #:arch, [#:x86-64, #:aarch64],
+  #:license, "blessing",
+  #:url, "https://sqlite.org/",
+  #:depends, ["musl", "readline", "zlib"],
+  #:source, ["https://www.sqlite.org/2025/sqlite-autoconf-3480000.tar.gz",
+             "https://distfiles.alpinelinux.org/distfiles/v3.21/sqlite-3480000-LICENSE.md",
+             "https://raw.githubusercontent.com/alpinelinux/aports/a7de3e63cc8015474a4feadd8bb7c0ecc097b1fa/main/sqlite/CVE-2025-29088.patch",
+             "https://raw.githubusercontent.com/alpinelinux/aports/a7de3e63cc8015474a4feadd8bb7c0ecc097b1fa/main/sqlite/CVE-2025-29087.patch",
+             "https://raw.githubusercontent.com/alpinelinux/aports/a7de3e63cc8015474a4feadd8bb7c0ecc097b1fa/main/sqlite/CVE-2025-6965.patch",
+             "https://raw.githubusercontent.com/alpinelinux/aports/a7de3e63cc8015474a4feadd8bb7c0ecc097b1fa/main/sqlite/pkgconf-libs-private.patch",
+             "check.vsh", "read-ports.c"],
+  #:sha256sums, ["ac992f7fca3989de7ed1fe99c16363f848794c8c32a158dafd4eb927a2e02fd5",
+                 "a7a58d6022c090c528e3167026167b3141d682efc6a3c188b473ba59f1788fc7",
+                 "af1d6f0703ae71bedc9ccbe974d7bbfa037da66a87d7d6ff9c59bc916da42b84",
+                 "d08e0ceb237c52bbbfc1d904392e29cf51f4726a6f2ac8370c3e288007dbeace",
+                 "9d7b933716e86c599325d60d1a6467bdb2e2bc28098825450023226b07604280",
+                 "5117a123c274b736ceb1c05689da448babb7ec1b03496df4ad21737b1a2aa824",
+                 "a50eeb6a70d7a54c11f6eed0585ff3bcf1ee704ec81dba1ca5c597de3c149657", "9dacff681c59603637e440bab52520c0c79abfc4fc825d5efec279fad0471a83"],
+  #:prepare, fn() {
+    for-each(fn(file) {
+      run("patch", "--batch", "-d", "sqlite-autoconf-3480000", "-p1", "-i", string-append("../", file))
+    }, list("CVE-2025-29088.patch",
+            "CVE-2025-29087.patch",
+            "CVE-2025-6965.patch",
+            "pkgconf-libs-private.patch"))
+  },
+  #:build, fn() {
+    run("env", "CFLAGS=-O2 -DSQLITE_ENABLE_FTS3_PARENTHESIS -DSQLITE_ENABLE_COLUMN_METADATA -DSQLITE_SECURE_DELETE -DSQLITE_ENABLE_UNLOCK_NOTIFY -DSQLITE_ENABLE_RTREE -DSQLITE_ENABLE_GEOPOLY -DSQLITE_USE_URI -DSQLITE_ENABLE_DBSTAT_VTAB -DSQLITE_MAX_VARIABLE_NUMBER=250000",
+        "vinix-configure", "sqlite-autoconf-3480000/configure", "--enable-threadsafe", "--enable-readline",
+        "--enable-session", "--enable-static", "--enable-dynamic-extensions", "--enable-fts3", "--enable-fts4", "--enable-fts5")
+    run("make")
+  },
+  #:check, fn() {
+    run("vinix-cc", "-Isqlite-autoconf-3480000", "read-ports.c", "-L.libs", "-lsqlite3", "-o", "read-ports")
+    run("v", "run", "check.vsh")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("find", pkgdir(), "-name", "*.la", "-delete")
+    run("install", "-Dm644", "sqlite-3480000-LICENSE.md", string-append(pkgdir(), "/usr/share/licenses/sqlite/LICENSE.md"))
+  })
