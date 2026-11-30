@@ -1,0 +1,27 @@
+defpkgbuild(libx11,
+  #:pkgname, "libx11",
+  #:pkgver, "1.8.10",
+  #:pkgrel, 1,
+  #:pkgdesc, "X11 client-side library",
+  #:arch, [#:x86-64, #:aarch64],
+  #:license, "X11",
+  #:url, "https://www.x.org/",
+  #:depends, ["libxcb", "xorgproto"],
+  #:makedepends, ["xtrans"],
+  #:source, ["https://xorg.freedesktop.org/archive/individual/lib/libX11-1.8.10.tar.xz"],
+  #:sha256sums, ["2b3b3dad9347db41dca56beb7db5878f283bde1142f04d9f8e478af435dfdc53"],
+
+  #:build, fn() {
+    run("vinix-configure", "libX11-1.8.10/configure", "--disable-xf86bigfont", "--disable-specs", "--disable-malloc0returnsnull")
+    run("make")
+  },
+  #:check, fn() {
+    run("test", "-s", "src/.libs/libX11.so")
+    run("readelf", "-d", "src/.libs/libX11.so")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("find", pkgdir(), "-name", "*.la", "-delete")
+    run("install", "-Dm644", "libX11-1.8.10/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/libx11/COPYING"))
+  })
