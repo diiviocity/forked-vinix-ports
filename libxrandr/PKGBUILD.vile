@@ -1,0 +1,27 @@
+defpkgbuild(libxrandr,
+  #:pkgname, "libxrandr",
+  #:pkgver, "1.5.4",
+  #:pkgrel, 1,
+  #:pkgdesc, "X11 RandR extension library",
+  #:arch, [#:x86-64, #:aarch64],
+  #:license, "MIT",
+  #:url, "https://www.x.org/",
+  #:depends, ["libx11", "libxext", "libxrender"],
+  #:makedepends, ["xorgproto"],
+  #:source, ["https://xorg.freedesktop.org/archive/individual/lib/libXrandr-1.5.4.tar.xz"],
+  #:sha256sums, ["1ad5b065375f4a85915aa60611cc6407c060492a214d7f9daf214be752c3b4d3"],
+
+  #:build, fn() {
+    run("vinix-configure", "libXrandr-1.5.4/configure", "--disable-malloc0returnsnull")
+    run("make")
+  },
+  #:check, fn() {
+    run("test", "-s", "src/.libs/libXrandr.so")
+    run("readelf", "-d", "src/.libs/libXrandr.so")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("find", pkgdir(), "-name", "*.la", "-delete")
+    run("install", "-Dm644", "libXrandr-1.5.4/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/libxrandr/COPYING"))
+  })

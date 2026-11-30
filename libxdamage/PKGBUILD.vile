@@ -1,0 +1,27 @@
+defpkgbuild(libxdamage,
+  #:pkgname, "libxdamage",
+  #:pkgver, "1.1.6",
+  #:pkgrel, 1,
+  #:pkgdesc, "X11 damaged region extension library",
+  #:arch, [#:x86-64, #:aarch64],
+  #:license, "MIT",
+  #:url, "https://www.x.org/",
+  #:depends, ["libx11", "libxfixes"],
+  #:makedepends, ["xorgproto"],
+  #:source, ["https://xorg.freedesktop.org/archive/individual/lib/libXdamage-1.1.6.tar.xz"],
+  #:sha256sums, ["52733c1f5262fca35f64e7d5060c6fcd81a880ba8e1e65c9621cf0727afb5d11"],
+
+  #:build, fn() {
+    run("vinix-configure", "libXdamage-1.1.6/configure")
+    run("make")
+  },
+  #:check, fn() {
+    run("test", "-s", "src/.libs/libXdamage.so")
+    run("readelf", "-d", "src/.libs/libXdamage.so")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("find", pkgdir(), "-name", "*.la", "-delete")
+    run("install", "-Dm644", "libXdamage-1.1.6/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/libxdamage/COPYING"))
+  })
