@@ -50,6 +50,8 @@ The second reuse trial adds the tested x86_64 Git and AArch64 OpenSSH recipes. I
 
 The third scan reconstructed all 24 source pins, including the x86_64 GCC runtime, MPFR and desktop init, and again matched both dependency orders and edges. The signed x86_64 MPFR archive round-tripped decimal64 and decimal128 with `ports/mpfr/decimal.c`. See `gnu/numeric-abi-x86-mpfr-reuse-01`, receipt SHA-256 `cf19247bed558445cc059050810e183f17a3c565324dbfae067eb14551037723`. The new scan verified 140 x86_64 and 134 AArch64 archives of 158 per target. See `release-inputs/upstream-7f173671/reuse-plan-03`, receipt SHA-256 `c99b43ac6b8fadb7ba6cc9366c36f51f99e4c529c01da1c2914532f633b8cae9`.
 
+The x86_64 LLVM 17 runtime and development archives bring x86_64 to 148 of 158 verified source outputs. The remaining ten rows list Mesa and the X11 stack in dependency order. AArch64 remains at 147 of 158 while the worker builds LLVM 19. See `release-inputs/upstream-7f173671/llvm17-x86-release-coverage-01`, receipt SHA-256 `617d62bc726335d2a28a421239b375b930b71072763c89e252f862e5a352c0f4`.
+
 Run the audit on the worker with the exact source snapshot and the saved receipt pools. The output includes each rejected candidate and the packages waiting on it. The worker tested the successful Make archive, changed recipe bytes and a wrong archive checksum. See `archive-provenance-controls-02`, receipt SHA-256 `ab654bd7de369594a78f6e5cae0ac49dea1a9c248ec92824f4a7699a5015ccad`.
 
 ```sh
