@@ -25,6 +25,11 @@ fn boot_image(root string, iso string, output string, mode string, fixture strin
 	userland := mode in ['--userland', '--aarch64-userland'] || fixture != ''
 	musl := mode in ['--musl', '--aarch64-musl']
 	machine := if arm { 'aarch64' } else { 'x86_64' }
+	acceleration := os.getenv_opt('VINIX_QEMU_ACCEL') or { 'tcg' }
+	if acceleration !in ['tcg', 'kvm'] || (acceleration == 'kvm' && os.uname().machine != machine) {
+		return error('VINIX_QEMU_ACCEL must be tcg or kvm on a matching host')
+	}
+	cpu := if acceleration == 'kvm' { 'host' } else { 'max' }
 	loader := '/lib/ld-musl-${machine}.so.1'
 	if root == '/' || output == root || output.starts_with(root + '/') {
 		return error('place the output outside a separate BusyBox package root')
@@ -132,7 +137,7 @@ fn boot_image(root string, iso string, output string, mode string, fixture strin
 	} else {
 		'1024'
 	}
-	emulator << ['-accel', 'tcg', '-cpu', 'max', '-m', memory, '-smp', '2', '-nic', 'none', '-display',
+	emulator << ['-accel', acceleration, '-cpu', cpu, '-m', memory, '-smp', '2', '-nic', 'none', '-display',
 		'none', '-monitor', 'none', '-serial', 'file:' + log, '-no-reboot']
 	run(['timeout', '${deadline}s', ...emulator])!
 	lines := os.read_lines(log)!.map(it.trim_space())
