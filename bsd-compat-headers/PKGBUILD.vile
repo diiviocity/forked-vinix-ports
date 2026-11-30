@@ -1,0 +1,19 @@
+defpkgbuild(bsd-compat-headers,
+  #:pkgname, "bsd-compat-headers",
+  #:pkgver, "0.7.2",
+  #:pkgrel, 1,
+  #:pkgdesc, "BSD queue, tree and system declaration headers",
+  #:arch, [#:any],
+  #:url, "https://gitlab.alpinelinux.org/alpine/aports",
+  #:license, "BSD-2-Clause AND BSD-3-Clause",
+  #:source, ["https://raw.githubusercontent.com/alpinelinux/aports/a7de3e63cc8015474a4feadd8bb7c0ecc097b1fa/main/bsd-compat-headers/cdefs.h",
+             "https://raw.githubusercontent.com/alpinelinux/aports/a7de3e63cc8015474a4feadd8bb7c0ecc097b1fa/main/bsd-compat-headers/queue.h",
+             "https://raw.githubusercontent.com/alpinelinux/aports/a7de3e63cc8015474a4feadd8bb7c0ecc097b1fa/main/bsd-compat-headers/tree.h"],
+  #:sha256sums, ["15b1dd86710a4c5fc0654dbd871965b227474eb7f54531eebafffe8c1061f10e",
+                 "c13407edd0e33be73cae72514cb234f8612e1c0e54401c9448daffd3a240158b",
+                 "e0ea17940260f9c1fdd2d35f74eec141d21f09844eaea91131993cb950901a16"],
+  #:package, fn() {
+    for-each(fn(file) {
+      run("install", "-Dm644", file, string-append(pkgdir(), "/usr/include/sys/", file))
+    }, list("cdefs.h", "queue.h", "tree.h"))
+  })
