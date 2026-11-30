@@ -1,9 +1,9 @@
 defpkgbuild(vim,
   #:pkgname, "vim",
   #:pkgver, "9.2.1352",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "Terminal Vim with its runtime, documentation and xxd",
-  #:arch, [#:x86-64],
+  #:arch, [#:x86-64, #:aarch64],
   #:license, "Vim",
   #:url, "https://www.vim.org/",
   #:depends, ["musl", "ncurses"],
@@ -12,14 +12,10 @@ defpkgbuild(vim,
   #:sha256sums, ["f491db14f8ef04f474e57dd7759347601442843163a57604dacd9132475b34e2",
                  "8343cafcfc089392ffb5ac262a234663aaa5dfb650927313780644b47313eac2"],
   #:build, fn() {
-    root := get-environment-variable("VINIX_SYSROOT")
+    root := get-environment-variable("VPAC_MAKEPKG_ROOT")
     run("test", "-e", string-append(root, "/usr/lib/libncursesw.so"))
-    run("env", "-u", "CPATH", "-u", "C_INCLUDE_PATH", "-u", "LIBRARY_PATH",
-        "-C", "vim-9.2.1352", "PKG_CONFIG_PATH=", string-append("PKG_CONFIG_SYSROOT_DIR=", root),
-        string-append("PKG_CONFIG_LIBDIR=", root, "/usr/lib/pkgconfig"),
-        string-append("CC=gcc --sysroot=", root, " -specs=", root, "/usr/lib/musl-gcc-sysroot.specs"),
-        "CFLAGS=-O2", "./configure", "--build=x86_64-pc-linux-gnu", "--host=x86_64-linux-musl",
-        "--prefix=/usr", "--with-features=huge", "--with-tlib=ncursesw", "--without-x",
+    run("env", "-C", "vim-9.2.1352", "CFLAGS=-O2", "vinix-configure", "./configure",
+        "--with-features=huge", "--with-tlib=ncursesw", "--without-x",
         "--enable-gui=no", "--disable-nls", "--enable-multibyte", "--enable-terminal",
         "--disable-pythoninterp", "--disable-python3interp", "--disable-rubyinterp",
         "--disable-luainterp", "--disable-perlinterp", "--with-compiledby=Vinix")
@@ -30,4 +26,5 @@ defpkgbuild(vim,
     run("install", "-Dm644", "vimrc", string-append(pkgdir(), "/etc/vim/vimrc"))
     run("ln", "-sf", "../../../etc/vim/vimrc", string-append(pkgdir(), "/usr/share/vim/vimrc"))
     run("install", "-Dm644", "vim-9.2.1352/runtime/doc/uganda.txt", string-append(pkgdir(), "/usr/share/licenses/vim/LICENSE"))
+    run("vinix-run", string-append(pkgdir(), "/usr/bin/vim"), "--version")
   })
