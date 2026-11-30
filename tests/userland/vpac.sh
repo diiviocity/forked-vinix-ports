@@ -15,6 +15,21 @@ vpac q -F name,validation local/musl >/tmp/musl
 grep -Eq '^validation[[:space:]]+signature$' /tmp/musl
 vpac o /bin/busybox | grep -q busybox
 arch=$(uname -m)
+package_command=${VPAC_TEST_PACKAGE_COMMAND:-vpac}
+case "$package_command" in
+    vpac) ;;
+    pkg) vpac o /usr/bin/pkg | grep -q vinix-pkg ;;
+    *) echo "unknown test package command $package_command" >&2; exit 2 ;;
+esac
+
+install_netbase() {
+    if [ "$package_command" = pkg ]; then
+        pkg install netbase
+    else
+        vpac i --noconfirm netbase
+    fi
+}
+
 install_test() {
     test ! -e /etc/services
     set -- /var/lib/vinix/repository/"$arch"/netbase-[0-9]*.pkg.tar.zst
@@ -28,7 +43,7 @@ install_test() {
     test "$(wc -c <"$archive")" = "$(wc -c </tmp/netbase-original)"
     if cmp -s "$archive" /tmp/netbase-original; then exit 1; fi
     status=0
-    vpac i --noconfirm netbase >/tmp/reject.log 2>&1 || status=$?
+    install_netbase >/tmp/reject.log 2>&1 || status=$?
     cat /tmp/reject.log
     test "$status" -ne 0
     grep -Fiq 'invalid or corrupted package (PGP signature)' /tmp/reject.log
@@ -37,7 +52,7 @@ install_test() {
     mv /tmp/netbase-original "$archive"
 
     phase=install
-    vpac i --noconfirm netbase
+    install_netbase
     echo 'VPAC transaction installed authentic netbase'
     phase=installed-ownership
     vpac o /etc/services | grep -q netbase
@@ -78,7 +93,11 @@ test ! -e /etc/ssl1.1/cert.pem
 vpac q -F version local/ca-certificates-bundle >/tmp/bundle
 grep -Eq '^version[[:space:]]+20261020-2$' /tmp/bundle
 cp "$reference/"* "/var/lib/vinix/repository/$arch/"
-vpac u --sync --noconfirm
+if [ "$package_command" = pkg ]; then
+    pkg upgrade
+else
+    vpac u --sync --noconfirm
+fi
 phase=upgraded-record
 vpac q -F version,validation local/ca-certificates-bundle >/tmp/upgraded
 grep -Eq '^version[[:space:]]+20261020-3$' /tmp/upgraded

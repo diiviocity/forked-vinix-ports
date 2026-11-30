@@ -1,5 +1,6 @@
 """Boot a staged vpac image and test rejection, install and upgrade using the guest binary."""
 import argparse
+from filecmp import cmp
 import hashlib
 import os
 import shutil
@@ -10,6 +11,8 @@ from pathlib import Path
 
 def run(args):
     work = args.work
+    if args.staged_root and work.is_relative_to(args.staged_root):
+        raise ValueError("put test output outside the staged root")
     work.mkdir()
     arch = args.arch
     tests = Path(__file__).resolve().parent
@@ -18,20 +21,30 @@ def run(args):
     repo = args.repo
     client = work / "client"
     image = work / "image"
+    root = image / "root"
 
     def log(name, argv, **options):
         with (work / (name + ".log")).open("x") as output:
             subprocess.run(argv, stdout=output, stderr=subprocess.STDOUT, check=True, **options)
 
     log("trust", ["feed", "trust", trust, repo / "test-signer.asc", pin])
-    log("install", ["feed", "install", trust, repo, arch, client, "--fakeroot",
-                    "vpac", "busybox-init", "vinix-keyring", "vinix-accounts", "vinix-filesystem"])
-    log("stage", [sys.executable, tests.parent / "tools/stage-image.py", arch, client, repo,
-                  image, args.auditor, pin])
+    if args.staged_root:
+        seed = args.staged_root / "var/lib/vinix/repository" / arch
+        for file in ("vinix.db", "vinix.db.sig"):
+            if not cmp(seed / file, repo / arch / file, shallow=False):
+                raise ValueError(f"staged root has a different seed {file}")
+        log("staged-input", ["sha256sum", seed / "vinix.db", seed / "vinix.db.sig"])
+        # The disk runner copies this tree before the guest writes to it.
+        shutil.copytree(args.staged_root, root, symlinks=True, copy_function=os.link)
+    else:
+        package = "vinix-pkg" if args.package_command == "pkg" else "vpac"
+        log("install", ["feed", "install", trust, repo, arch, client, "--fakeroot",
+                        package, "busybox-init", "vinix-keyring", "vinix-accounts", "vinix-filesystem"])
+        log("stage", [sys.executable, tests.parent / "tools/stage-image.py", arch, client, repo,
+                      image, args.auditor, pin])
 
     # The updater receives a second complete signed index. Only its changed files
     # have to be added to the guest image alongside the first verified snapshot.
-    root = image / "root"
     initial = root / "var/lib/vinix/repository" / arch
     old = initial / "ca-certificates-bundle-20261020-2-any.pkg.tar.zst"
     if not old.is_file() or not list(initial.glob("netbase-*.pkg.tar.zst")):
@@ -48,12 +61,15 @@ def run(args):
     log("publish-update", ["feed", "publish", args.keys, update, arch, new, *siblings])
     delta = root / "var/lib/vinix/test-update"
     delta.mkdir()
+    delta.chmod(0o755)
     for base in ("vinix.db", "vinix.files", new.name):
         for name in (base, base + ".sig"):
-            shutil.copyfile(update / arch / name, delta / name)
+            target = delta / name
+            shutil.copyfile(update / arch / name, target)
+            target.chmod(0o644)
 
     fixture = work / "fixture.sh"
-    fixture.write_bytes(f"VPAC_TEST_SCENARIO={args.scenario}\n".encode()
+    fixture.write_bytes(f"VPAC_TEST_SCENARIO={args.scenario}\nVPAC_TEST_PACKAGE_COMMAND={args.package_command}\n".encode()
                         + (tests / "userland/vpac.sh").read_bytes())
     disk = work / "disk"
     env = os.environ.copy()
@@ -71,6 +87,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("arch", choices=("x86_64", "aarch64"))
     parser.add_argument("--scenario", choices=("all", "install", "upgrade"), default="all")
+    parser.add_argument("--package-command", choices=("vpac", "pkg"), default="vpac")
+    parser.add_argument("--staged-root", type=lambda path: Path(path).resolve(),
+                        help="reuse a staged root from the same feed and build volume")
     for option in ("repo", "keys", "fingerprint", "update_receipt", "auditor", "boot", "iso", "work"):
         parser.add_argument(option, type=lambda path: Path(path).resolve())
     run(parser.parse_args())
