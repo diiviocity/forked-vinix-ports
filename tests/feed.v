@@ -130,13 +130,29 @@ fn publish(state string, repo string, arch string, archives []string) ! {
 	os.rename(stage, os.join_path(repo, arch))!
 }
 
-fn install(state string, repo string, arch string, client string, packages []string, fakeroot bool) ! {
+fn install(state string, repo string, arch string, client string, packages []string, fakeroot bool, cross_sdk bool) ! {
 	if packages.any(it.len == 0 || it.starts_with('-') || it.contains('/')) {
 		return error('expected package names from the signed repository')
+	}
+	if cross_sdk && arch == os.uname().machine {
+		return error('--cross-sdk requires a foreign package architecture')
 	}
 	os.mkdir(client)!
 	for subdir in ['root', 'db/local', 'db/sync', 'cache', 'hooks'] {
 		os.mkdir_all(os.join_path(client, subdir))!
+	}
+	root := os.join_path(client, 'root')
+	font_hook := '60-update-x11-misc-fonts.hook'
+	mask := os.join_path(client, 'hooks', font_hook)
+	if cross_sdk {
+		// libalpm's chroot cannot run a foreign executable on this worker.
+		// Run the packaged index generator under user-mode QEMU after installation.
+		os.symlink('/dev/null', mask)!
+	}
+	defer {
+		if cross_sdk {
+			os.rm(mask) or {}
+		}
 	}
 	os.write_file(os.join_path(client, 'db/local/ALPM_DB_VERSION'), '9\n')!
 	config := os.join_path(client, 'config.vile')
@@ -167,6 +183,12 @@ fn install(state string, repo string, arch string, client string, packages []str
 	if result.output.split_into_lines().any(it.starts_with('error:')) {
 		return error('vpac reported a transaction error in the install log')
 	}
+	if cross_sdk && os.is_file(os.join_path(root, 'usr/share/libalpm/hooks', font_hook)) {
+		program := os.join_path(root, 'usr/bin/mkfontscale')
+		font_dir := os.join_path(root, 'usr/share/fonts/X11/misc')
+		print(output(['env', 'VPAC_TARGET_ARCH=' + arch, 'VPAC_MAKEPKG_ROOT=' + root,
+			'vinix-run', program, '-b', '-s', '-l', font_dir])!)
+	}
 }
 
 fn command(args []string) ! {
@@ -188,19 +210,23 @@ fn command(args []string) ! {
 		}
 		if args[0] == 'install' && args.len >= 6 {
 			fakeroot := args[5] == '--fakeroot'
-			first_package := if fakeroot { 6 } else { 5 }
+			mut first_package := if fakeroot { 6 } else { 5 }
+			cross_sdk := first_package < args.len && args[first_package] == '--cross-sdk'
+			if cross_sdk {
+				first_package++
+			}
 			packages := args[first_package..]
 			if packages.len == 0 {
 				return error('expected at least one package name')
 			}
-			install(state, repo, args[3], os.abs_path(args[4]), packages, fakeroot)!
+			install(state, repo, args[3], os.abs_path(args[4]), packages, fakeroot, cross_sdk)!
 			return
 		}
 	}
 	eprintln('usage: feed keys NEW_KEY_STATE')
 	eprintln('       feed trust NEW_CLIENT_KEY_STATE PUBLIC_KEY EXPECTED_FINGERPRINT')
 	eprintln('       feed publish KEY_STATE NEW_REPO ARCH PACKAGE_ARCHIVE...')
-	eprintln('       feed install KEY_STATE REPO ARCH NEW_CLIENT [--fakeroot] PACKAGE_NAME...')
+	eprintln('       feed install KEY_STATE REPO ARCH NEW_CLIENT [--fakeroot] [--cross-sdk] PACKAGE_NAME...')
 	exit(2)
 }
 

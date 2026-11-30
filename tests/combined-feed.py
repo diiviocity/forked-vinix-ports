@@ -81,8 +81,11 @@ def run(args):
                        check=True, stdout=log, stderr=subprocess.STDOUT)
     if args.publish_only:
         return
+    install_flags = ["--fakeroot"]
+    if args.cross_sdk:
+        install_flags.append("--cross-sdk")
     for label, command in [
-        ("install", ["feed", "install", args.keys, repo, args.arch, client, "--fakeroot", *(args.install or names)]),
+        ("install", ["feed", "install", args.keys, repo, args.arch, client, *install_flags, *(args.install or names)]),
         ("audit", [args.auditor, args.arch, client]),
     ]:
         with (args.work / (label + ".log")).open("w") as log:
@@ -101,4 +104,5 @@ if __name__ == "__main__":
     mode.add_argument("--install", metavar="NAME", action="append",
                       help="install this root and its dependencies; repeat for additional roots (default: every package)")
     mode.add_argument("--publish-only", action="store_true", help="publish the signed repository for a separate clean install")
+    parser.add_argument("--cross-sdk", action="store_true", help="emulate the bitmap font hook on a cross-build SDK")
     run(parser.parse_args())

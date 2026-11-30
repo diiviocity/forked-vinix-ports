@@ -19,6 +19,8 @@ A builder with its own unprivileged service account and private state directory 
 
 Target post-transaction hooks need permission to enter the installed root. For the worker's x86_64 font test, systemd granted the dynamic user `CAP_SYS_CHROOT` within its private user namespace using `PrivateUsers=yes`, `CapabilityBoundingSet=CAP_SYS_CHROOT` and `AmbientCapabilities=CAP_SYS_CHROOT`. The install fixture also checks vpac's transaction log for hook errors. Without that capability, vpac returned zero after a hook failed and the fixture rejected the result.
 
+For a foreign-architecture build SDK, `feed install --cross-sdk` masks the bitmap font hook during the transaction and runs the packaged `mkfontscale` with user-mode QEMU and the installed musl loader. The mask lives in the worker's client hook directory and is removed after installation. The AArch64 proof installed 11 signed packages, audited 725 owned paths and 20 ELFs, and generated `fonts.dir` with 335 entries. The installed root retained the original hook for Vinix. See `xorg/arm/abi16/cross-font-sdk-01`, receipt SHA-256 `2d6362b78953c336f2ce42cc7e8c24dfc355945ea557a3475058fe74decc5b5c`.
+
 For a separate consumer, transfer the repository directory and obtain the expected fingerprint independently from the test owner. Import the public key into a client-only keyring.
 
 ```sh

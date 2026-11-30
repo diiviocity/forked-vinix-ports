@@ -150,7 +150,10 @@ def build(args, recipe_name, outputs, receipts, logs, artifacts):
             def run(cmd, **kwargs):
                 subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, check=True, **kwargs)
             try:
-                run([sys.executable, scripts / "combined-feed.py", args.arch, args.keys, args.auditor, sdk, *receipts])
+                feed = [sys.executable, scripts / "combined-feed.py", args.arch, args.keys, args.auditor, sdk, *receipts]
+                if args.arch != os.uname().machine:
+                    feed.append("--cross-sdk")
+                run(feed)
             finally:
                 for filename in ("selection.tsv", "audit.log", "install.log", "publish.log"):
                     if (sdk / filename).is_file():
