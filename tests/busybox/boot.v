@@ -4,6 +4,7 @@ module main
 
 import crypto.sha256
 import os
+import strconv
 
 fn run(argv []string) ! {
 	result := os.exec(argv)
@@ -13,6 +14,12 @@ fn run(argv []string) ! {
 }
 
 fn boot_image(root string, iso string, output string, mode string, fixture string, disk string) ! {
+	deadline := strconv.atoi(os.getenv_opt('VINIX_QEMU_TIMEOUT') or { '120' }) or {
+		return error('VINIX_QEMU_TIMEOUT must be a positive integer in seconds')
+	}
+	if deadline <= 0 {
+		return error('VINIX_QEMU_TIMEOUT must be a positive integer in seconds')
+	}
 	shell := mode == '--shell'
 	arm := mode.starts_with('--aarch64-')
 	userland := mode in ['--userland', '--aarch64-userland'] || fixture != ''
@@ -127,7 +134,7 @@ fn boot_image(root string, iso string, output string, mode string, fixture strin
 	}
 	emulator << ['-accel', 'tcg', '-cpu', 'max', '-m', memory, '-smp', '2', '-nic', 'none', '-display',
 		'none', '-monitor', 'none', '-serial', 'file:' + log, '-no-reboot']
-	run(['timeout', '120s', ...emulator])!
+	run(['timeout', '${deadline}s', ...emulator])!
 	lines := os.read_lines(log)!.map(it.trim_space())
 	if disk != '' {
 		id := os.read_file(os.join_path(root, '.vinix-image-id'))!.trim_space()
