@@ -25,6 +25,8 @@ The retry produced `gcc-14.2.0-1-x86_64.pkg.tar.zst`, SHA-256 `136aeee3c040fcf35
 
 Installing `build-base` by name from a signed x86_64 repository brought in 17 packages. The installed-root audit checked 3,196 owned files and links and 95 target ELFs. ALPM gives the metapackage a zero-byte file list. The auditor checked its archive manifest for package metadata and also rejected an empty file list substituted for the installed musl record. See `foundation/installed-root-meta-02`, receipt SHA-256 `0632e6ff628e031080655367caa4aa01df213d328e32c1bae77a82bd766330f2`.
 
+The first installed compiler test stopped when GNU Make selected the build worker's `vinix-c++` wrapper for `CXX`. Make 4.4.1-4 sets the installed default to `g++`. The signed x86_64 install checked the `gmake` link and expanded `CXX` with the environment override removed. See `foundation/make-default-cxx-x86_64-01`, receipt SHA-256 `9d517066d1b1499f9a39221e43546fc9e9d9d1ad36231e9fe2d9c407f0b9c2e8`.
+
 For the exact order within a source-built feed, run the following on the worker. The checker verifies each archive against the receipt from `feed publish`, reads its `.PKGINFO`, and resolves runtime, build and check dependencies including versioned providers. Its inputs are the feed and the indicated target architecture. The worker supplies `bsdtar`, ALPM's `vercmp` and Python 3.11 or later.
 
 ```sh
@@ -122,6 +124,8 @@ Git 2.47 uses `thread_local` as a struct tag. The AArch64 bootstrap compiler rej
 The AArch64 build produced `git-2.47.3-1-aarch64.pkg.tar.zst`, SHA-256 `d918a161c913c413d651d789a04c2049946f420f3c25f8e4e7c61bf2c171b8a4`. The published kernel booted the 32-package signed network root and passed the same network fixture as x86_64. The installed-root audit checked 6,441 owned paths and 110 target ELFs. See `arm/abi16/guest-network-01`, receipt SHA-256 `2bc6b8bdc8a4cd932e367b4b9f4b1299219700f39aee4c679acb37d13c8d0570`.
 
 The worker compressed three retired vpac upgrade test disks and the first x86_64 `build-base` verification SDK. It checked the decompressed disk hashes and compared the SDK archive against its original tree before recycling those paths. `foundation/archived-toolchain-input-space-01/restore.tsv` records the disk paths, original hashes, modes and modification times. Restore the SDK with `tar --zstd -xf` from the worker's project directory using the archive named in `restore-tree.tsv`. The receipt SHA-256 is `877da7c3aaca368dc8c2cf4936553de6d0e31d2bb9dd9d32994a5b85ae8f5847`.
+
+The worker also preserved completed root trees in `foundation/archived-release-roots-02` and the original signed `build-base` client in `foundation/archived-build-base-fixture-01`. The worker compared each archive with the tree before recycling it. Use `restore.tsv` and `tar --zstd -xf` to restore the original paths. The receipt SHA-256 values are `a75480c3dec539c056df1e1600b935804f88f7a1029663f3463c437f14be29fb` and `4c98fffa1f6486ad4c13eabfaf9a1a6ed0a26caf93819e5f66be5fbbc9192818`.
 
 An eight-package x86_64 guest tested the BusyBox wget applet and its separately packaged TLS helper. It rejected an unknown certificate, retrieved the expected bytes after installing the local CA, and rejected the same certificate for a different hostname. The guest fixture is `tests/userland/wget.sh`. The worker keeps the install, audit and serial hashes in `foundation/wget-guest-x86_64-01/receipts.sha256`, SHA-256 `5872d1467ee2594b9305bed5fa1ceb084c8c3fde4ebccb0539db25d02b3849f9`.
 

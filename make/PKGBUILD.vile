@@ -6,7 +6,7 @@ musl := if arm { "musl>=1.2.6-4" } else { "musl" }
 defpkgbuild(make,
   #:pkgname, "make",
   #:pkgver, "4.4.1",
-  #:pkgrel, 3,
+  #:pkgrel, 4,
   #:pkgdesc, "GNU Make for Vinix",
   #:arch, [#:x86-64, #:aarch64],
   #:url, "https://www.gnu.org/software/make/",
@@ -16,10 +16,12 @@ defpkgbuild(make,
   #:sha256sums, ["dd16fb1d67bfab79a72f5e8390735c49e3e8e70b4945a15ab1f81ddb78658fb3"],
   #:build, fn() {
     run("env", "CFLAGS=-O2 -std=gnu17", "vinix-configure", "make-4.4.1/configure", "--disable-nls", "--without-guile")
+    ; Keep the cross-compiler for configure checks and use the target tool by default.
+    run("sed", "-i", "s/^#define MAKE_CXX .*/#define MAKE_CXX \"g++\"/", "src/config.h")
     run("make")
   },
   #:check, fn() {
-    run("vinix-run", "./make", "-f", "/dev/null", "--eval=all: ; @echo Vinix make works", "all")
+    run("env", "-u", "CXX", "vinix-run", "./make", "-f", "/dev/null", "--eval=all: ; @test \"$(CXX)\" = g++", "all")
   },
   #:package, fn() {
     run("make", string-append("DESTDIR=", pkgdir()), "install")
