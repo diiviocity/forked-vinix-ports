@@ -13,6 +13,10 @@ Build the ports outside the source checkout. Keep a separate SDK and package dat
 
 The order above describes dependencies. The signed feed receipt, clean-install log, file-ownership check and guest transcript record how far a particular build got. Keep these records beside the package archives, outside Git.
 
+The GCC worker keeps its prepared sources and objects at a fixed absolute path with `VINIX_GCC_BUILD_DIR`. Reuse that path with the same recipe, SDK and build tools under the compile lock. With `VINIX_GCC_LOCAL_SOURCE=1`, the recipe verifies the pinned checksum of `gcc-14.2.0.tar.xz` beside `PKGBUILD.vile`. The preparation fixture reopened the same tree from a new vpac work directory, verified the original files and rejected changed recipe bytes. See `gnu/gcc-checkpoints/recipe-retry-01`, receipt SHA-256 `d266107ef72538e53f35c06f96d97f445e35b70ae8f8b1886db2611867cff01d`.
+
+The x86_64 `libitm` preflight built the static archive and the musl shared library with SONAME `libitm.so.1` against the signed GCC SDK. An independent recursive make test verified that the explicit `CXX_FOR_TARGET` argument reached the child make. These checks precede the complete compiler package and its native guest test. See `gnu/libitm-preflight-01` and `gnu/libitm-recursive-make-01`, receipt SHA-256 `adbd88a897d4c1528fbcabd72b5508d99aaf6fe93cd6e26e6095d0b85d2381ce` and `c58525cb90de735cc0aedc6fc6de8fa3d679dcec3bc1b7b75a955bf3ddb8e25f`.
+
 For the exact order within a source-built feed, run the following on the worker. The checker verifies each archive against the receipt from `feed publish`, reads its `.PKGINFO`, and resolves runtime, build and check dependencies including versioned providers. Its inputs are the feed and the indicated target architecture. The worker supplies `bsdtar`, ALPM's `vercmp` and Python 3.11 or later.
 
 ```sh
