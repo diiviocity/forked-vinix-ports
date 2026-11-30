@@ -1,0 +1,27 @@
+defpkgbuild(libxv,
+  #:pkgname, "libxv",
+  #:pkgver, "1.0.12",
+  #:pkgrel, 1,
+  #:pkgdesc, "X11 Video extension library",
+  #:arch, [#:x86-64, #:aarch64],
+  #:license, "MIT",
+  #:url, "https://www.x.org/",
+  #:depends, ["libx11", "libxext"],
+  #:makedepends, ["xorgproto"],
+  #:source, ["https://xorg.freedesktop.org/archive/individual/lib/libXv-1.0.12.tar.xz"],
+  #:sha256sums, ["aaf7fa09f689f7a2000fe493c0d64d1487a1210db154053e9e2336b860c63848"],
+
+  #:build, fn() {
+    run("vinix-configure", "libXv-1.0.12/configure", "--disable-malloc0returnsnull")
+    run("make")
+  },
+  #:check, fn() {
+    run("test", "-s", "src/.libs/libXv.so")
+    run("readelf", "-d", "src/.libs/libXv.so")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("find", pkgdir(), "-name", "*.la", "-delete")
+    run("install", "-Dm644", "libXv-1.0.12/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/libxv/COPYING"))
+  })

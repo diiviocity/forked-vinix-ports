@@ -1,0 +1,27 @@
+defpkgbuild(libxt,
+  #:pkgname, "libxt",
+  #:pkgver, "1.3.1",
+  #:pkgrel, 1,
+  #:pkgdesc, "X11 toolkit intrinsics library",
+  #:arch, [#:x86-64, #:aarch64],
+  #:license, "MIT",
+  #:url, "https://www.x.org/",
+  #:depends, ["libice", "libsm", "libx11"],
+  #:makedepends, ["xorgproto"],
+  #:source, ["https://xorg.freedesktop.org/archive/individual/lib/libXt-1.3.1.tar.xz"],
+  #:sha256sums, ["e0a774b33324f4d4c05b199ea45050f87206586d81655f8bef4dba434d931288"],
+
+  #:build, fn() {
+    run("vinix-configure", "libXt-1.3.1/configure", "--disable-specs")
+    run("make")
+  },
+  #:check, fn() {
+    run("test", "-s", "src/.libs/libXt.so")
+    run("readelf", "-d", "src/.libs/libXt.so")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("find", pkgdir(), "-name", "*.la", "-delete")
+    run("install", "-Dm644", "libXt-1.3.1/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/libxt/COPYING"))
+  })

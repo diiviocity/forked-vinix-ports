@@ -1,0 +1,31 @@
+defpkgbuild(xkbcomp,
+  #:pkgname, "xkbcomp",
+  #:pkgver, "1.5.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "XKBD keymap compiler",
+  #:arch, [#:x86-64, #:aarch64],
+  #:license, "MIT",
+  #:url, "https://www.x.org/",
+  #:depends, ["libx11", "libxkbfile"],
+  #:makedepends, ["xorgproto"],
+  #:checkdepends, ["xkeyboard-config"],
+  #:source, ["https://xorg.freedesktop.org/archive/individual/app/xkbcomp-1.5.0.tar.xz", "us.xkb"],
+  #:sha256sums, ["2ac31f26600776db6d9cd79b3fcd272263faebac7eb85fb2f33c7141b8486060",
+                 "b89d1c474a5526a20dc770f89b05f7fcc05ce2d0e3dfd11fc8401b9a5edd3c62"],
+
+  #:build, fn() {
+    run("vinix-configure", "xkbcomp-1.5.0/configure", "--with-xkb-config-root=/usr/share/X11/xkb")
+    run("make")
+  },
+  #:check, fn() {
+    root := get-environment-variable("VPAC_MAKEPKG_ROOT")
+    run("vinix-run", "./xkbcomp", "-w", "0", "-I", string-append("-I", root, "/usr/share/X11/xkb"),
+        "-xkm", "us.xkb", "us.xkm")
+    run("vinix-run", "./xkbcomp", "-xkb", "us.xkm", "us-expanded.xkb")
+    run("grep", "-Eq", "key[[:space:]]+<AD01>", "us-expanded.xkb")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("install", "-Dm644", "xkbcomp-1.5.0/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/xkbcomp/COPYING"))
+  })

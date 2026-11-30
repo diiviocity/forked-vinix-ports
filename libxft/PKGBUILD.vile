@@ -1,0 +1,27 @@
+defpkgbuild(libxft,
+  #:pkgname, "libxft",
+  #:pkgver, "2.3.8",
+  #:pkgrel, 1,
+  #:pkgdesc, "FreeType-based font drawing library for X",
+  #:arch, [#:x86-64, #:aarch64],
+  #:license, "MIT",
+  #:url, "https://www.x.org/",
+  #:depends, ["libxrender", "fontconfig", "freetype"],
+  #:makedepends, ["xorgproto"],
+  #:source, ["https://xorg.freedesktop.org/archive/individual/lib/libXft-2.3.8.tar.xz"],
+  #:sha256sums, ["5e8c3c4bc2d4c0a40aef6b4b38ed2fb74301640da29f6528154b5009b1c6dd49"],
+
+  #:build, fn() {
+    run("vinix-configure", "libXft-2.3.8/configure")
+    run("make")
+  },
+  #:check, fn() {
+    run("test", "-s", "src/.libs/libXft.so")
+    run("readelf", "-d", "src/.libs/libXft.so")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("find", pkgdir(), "-name", "*.la", "-delete")
+    run("install", "-Dm644", "libXft-2.3.8/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/libxft/COPYING"))
+  })
