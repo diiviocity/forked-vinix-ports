@@ -1,3 +1,8 @@
+selected-arch := get-environment-variable("VPAC_TARGET_ARCH")
+native-arm := memq(string->symbol("aarch64"), features())
+target-arch := if string?(selected-arch) { selected-arch } else if native-arm { "aarch64" } else { "x86_64" }
+kernel-arch := if string=?("aarch64", target-arch) { "ARCH=arm64" } else { "ARCH=x86" }
+
 defpkgbuild(linux-headers,
   #:pkgname, "linux-headers",
   #:pkgver, "6.6",
@@ -17,13 +22,15 @@ defpkgbuild(linux-headers,
     }, list("revert-broken-uapi.patch", "0003-remove-inclusion-of-sysinfo.h-in-kernel.h.patch"))
   },
   #:build, fn() {
-    run("make", "-C", "linux-6.6", "headers")
+    run("make", "-C", "linux-6.6", kernel-arch, "headers")
   },
   #:package, fn() {
-    run("make", "-C", "linux-6.6", "headers_install", string-append("INSTALL_HDR_PATH=", pkgdir(), "/usr"))
+    run("make", "-C", "linux-6.6", kernel-arch, "headers_install", string-append("INSTALL_HDR_PATH=", pkgdir(), "/usr"))
     ; libdrm supplies its own DRM interface headers in the graphics sysroot.
     run("rm", "-rf", string-append(pkgdir(), "/usr/include/drm"))
     run("test", "-s", string-append(pkgdir(), "/usr/include/asm/unistd.h"))
+    arch-unistd := if string=?("aarch64", target-arch) { "<asm-generic/unistd.h>" } else { "<asm/unistd_64.h>" }
+    run("grep", "-F", arch-unistd, string-append(pkgdir(), "/usr/include/asm/unistd.h"))
     run("test", "-s", string-append(pkgdir(), "/usr/include/linux/vt.h"))
     run("install", "-Dm644", "linux-6.6/LICENSES/exceptions/Linux-syscall-note",
         string-append(pkgdir(), "/usr/share/licenses/linux-headers/Linux-syscall-note"))

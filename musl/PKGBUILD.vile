@@ -1,10 +1,16 @@
 ; Source and patch order follow Vinix build-support/musl at a58255423ede.
+selected-arch := get-environment-variable("VPAC_TARGET_ARCH")
+native-arm := memq(string->symbol("aarch64"), features())
+target-arch := if string?(selected-arch) { selected-arch } else if native-arm { "aarch64" } else { "x86_64" }
+cross-prefix := get-environment-variable("CROSS_COMPILE")
+prefix := if string?(cross-prefix) { cross-prefix } else { "" }
+
 defpkgbuild(musl,
   #:pkgname, "musl",
   #:pkgver, "1.2.6",
   #:pkgrel, 1,
   #:pkgdesc, "Vinix C runtime, development headers and GCC specs",
-  #:arch, [#:x86-64],
+  #:arch, [#:x86-64, #:aarch64],
   #:url, "https://musl.libc.org/",
   #:license, "MIT",
   #:source, ["https://musl.libc.org/releases/musl-1.2.6.tar.gz",
@@ -32,21 +38,23 @@ defpkgbuild(musl,
     run("rm", "musl-1.2.6/src/string/x86_64/memcpy.s", "musl-1.2.6/src/string/x86_64/memmove.s")
   },
   #:build, fn() {
-    run("env", "CC=gcc", "AR=ar", "RANLIB=ranlib", "CFLAGS=-fstack-protector-strong -DVINIX_MALLOC_RETAIN=1",
-        "LDFLAGS=-Wl,-soname,libc.musl-x86_64.so.1", "musl-1.2.6/configure",
-        "--target=x86_64-linux-musl", "--prefix=/usr", "--syslibdir=/lib", "--enable-wrapper=gcc",
+    run("env", string-append("CC=", prefix, "gcc"), string-append("AR=", prefix, "ar"),
+        string-append("RANLIB=", prefix, "ranlib"), "CFLAGS=-fstack-protector-strong -DVINIX_MALLOC_RETAIN=1",
+        string-append("LDFLAGS=-Wl,-soname,libc.musl-", target-arch, ".so.1"), "musl-1.2.6/configure",
+        string-append("--target=", target-arch, "-linux-musl"), "--prefix=/usr", "--syslibdir=/lib", "--enable-wrapper=gcc",
         "--enable-optimize=internal,malloc,malloc/mallocng/*.c,string")
-    run("make")
+    run("make", "WRAPCC_GCC=gcc")
   },
   #:package, fn() {
     run("make", "install", string-append("DESTDIR=", pkgdir()))
     ; The SONAME, ELF interpreter and development linker name refer to one file.
-    loader := string-append(pkgdir(), "/lib/ld-musl-x86_64.so.1")
+    loader-name := string-append("ld-musl-", target-arch, ".so.1")
+    loader := string-append(pkgdir(), "/lib/", loader-name)
     devlib := string-append(pkgdir(), "/usr/lib/libc.so")
     run("rm", loader)
     run("mv", devlib, loader)
-    run("ln", "-s", "ld-musl-x86_64.so.1", string-append(pkgdir(), "/lib/libc.musl-x86_64.so.1"))
-    run("ln", "-s", "../../lib/ld-musl-x86_64.so.1", devlib)
+    run("ln", "-s", loader-name, string-append(pkgdir(), "/lib/libc.musl-", target-arch, ".so.1"))
+    run("ln", "-s", string-append("../../lib/", loader-name), devlib)
     ; GCC expands %R to its --sysroot. Leave the interpreter path guest-absolute.
     specs := string-append(pkgdir(), "/usr/lib/musl-gcc-sysroot.specs")
     run("cp", string-append(pkgdir(), "/usr/lib/musl-gcc.specs"), specs)
