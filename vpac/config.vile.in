@@ -1,0 +1,12 @@
+; The image supplies the signed seed repository and the trusted public key.
+path-root = "/"
+path-db = "/var/lib/vpac/"
+path-log = "/var/log/vpac.log"
+path-cache = ["/var/cache/vpac/pkg/"]
+path-gpg = "/etc/vpac.d/gnupg/"
+path-hook = ["/etc/vpac.d/hooks/"]
+pkg-arch = "@ARCH@"
+network-connections = 2
+network-user = "nobody"
+network-siglevel = ["package", "database"]
+repositories = list(sync-repo("vinix", ["file:///var/lib/vinix/repository/@ARCH@"]))
