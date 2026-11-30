@@ -1,0 +1,42 @@
+defpkgbuild(mesa-demos,
+  #:pkgname, "mesa-demos",
+  #:pkgver, "9.0.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "GLX utilities and OpenGL demos used by the Vinix X11 sidecar",
+  #:arch, [#:x86-64, #:aarch64],
+  #:license, ["MIT", "LicenseRef-SGI-triangle", "LicenseRef-Public-Domain"],
+  #:url, "https://www.mesa3d.org/",
+  #:depends, ["mesa-glx-legacy", "libx11", "freeglut"],
+  #:makedepends, ["mesa", "glu", "libxext"],
+  #:source, ["https://archive.mesa3d.org/demos/mesa-demos-9.0.0.tar.xz",
+             "https://raw.githubusercontent.com/alpinelinux/aports/a7de3e63cc8015474a4feadd8bb7c0ecc097b1fa/community/mesa-demos/glx.patch"],
+  #:sha256sums, ["3046a3d26a7b051af7ebdd257a5f23bfeb160cad6ed952329cdff1e9f1ed496b",
+                 "ea5d5c8e1908f5c32906d0e0df804f15ecc8c36c71a26af538f012b0f0d1ccfa"],
+  #:prepare, fn() {
+    ; Mesa's GLX implementation is exported by libGL and has no separate glx.pc.
+    run("patch", "--batch", "--fuzz=0", "-d", "mesa-demos-9.0.0", "-p1", "-i", "../glx.patch")
+  },
+  #:build, fn() {
+    run("vinix-meson", "mesa-demos-9.0.0", "build", "--wrap-mode=nofallback",
+        "-Dx11=enabled", "-Dglut=enabled", "-Dvulkan=disabled", "-Dwayland=disabled",
+        "-Degl=disabled", "-Dgles1=disabled", "-Dgles2=disabled", "-Dosmesa=disabled", "-Dlibdrm=disabled")
+    ; src/samples also defines a distinct program named tri; upstream installs src/trivial/tri.
+    run("ninja", "-C", "build", "-j2", "src/xdemos/glxinfo", "src/xdemos/glxgears",
+        "src/xdemos/glxdemo", "src/trivial/tri")
+  },
+  #:check, fn() {
+    run("vinix-run", "build/src/xdemos/glxinfo", "-h")
+  },
+  #:package, fn() {
+    for-each(fn(program) {
+      run("install", "-Dm755", string-append("build/src/xdemos/", program),
+          string-append(pkgdir(), "/usr/bin/", program))
+    }, list("glxinfo", "glxgears", "glxdemo"))
+    run("install", "-Dm755", "build/src/trivial/tri", string-append(pkgdir(), "/usr/bin/tri"))
+    for-each(fn(file) {
+      notice := string-append(pkgdir(), "/usr/share/licenses/mesa-demos/", file)
+      run("install", "-Dm644", string-append("mesa-demos-9.0.0/src/", file), notice)
+      run("sed", "-i", "/^[[:space:]]*\\*\\//q", notice)
+    }, list("xdemos/glxinfo.c", "xdemos/glxgears.c", "xdemos/glxdemo.c",
+            "util/glinfo_common.c", "glad/include/KHR/khrplatform.h", "trivial/tri.c"))
+  })

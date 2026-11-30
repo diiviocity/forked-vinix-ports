@@ -1,0 +1,26 @@
+defpkgbuild(freeglut,
+  #:pkgname, "freeglut",
+  #:pkgver, "3.4.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "OpenGL Utility Toolkit for X11",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://freeglut.sourceforge.net/",
+  #:license, "MIT",
+  #:depends, ["mesa-glx-legacy", "libx11", "libxi", "libxxf86vm"],
+  #:makedepends, ["mesa", "libice", "glu"],
+  #:source, ["https://distfiles.alpinelinux.org/distfiles/v3.21/freeglut-3.4.0.tar.gz"],
+  #:sha256sums, ["3c0bcb915d9b180a97edaebd011b7a1de54583a838644dcd42bb0ea0c6f3eaec"],
+  #:build, fn() {
+    run("vinix-cmake", "freeglut-3.4.0", "build", "-DFREEGLUT_BUILD_STATIC_LIBS=OFF",
+        "-DFREEGLUT_BUILD_DEMOS=OFF", "-DFREEGLUT_REPLACE_GLUT=ON", "-DFREEGLUT_WAYLAND=OFF")
+    run("cmake", "--build", "build", "--parallel", "2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/lib/libglut.so.3")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("test", "-s", string-append(pkgdir(), "/usr/lib/pkgconfig/glut.pc"))
+    run("ln", "-s", "glut.pc", string-append(pkgdir(), "/usr/lib/pkgconfig/freeglut.pc"))
+    run("install", "-Dm644", "freeglut-3.4.0/COPYING", string-append(pkgdir(), "/usr/share/licenses/freeglut/COPYING"))
+  })

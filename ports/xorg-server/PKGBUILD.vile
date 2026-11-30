@@ -1,0 +1,42 @@
+defpkgbuild(xorg-server,
+  #:pkgname, "xorg-server",
+  #:pkgver, "21.1.16",
+  #:pkgrel, 1,
+  #:pkgdesc, "Vinix Xorg server and GLX-enabled Xvfb",
+  #:arch, [#:x86-64, #:aarch64],
+  #:license, "MIT",
+  #:url, "https://www.x.org/",
+  #:depends, ["musl", "libdrm", "libepoxy", "libxau", "libxcvt", "libxdmcp", "libxfont2",
+              "libxshmfence", "mesa", "mesa-glx-legacy", "nettle", "pixman", "xkbcomp", "xkeyboard-config",
+              "font-cursor-misc", "font-misc-misc", "xvfb"],
+  #:makedepends, ["xorgproto", "xtrans", "linux-headers", "libx11", "libxcb", "libxext", "libxkbfile"],
+  #:source, [
+    "https://xorg.freedesktop.org/archive/individual/xserver/xorg-server-21.1.16.tar.xz",
+    "https://raw.githubusercontent.com/vlang/vinix/c34a6707e1d8d3a23d0b1bfe6e6dbb16290e4f75/patches/xorg-server/jinx-working-patch.patch",
+    "configure.v"
+  ],
+  #:sha256sums, [
+    "b14a116d2d805debc5b5b2aac505a279e69b217dae2fae2dfcb62400471a9970",
+    "74929113283893aff082d39edfa4a39f6e4f68134572831ce55ad75ebbc47449",
+    "9ac9cb2e6ae8e24833ba13c8cf6a34bfdf6ca49fa6e9f3bc16f2e876cbcbede5"
+  ],
+  #:prepare, fn() {
+    run("patch", "--batch", "--fuzz=0", "-d", "xorg-server-21.1.16", "-p1", "-i", "../jinx-working-patch.patch")
+  },
+  #:build, fn() {
+    run("v", "run", "configure.v", "accelerated", "xorg-server-21.1.16", "accelerated")
+    run("sed", "-i", "s|^#define DRI_DRIVER_PATH .*|#define DRI_DRIVER_PATH \"/usr/lib/xorg/modules/dri\"|", "accelerated/include/dix-config.h")
+    run("sed", "-i", "s|^export_dynamic_flag_spec=\"\"$|export_dynamic_flag_spec=\"\\${wl}--export-dynamic\"|", "accelerated/libtool")
+    run("make", "-C", "accelerated")
+  },
+  #:check, fn() {
+    run("vinix-run", "accelerated/hw/xfree86/Xorg", "-version")
+    run("test", "-x", "accelerated/hw/vfb/Xvfb")
+  },
+  #:package, fn() {
+    run("make", "-C", "accelerated", "install", string-append("DESTDIR=", pkgdir()))
+    run("mv", string-append(pkgdir(), "/usr/bin/Xvfb"), string-append(pkgdir(), "/usr/bin/Xvfb-glx"))
+    run("rm", "-f", string-append(pkgdir(), "/usr/share/man/man1/Xvfb.1"))
+    run("find", pkgdir(), "-name", "*.la", "-delete")
+    run("install", "-Dm644", "xorg-server-21.1.16/COPYING", string-append(pkgdir(), "/usr/share/licenses/xorg-server/COPYING"))
+  })

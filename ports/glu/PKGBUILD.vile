@@ -1,0 +1,27 @@
+defpkgbuild(glu,
+  #:pkgname, "glu",
+  #:pkgver, "9.0.3",
+  #:pkgrel, 1,
+  #:pkgdesc, "OpenGL utility library for the Vinix Mesa SDK",
+  #:arch, [#:x86-64, #:aarch64],
+  #:license, "SGI-B-1.1 AND SGI-B-2.0",
+  #:url, "https://archive.mesa3d.org/glu/",
+  #:depends, ["mesa-gallium-sdk", "gcc-libs", "glu-headers"],
+  #:source, ["https://archive.mesa3d.org/glu/glu-9.0.3.tar.xz"],
+  #:sha256sums, ["bd43fe12f374b1192eb15fe20e45ff456b9bc26ab57f0eee919f96ca0f8a330f"],
+  #:build, fn() {
+    run("vinix-meson", "glu-9.0.3", "build", "-Ddefault_library=shared", "-Dgl_provider=osmesa")
+    run("meson", "compile", "-C", "build", "-j2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "build/src/libGLU.so")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("rm", string-append(pkgdir(), "/usr/include/GL/glu.h"))
+    for-each(fn(file) {
+      notice := string-append(pkgdir(), "/usr/share/licenses/glu/", file)
+      run("install", "-Dm644", string-append("glu-9.0.3/", file), notice)
+      run("sed", "-i", "/^[[:space:]]*\\*\\//q", notice)
+    }, list("include/GL/glu.h", "src/libnurbs/interface/glinterface.cc"))
+  })

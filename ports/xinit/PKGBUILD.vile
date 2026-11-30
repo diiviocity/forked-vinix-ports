@@ -1,0 +1,28 @@
+defpkgbuild(xinit,
+  #:pkgname, "xinit",
+  #:pkgver, "1.4.2",
+  #:pkgrel, 1,
+  #:pkgdesc, "X.Org initialisation program",
+  #:arch, [#:x86-64, #:aarch64],
+  #:license, "MIT AND GPL-2.0-or-later",
+  #:url, "https://www.x.org/",
+  #:depends, ["libx11", "busybox", "vinix-x11", "xorg-server", "xclock", "xset"],
+  #:makedepends, ["xorgproto"],
+  #:source, ["https://xorg.freedesktop.org/archive/individual/app/xinit-1.4.2.tar.xz",
+             "vinix-startx::https://raw.githubusercontent.com/vlang/vinix/c34a6707e1d8d3a23d0b1bfe6e6dbb16290e4f75/build-support/xorg-server/startx"],
+  #:sha256sums, ["b7d8dc8d22ef9f15985a10b606ee4f2aad6828befa437359934647e88d331f23",
+                 "386ca12bda697cf94793693708b0b28f51c43a21c5a911f5ab3f2f815ca09821"],
+
+  #:build, fn() {
+    run("vinix-configure", "xinit-1.4.2/configure", "--with-xinitdir=/etc/X11/xinit", "--with-xrdb=/usr/bin/xrdb", "--with-xmodmap=/usr/bin/xmodmap")
+    run("make")
+  },
+  #:check, fn() {
+    run("readelf", "-l", "xinit")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("install", "-m755", "vinix-startx", string-append(pkgdir(), "/usr/bin/startx"))
+    run("install", "-Dm644", "xinit-1.4.2/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/xinit/COPYING"))
+  })
