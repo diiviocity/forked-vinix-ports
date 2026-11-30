@@ -139,6 +139,8 @@ The worker used a disposable test signer in `foundation/keyring-04`. It rejected
 
 ### Assemble an image with an offline repository
 
+A public-only consumer can live below a long staging path. `feed trust` checks the fingerprint in a short private GnuPG directory and copies the public keybox and trust database to the consumer. Fresh clients for both architectures installed four packages from the signed layout feed. A wrong fingerprint and a by-name attempt to install the absent `vinix-release-desktop` both failed. The worker keeps the successful install receipts in `foundation/public-trust-install-03/consumer-with-a-deep-image-generation-directory`, manifest SHA-256 `28b5580486b8c36bd67df12b3e51924f96685aae447326aaacca88e6a32fede5`, and the partial-feed rejection in `foundation/partial-desktop-reject-03`, manifest SHA-256 `ad53b5e5fdcd0461ee72b5a9b9c0fb3c4a8b7e878c100f722c3e3c54ddf7dbc8`.
+
 Start with a fresh `feed install` client that includes `vinix-keyring`. Run this on the build worker with GNU cp, GnuPG and the installed-root auditor. The resulting `$output/root` is the input to the architecture's image builder.
 
 ```sh

@@ -23,8 +23,12 @@ fn gpg(keyring string, args []string) !string {
 fn trust_key(state string, key string, fingerprint string) ! {
 	trust := os.join_path(state, 'verify')
 	os.mkdir(trust, mode: 0o700)!
-	gpg(trust, ['--import', key])!
-	records := gpg(trust, ['--with-colons', '--fingerprint', '--list-keys'])!.split_into_lines()
+	// GnuPG uses Unix sockets even for public imports. Deep SDK paths can
+	// exceed the socket name limit. Transfer only its public databases.
+	home := output(['mktemp', '-d', '/tmp/vinix-feed.XXXXXXXX'])!.trim_space()
+	defer { os.rmdir_all(home) or {} }
+	gpg(home, ['--no-autostart', '--import', key])!
+	records := gpg(home, ['--no-autostart', '--with-colons', '--fingerprint', '--list-keys'])!.split_into_lines()
 	fingerprints := records.filter(it.starts_with('fpr:'))
 	if records.filter(it.starts_with('pub:')).len != 1 || fingerprints.len == 0
 		|| fingerprints[0].split(':')[9] != fingerprint {
@@ -32,7 +36,12 @@ fn trust_key(state string, key string, fingerprint string) ! {
 	}
 	ownertrust := os.join_path(trust, 'fixture-ownertrust')
 	os.write_file(ownertrust, fingerprint + ':6:\n')!
-	gpg(trust, ['--import-ownertrust', ownertrust])!
+	gpg(home, ['--no-autostart', '--import-ownertrust', ownertrust])!
+	gpg(home, ['--no-autostart', '--check-trustdb'])!
+	keybox := if os.is_file(os.join_path(home, 'pubring.kbx')) { 'pubring.kbx' } else { 'pubring.gpg' }
+	for filename in [keybox, 'trustdb.gpg'] {
+		os.cp(os.join_path(home, filename), os.join_path(trust, filename))!
+	}
 }
 
 // Keep private signing material out of every repository and consumer root.
