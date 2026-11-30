@@ -1,0 +1,27 @@
+defpkgbuild(libxmu,
+  #:pkgname, "libxmu",
+  #:pkgver, "1.2.1",
+  #:pkgrel, 1,
+  #:pkgdesc, "X11 miscellaneous micro-utility library",
+  #:arch, [#:x86-64, #:aarch64],
+  #:license, "MIT",
+  #:url, "https://www.x.org/",
+  #:depends, ["libx11", "libxt", "libxext"],
+  #:makedepends, ["xorgproto"],
+  #:source, ["https://xorg.freedesktop.org/archive/individual/lib/libXmu-1.2.1.tar.xz"],
+  #:sha256sums, ["fcb27793248a39e5fcc5b9c4aec40cc0734b3ca76aac3d7d1c264e7f7e14e8b2"],
+
+  #:build, fn() {
+    run("vinix-configure", "libXmu-1.2.1/configure", "--disable-docs")
+    run("make")
+  },
+  #:check, fn() {
+    run("test", "-s", "src/.libs/libXmu.so")
+    run("readelf", "-d", "src/.libs/libXmu.so")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("find", pkgdir(), "-name", "*.la", "-delete")
+    run("install", "-Dm644", "libXmu-1.2.1/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/libxmu/COPYING"))
+  })

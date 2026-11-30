@@ -1,0 +1,27 @@
+defpkgbuild(libxpm,
+  #:pkgname, "libxpm",
+  #:pkgver, "3.5.19",
+  #:pkgrel, 1,
+  #:pkgdesc, "X11 pixmap library",
+  #:arch, [#:x86-64, #:aarch64],
+  #:license, "X11",
+  #:url, "https://www.x.org/",
+  #:depends, ["libx11", "libxt", "libxext"],
+  #:makedepends, ["xorgproto"],
+  #:source, ["https://xorg.freedesktop.org/archive/individual/lib/libXpm-3.5.19.tar.xz"],
+  #:sha256sums, ["ad3576d689221a39dc728f0e0dc02ca7bb6a0d724c9a77fd1bfa1e9af83be900"],
+
+  #:build, fn() {
+    run("vinix-configure", "libXpm-3.5.19/configure", "--disable-open-zfile")
+    run("make")
+  },
+  #:check, fn() {
+    run("test", "-s", "src/.libs/libXpm.so")
+    run("readelf", "-d", "src/.libs/libXpm.so")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("find", pkgdir(), "-name", "*.la", "-delete")
+    run("install", "-Dm644", "libXpm-3.5.19/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/libxpm/COPYING"))
+  })
