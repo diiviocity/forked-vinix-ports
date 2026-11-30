@@ -37,7 +37,8 @@ fn wait_for_space(fd int, directory string, minimum_mib u64) ! {
 	}
 	mut reported := false
 	for {
-		disk := os.disk_usage(directory)!
+		// The bootstrap V's os.disk_usage takes ownership of its argument.
+		disk := os.disk_usage(directory.clone())!
 		available_mib := disk.available / (1024 * 1024)
 		if available_mib >= minimum_mib {
 			return
