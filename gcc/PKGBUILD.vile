@@ -116,9 +116,8 @@ defpkgbuild(gcc,
     driver := string-append(build-dir(), "/gcc/xgcc")
     binaries := string-append("-B", build-dir(), "/gcc/")
     if cross {
-      runtime := string-append(build-dir(), "/", triplet)
-      libraries := string-append(runtime, "/libstdc++-v3/src/.libs:", runtime, "/libgcc")
-      run("vinix-run", "--library-path", libraries, driver, binaries, "-dumpmachine")
+      ; Test with the signed gcc-libs dependency used by the installed compiler.
+      run("vinix-run", driver, binaries, "-dumpmachine")
     } else {
       run(driver, binaries, "-dumpmachine")
     }
@@ -127,9 +126,18 @@ defpkgbuild(gcc,
     run("make", "-C", build-dir(), string-append("DESTDIR=", pkgdir()), "install-gcc", "install-libcc1", "install-lto-plugin", "install-target-libgcc",
         "install-target-libstdc++-v3", "install-target-libatomic", "install-target-libgomp")
     run("make", "-C", build-dir(), string-append("DESTDIR=", pkgdir()), itm-compiler(), "install-target-libitm")
+    libdir := string-append(pkgdir(), "/usr/lib/")
+    ; The cross bootstrap driver can configure libstdc++ to install in lib64.
+    ; The target GCC and musl use /usr/lib.
+    alternate := string-append(pkgdir(), "/usr/lib64")
+    if cross {
+      if file-exists?(alternate) {
+        for-each(fn(file) { run("mv", "-n", "--", file, libdir) }, glob(string-append(alternate, "/*")))
+        run("rmdir", "--", alternate)
+      }
+    }
     ; gcc-libs owns the versioned ELF files. Point the development links at
     ; their SONAMEs so they work with that package's installed filenames.
-    libdir := string-append(pkgdir(), "/usr/lib/")
     for-each(fn(lib, version) {
       linker := string-append(libdir, lib, ".so")
       soname := string-append(lib, ".so.", version)
