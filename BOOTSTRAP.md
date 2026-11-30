@@ -64,6 +64,8 @@ The installed x86_64 XBPS 0.59.2-1 tools created a package, indexed it, installe
 
 The GnuPG 2.4.9-1 recipe uses the SDK's `gpgrt-config` to locate libksba. Its build check verifies a detached signature with the target `gpgv` and requires a bad-signature result after changing the signed bytes. The x86_64 archive has SHA-256 `05a9da36d6f07114af1a1683690eec0452582b506262c445dde55d1a1b5e07c4`. Installing GnuPG, GPGME, the Vinix test keyring and BusyBox init pulled in 22 signed packages with 4,893 owned files and links and 76 target ELFs. See `foundation/signature-engine-x86-02/audit.log`, SHA-256 `9762624c6ba59640955091783d9bea47a6e9859ef3d5a1f45e11cecbc461ef34`.
 
+The published x86_64 Vinix kernel booted that 22-package root. Both `gpgv` and the GPGME OpenPGP engine verified the feed's actual detached database signature against the packaged public key. Both reported a bad signature when the guest appended bytes to the database. To repeat the check, compile `tests/userland/verify-index.c` with the target SDK and `-lgpgme`. Stage the executable, the signed `vinix.db` and its signature as `/signature-fixture/{verify-index,index,index.sig}`, then boot with `tests/userland/signatures.sh`. The worker receipt manifest is `foundation/signature-engine-guest-03/receipts.sha256`, SHA-256 `71ce37b04b4e75936bd4082396f3b312ee7b4ef68a05cc9e7338849f6889293e`.
+
 For later builds, `tools/build-queue.py` uses the source order and a verified bootstrap feed. Place the input archives and a `NAME.sha256` receipt for each in `$work/artifacts`. Configure the host compiler and signing tools as for a single native build, then select the ports to build. The worker uses this command form.
 
 ```sh
