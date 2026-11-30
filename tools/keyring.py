@@ -68,7 +68,7 @@ def seed(args):
         raise ValueError("installed keyring fingerprint differs from the trusted release fingerprint")
     parent.mkdir(parents=True, exist_ok=True)
     dest = parent / "gnupg"
-    if os.path.lexists(dest):
+    if os.path.lexists(dest) and (dest.is_symlink() or not dest.is_dir() or any(dest.iterdir())):
         raise ValueError(f"verification keyring already exists: {dest}")
     # Long image paths can exceed the Unix socket limit used by GnuPG.
     with tempfile.TemporaryDirectory() as directory, tempfile.TemporaryDirectory(dir=parent) as staging:
