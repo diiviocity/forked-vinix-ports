@@ -20,6 +20,16 @@ The next source plan selects GCC 14.2.0-2 and Make 4.4.1-4 for both targets. Its
 
 The archive scan of `order-05` verified 138 of the 158 planned x86_64 versions and 122 of the 158 AArch64 versions against the build-worker receipts. Its tables record each planned recipe, archive checksum and outstanding prerequisite in dependency order. See `release-inputs/upstream-7f173671/archive-availability-02`, receipt SHA-256 `2a28bea92b9b979a3f022dd20d9bbea71f90f9684c391bc2c8f4e639cb460f58`. Clean installs and guest acceptance for the complete release roots remain pending.
 
+For `order-06`, `tools/release-archives.py` checks each receipt, the archive's package metadata and the SHA-256 of the planned `PKGBUILD.vile`. It matched 118 x86_64 and 124 AArch64 archives to the exact planned recipes. It flagged 21 x86_64 and three AArch64 packages whose archives named a different recipe hash, 19 and 30 packages with missing receipts, and two AArch64 libxml2 archives with different digests for the same version and recipe. The worker matched 23 of the 24 recipe differences to retained source and recorded the exact paths so the existing builds can be reviewed for reuse. See `release-inputs/upstream-7f173671/archive-provenance-01` and `recipe-reuse-candidates-01`, receipt SHA-256 `82a810cc9f33b2ae2454cb25ddaadd4344e7369bd84fafb188e06cfbc62d0664` and `a870d24b2b331d274366280e794dcbdabdabed33e4a51511b023644c1968ea6f`.
+
+Run the audit on the worker with the exact source snapshot and the saved receipt pools. The output includes each rejected candidate and the packages waiting on it. The worker tested the successful Make archive, changed recipe bytes and a wrong archive checksum. See `archive-provenance-controls-02`, receipt SHA-256 `ab654bd7de369594a78f6e5cae0ac49dea1a9c248ec92824f4a7699a5015ccad`.
+
+```sh
+python3 tools/release-archives.py "$arch" "$state/order-06/$arch/order.tsv" \
+    "$state/source-06" "$report" "$archive_receipts" "$signed_repo/packages.tsv" \
+    --extra-recipe "$trusted_keyring_recipe"
+```
+
 Both btop 1.4.0-1 archives were built against the signed Vinix musl and GNU C++ runtime and checked for their target ELF layout. Each published Vinix kernel booted an eight-package signed root, ran btop's version and help commands, and found the installed theme and manual. See `release-inputs/upstream-7f173671/btop-build-01` and `btop-guests-05`, receipt SHA-256 `888b9bec6a542a464a7f22c5689e894188b1fb1bd22ef8704b91b4bf00aa77a9` and `7c67d8d52bd24eee7c800076b3f3a4407e6c4dc7215fdaa91583873ba906cdcc`. The upstream AArch64 init and watchdog were also built from source and passed static linkage and 16 KiB load-segment checks. See `init-arm16-01`, receipt SHA-256 `20ae3a3806e753b35483f30cb9444f2b9c5aaf11d1e0f00f01b9a0660b4a784d`.
 
 The new AArch64 init also booted a 15-package signed root on the November 28 kernel. The guest verified the watchdog's checksum and observed its process alongside the native graphical session and first-boot registration screen. The fixture used the five native desktop and service binaries from the checksum-pinned published image. See `release-inputs/upstream-7f173671/desktop-arm16-guest-03`, receipt SHA-256 `ae707d9f87deaa8f6d9492c0039d2c94b9867de821b50b5cc7b709b14d310cdf`.
