@@ -2,6 +2,10 @@
 
 The X11 sidecar for Vinix release `iso-2026-11-28` combines two Mesa releases. Keep their drivers and LLVM versions distinguishable when assembling the vpac sidecar.
 
+The `vinix-release-x11` metapackage selects Xorg with the fbdev module, both Xvfb variants, the Vinix session, the release clients and demos, and their runtime dependencies. It also selects XRandR, Xtrans and the GLU header found in both published sidecars. The bitmap files live in `/usr/share/fonts/X11/misc`. The metapackage exposes those same files and their maintained index at the published `/usr/share/fonts/misc` path. The header-only GLU package matched the published input on both architectures. Mesa supplies the published `GL/osmesa.h` header. The full GLU library, OSMesa, XA and LLVM development files remain build inputs.
+
+The native recipe evaluator produced identical selections for x86-64 and AArch64, and the staged font alias resolved the bitmap and its index from a signed installation. A complete install by name and functional guest tests on each architecture still require the release graphics packages to be built. Selection metadata and header comparison receipts are under `~/.local/state/vinix/ports/musl-busybox-CqkBEA/xorg/worker/release-meta-01` and `mesa-layout-and-glu.txt` in its parent directory.
+
 | Source | Package owner | Public paths and consumers |
 | --- | --- | --- |
 | Mesa 24.0.9 | `mesa-glx-legacy` | `/usr/lib/libGL.so.1`, `/usr/lib/libglapi.so.0` and `/usr/lib/xorg/modules/dri/` serve the release Xorg and GLX-enabled Xvfb. The DRI driver requires `libLLVM-17.so`. |

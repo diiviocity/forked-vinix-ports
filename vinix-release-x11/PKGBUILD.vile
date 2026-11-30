@@ -1,0 +1,16 @@
+defpkgbuild(vinix-release-x11,
+  #:pkgname, "vinix-release-x11",
+  #:pkgver, "20261128",
+  #:pkgrel, 1,
+  #:pkgdesc, "Vinix release Xorg, Xvfb, X11 clients, graphics libraries, fonts and headers",
+  #:arch, [#:any],
+  #:url, "https://github.com/vlang/vinix",
+  #:license, "0BSD",
+  #:depends, ["xinit", "xf86-video-fbdev", "xauth", "xmodmap", "xrdb", "mesa-demos",
+              "libxv", "libxrandr", "xtrans", "glu-headers"],
+  #:package, fn() {
+    ; The release sidecar exposed its bitmap files at this shorter path.
+    ; Share the owned fonts and mutable index with the X server's standard path.
+    run("mkdir", "-p", string-append(pkgdir(), "/usr/share/fonts"))
+    run("ln", "-s", "X11/misc", string-append(pkgdir(), "/usr/share/fonts/misc"))
+  })
