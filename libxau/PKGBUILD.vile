@@ -1,12 +1,15 @@
+selected := get-environment-variable("VPAC_TARGET_ARCH")
+arch := if string?(selected) { selected } else if memq(string->symbol("aarch64"), features()) { "aarch64" } else { "x86_64" }
+
 defpkgbuild(libxau,
   #:pkgname, "libxau",
   #:pkgver, "1.0.11",
-  #:pkgrel, 2,
+  #:pkgrel, if string=?("aarch64", arch) { 3 } else { 2 },
   #:pkgdesc, "X11 authorization library",
   #:arch, [#:x86-64, #:aarch64],
   #:license, "MIT",
   #:url, "https://xorg.freedesktop.org/",
-  #:depends, ["musl", "xorgproto"],
+  #:depends, if string=?("aarch64", arch) { ["musl>=1.2.6-4", "xorgproto"] } else { ["musl", "xorgproto"] },
   #:source, ["https://xorg.freedesktop.org/archive/individual/lib/libXau-1.0.11.tar.xz"],
   #:sha256sums, ["f3fa3282f5570c3f6bd620244438dbfbdd580fc80f02f549587a0f8ab329bbeb"],
 

@@ -1,12 +1,15 @@
+selected := get-environment-variable("VPAC_TARGET_ARCH")
+arch := if string?(selected) { selected } else if memq(string->symbol("aarch64"), features()) { "aarch64" } else { "x86_64" }
+
 defpkgbuild(bdftopcf,
   #:pkgname, "bdftopcf",
   #:pkgver, "1.1.2",
-  #:pkgrel, 1,
+  #:pkgrel, if string=?("aarch64", arch) { 2 } else { 1 },
   #:pkgdesc, "X.Org font utility",
   #:arch, [#:x86-64, #:aarch64],
   #:license, "MIT",
   #:url, "https://www.x.org/",
-  #:depends, ["musl"],
+  #:depends, if string=?("aarch64", arch) { ["musl>=1.2.6-4"] } else { ["musl"] },
   #:makedepends, ["xorgproto"],
   #:source, ["https://xorg.freedesktop.org/archive/individual/util/bdftopcf-1.1.2.tar.xz"],
   #:sha256sums, ["bc60be5904330faaa3ddd2aed7874bee2f29e4387c245d6787552f067eb0523a"],
