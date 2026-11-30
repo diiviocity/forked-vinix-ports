@@ -22,6 +22,9 @@ bootloader. It uses a diskless QEMU virt machine with GICv3. The probe
 checks BusyBox init, shell arithmetic, applet links, `uname -o`, and the
 Vinix allocator's `malloc_trim`. It compares the SHA-256 of the executable
 and the dynamic loader printed in the guest with their installed files.
+For a full desktop transaction, set `VINIX_QEMU_MEMORY_MIB=2048` to use the
+same guest memory as the default desktop smoke test. Userland fixtures use
+512 MiB by default.
 
 For the full release applet check, install `busybox`, `busybox-init` and their
 runtime dependencies into a separate root. The fixture checks the target
