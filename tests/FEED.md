@@ -166,6 +166,18 @@ The cold and staged roots are archived in `foundation/archived-native-layer-proo
 
 The separate service build in `foundation/vpac-desktop-services-02` used the SDK extracted from the signed x86_64 release root. Vinix's desktop service builder linked `vinix-session`, `vinix-timesync` and `vinix-service-runner` as static x86_64 ELFs against the source-built GCC and musl packages. The receipt SHA-256 is `68b1094001b212c2ec7996d15dc249ccaec5fc75fa296bbb58cad24f3909c139`.
 
+For Vinix's release driver with `--ports-inputs` support, prepare one directory per architecture. Use a signed feed containing both desktop and X11, a cold desktop client, and a second client with X11 installed in addition to the same desktop versions. Pass a native layer built from the selected Vinix source revision and the release signer's independently obtained fingerprint.
+
+```sh
+python3 tools/release-inputs.py "$arch" "$repo" "$desktop_client" "$desktop_x11_client" \
+    "$native_layer" "$auditor" "$release_inputs/$release_arch" \
+    "$fingerprint" "$vinix_commit" "$release_tag"
+```
+
+Use `amd64` or `arm64` for `release_arch`. The tool checks the native desktop and login ELF targets, requires the signed seed to contain the installed versions from both clients, and adds the release tag to the initramfs. It writes the initramfs, X11 overlay, build info and checksum files together. The ISO driver checks the checksums and build info against its selected release before building the kernel.
+
+`python3 tests/release-inputs.py` covers the output format and wrong-architecture rejection. The worker also confirmed the tag in a signed test initramfs and rejected a second client requiring a package missing from the signed seed. See `foundation/ports-release-inputs-contract-02`, receipt SHA-256 `75e7b4ae23a4f0ea27f93dfd740d37d1ed3abc4cfbea906ec957186c65a1e543`.
+
 To publish only the runtime closure selected by the release plan, use `tools/release-feed.py` with the matching `coverage.tsv`. It follows runtime dependency edges and rechecks every planned archive's version and SHA-256 before signing. The worker cold-installed `busybox-init` by name from this feed and audited six packages, 832 owned paths and 15 ELFs. The same test refused an incomplete X11 closure and a changed archive digest before creating either repository. See `foundation/exact-release-feed-proof-01`, receipt SHA-256 `e50d2c759f1e0045a9ef6e42522e02e6de4cfd03d9f51d6b5d6045d23d5cbdc3`.
 
 ```sh

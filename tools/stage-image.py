@@ -155,10 +155,14 @@ def stage(args):
             indexed = snapshot(repo / args.arch, package_dir, root / "usr/share/vpac/keyrings/vinix.gpg",
                                args.arch, gpg_home)
         records = client / "db/local"
-        for description in records.glob("*/desc"):
-            info = package_fields(description.read_text())
-            if indexed.get(info["NAME"]) != info["VERSION"]:
-                raise ValueError(f"installed package missing from seed at its exact version: {info['NAME']}")
+        for database in [records, *(root / "db/local" for root in args.seed_client)]:
+            descriptions = sorted(database.glob("*/desc"))
+            if not descriptions:
+                raise ValueError(f"client has no package records at {database}")
+            for description in descriptions:
+                info = package_fields(description.read_text())
+                if indexed.get(info["NAME"]) != info["VERSION"]:
+                    raise ValueError(f"installed package missing from seed at its exact version: {info['NAME']}")
         db = write_directory(root, "var/lib/vpac")
         if any(db.iterdir()):
             raise ValueError("package database directory is already populated")
@@ -174,6 +178,11 @@ def stage(args):
                 table = csv.writer(records, delimiter="\t", lineterminator="\n")
                 table.writerow(("path", "type", "mode", "sha256_or_link"))
                 install_native_layer(native, root, table)
+        if args.release:
+            release_file = write_directory(root, "etc") / "vinix-release"
+            with release_file.open("x") as output_file:
+                output_file.write(args.release + "\n")
+            release_file.chmod(0o644)
         if args.initramfs:
             if os.path.lexists(root / ".vinix-image-id"):
                 raise ValueError("the ISO builder assigns the image identity")
@@ -195,5 +204,8 @@ if __name__ == "__main__":
         parser.add_argument(arg, type=Path)
     parser.add_argument("fingerprint", help="trusted distributor fingerprint from outside the feed")
     parser.add_argument("--native-layer", type=Path, help="Vinix-built programs and assets to add to the image")
+    parser.add_argument("--release", default="", help="release tag stored in /etc/vinix-release")
+    parser.add_argument("--seed-client", type=Path, action="append", default=[],
+                        help="require the installed versions from another audited client in the seed")
     parser.add_argument("--initramfs", action="store_true", help="write a root-owned USTAR archive for the ISO builder")
     stage(parser.parse_args())
