@@ -43,7 +43,7 @@ def assemble(args):
         subprocess.run(bundle_command, check=True)
         command = [sys.executable, tools / "stage-image.py", args.arch, args.desktop,
                    args.repo, stage, args.auditor, args.fingerprint, "--native-layer",
-                   args.native, "--initramfs", f"--release={args.release}",
+                   args.native, "--initramfs-only", f"--release={args.release}",
                    "--seed-client", args.graphics]
         if args.archive_coverage:
             command.extend(["--archive-coverage", args.archive_coverage])

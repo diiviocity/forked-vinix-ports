@@ -47,6 +47,7 @@ class ReleaseInputs(unittest.TestCase):
             else:
                 self.assertEqual(argv[1].name, "stage-image.py")
                 self.assertIn("--release=iso-fixture", argv)
+                self.assertIn("--initramfs-only", argv)
                 self.assertEqual(argv[-4:], ["--seed-client", self.args.graphics,
                                              "--archive-coverage", self.args.archive_coverage])
                 argv[5].mkdir()

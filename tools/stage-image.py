@@ -176,7 +176,14 @@ def stage(args):
     with tempfile.TemporaryDirectory(dir=output) as directory:
         staging = Path(directory)
         root = staging / "image"
-        subprocess.run(["cp", "-a", "--reflink=auto", client / "root", root], check=True)
+        package_root = client / "root"
+        # Archive-only assembly reads the package files and adds files at new
+        # paths. The temporary root never becomes a writable output tree.
+        if args.initramfs_only and package_root.stat().st_dev == staging.stat().st_dev:
+            copy_mode = ["-al"]
+        else:
+            copy_mode = ["-a", "--reflink=auto"]
+        subprocess.run(["cp", *copy_mode, package_root, root], check=True)
         # This compares the installed certificate with the independently supplied pin.
         seed = Path(__file__).resolve().with_name("keyring.py")
         subprocess.run([sys.executable, seed, "seed", root, args.fingerprint], check=True)
@@ -215,7 +222,7 @@ def stage(args):
             with release_file.open("x") as output_file:
                 output_file.write(args.release + "\n")
             release_file.chmod(0o644)
-        if args.initramfs:
+        if args.initramfs or args.initramfs_only:
             if os.path.lexists(root / ".vinix-image-id"):
                 raise ValueError("the ISO builder assigns the image identity")
             image = staging / "initramfs.tar"
@@ -224,7 +231,8 @@ def stage(args):
         for artifact in ("native-layer.tsv", "initramfs.tar"):
             if (staging / artifact).exists():
                 (staging / artifact).rename(output / artifact)
-        root.rename(output / "root")
+        if not args.initramfs_only:
+            root.rename(output / "root")
     print(audit, end="")
     print(f"staged {len(indexed)} signed seed packages and the installed database")
 
@@ -240,5 +248,7 @@ if __name__ == "__main__":
     parser.add_argument("--seed-client", type=Path, action="append", default=[],
                         help="require the installed versions from another audited client in the seed")
     parser.add_argument("--archive-coverage", type=Path, help="match signed seed packages to verified release archives")
-    parser.add_argument("--initramfs", action="store_true", help="write a root-owned USTAR archive for the ISO builder")
+    media = parser.add_mutually_exclusive_group()
+    media.add_argument("--initramfs", action="store_true", help="also write a root-owned USTAR archive")
+    media.add_argument("--initramfs-only", action="store_true", help="write a root-owned USTAR archive without keeping an unpacked root")
     stage(parser.parse_args())

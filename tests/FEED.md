@@ -160,6 +160,8 @@ python3 tools/stage-image.py "$arch" "$client" "$repo" "$output" "$work/audit" \
 
 Use `$output/initramfs.tar` as `VINIX_AMD64_INITRAMFS` or `VINIX_AARCH64_INITRAMFS` in Vinix's architecture-specific ISO assembly command. Run `python3 tests/native-layer.py` for the layer regression checks.
 
+`tools/release-inputs.py` uses `--initramfs-only` for release assembly. The temporary root shares package files when it is on the same filesystem as the cold client, and only the archive and manifests are retained. The worker assembled signed seed archives for both architectures and checked the cold clients' file hashes, ownership, permissions, inodes and link counts before and after. See `foundation/ports-initramfs-only-proof-01`, receipt SHA-256 `bd3c147af90c8237c412f6bc141748144535f92c8e2a6afcc241d9d15a49d23d`.
+
 Run `python3 tools/check-iso-initramfs.py "$output/initramfs.tar" "$iso"` against each assembled ISO before accepting its release evidence. The checker compares the embedded tar payload byte for byte with the audited input and verifies the image identity that the ISO builder writes into the gzip header and appends to the tar. Run `python3 tests/iso-initramfs.py` to exercise rejection of altered payloads, wrong identities and added tar entries.
 
 Both architecture-specific Vinix builders assembled test ISOs with the small, signed seed fixtures and the candidate kernels. The checker verified both embedded initramfs files and rejected the x86_64 ISO when given the AArch64 input. See `foundation/ports-candidate-iso-payload-proof-01`, receipt SHA-256 `cec4ae5654fe6a4c9967fd4d6e45ccf654c11902a0c16fa81eb3ab616037b2be`.
