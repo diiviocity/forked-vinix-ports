@@ -3,8 +3,10 @@
 set -eu
 export PATH=/bin:/usr/bin:/sbin:/usr/sbin LC_ALL=C HOME=/root
 phase=identity
+tls_server=
 finish() {
     status=$?
+    if [ -n "$tls_server" ]; then kill "$tls_server" 2>/dev/null || true; fi
     if [ "$status" -ne 0 ]; then echo "VPAC TRANSACTION FAIL at $phase with status $status"; fi
     /sbin/poweroff -f
 }
@@ -92,7 +94,35 @@ reference=/var/lib/vinix/test-update
 test ! -e /etc/ssl1.1/cert.pem
 vpac q -F version local/ca-certificates-bundle >/tmp/bundle
 grep -Eq '^version[[:space:]]+20261020-2$' /tmp/bundle
-cp "$reference/"* "/var/lib/vinix/repository/$arch/"
+if [ "${VPAC_TEST_UPGRADE_HTTPS:-0}" = 1 ]; then
+    phase=upgrade-https-setup
+    unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY SSL_CERT_FILE SSL_CERT_DIR
+    tls=$(mktemp -d /tmp/vpac-fixture-tls.XXXXXX)
+    openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 1 \
+        -subj /CN=127.0.0.1 -addext subjectAltName=IP:127.0.0.1 \
+        -keyout "$tls/key.pem" -out "$tls/cert.pem"
+    (
+        cd "$reference"
+        exec openssl s_server -accept 127.0.0.1:28443 -cert "$tls/cert.pem" -key "$tls/key.pem" -WWW
+    ) >"$tls/server.log" 2>&1 &
+    tls_server=$!
+    url=https://127.0.0.1:28443
+    tries=0
+    until curl --disable --noproxy '*' --fail --silent --show-error --max-time 5 \
+        --cacert "$tls/cert.pem" "$url/vinix.db" -o "$tls/remote.db" >"$tls/client.log" 2>&1; do
+        tries=$((tries + 1))
+        if [ "$tries" -ge 5 ]; then cat "$tls/client.log" "$tls/server.log"; exit 1; fi
+        sleep 1
+    done
+    cmp "$reference/vinix.db" "$tls/remote.db"
+    trust_hash=$(openssl x509 -in "$tls/cert.pem" -noout -subject_hash)
+    cp "$tls/cert.pem" "/etc/ssl/certs/$trust_hash.0"
+    sed -i "s|file:///var/lib/vinix/repository/$arch|$url|" /etc/vpac.d/config.vile
+    grep -Fq "$url" /etc/vpac.d/config.vile
+else
+    cp "$reference/"* "/var/lib/vinix/repository/$arch/"
+fi
+phase=upgrade
 if [ "$package_command" = pkg ]; then
     pkg upgrade
 else
@@ -107,4 +137,7 @@ phase=upgraded-files
 test "$(readlink /etc/ssl1.1/cert.pem)" = ../ssl/cert.pem
 cmp /etc/ssl1.1/cert.pem /etc/ssl/certs/ca-certificates.crt
 vpac o /etc/ssl1.1/cert.pem | grep -q ca-certificates-bundle
+if [ "${VPAC_TEST_UPGRADE_HTTPS:-0}" = 1 ]; then
+    echo 'VPAC upgraded a signed package over HTTPS'
+fi
 echo 'VPAC FIXTURE GUEST PASS'

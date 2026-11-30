@@ -56,9 +56,14 @@ def run(args):
     with new.open("rb") as stream:
         if hashlib.file_digest(stream, "sha256").hexdigest() != digest:
             raise ValueError("update archive differs from its build receipt")
-    update = work / "update"
-    siblings = sorted(path for path in initial.glob("*.pkg.tar.zst") if path != old)
-    log("publish-update", ["feed", "publish", args.keys, update, arch, new, *siblings])
+    update = args.signed_update or work / "update"
+    if args.signed_update:
+        with (update / arch / filename).open("rb") as stream:
+            if hashlib.file_digest(stream, "sha256").hexdigest() != digest:
+                raise ValueError("reused signed update differs from its build receipt")
+    else:
+        siblings = sorted(path for path in initial.glob("*.pkg.tar.zst") if path != old)
+        log("publish-update", ["feed", "publish", args.keys, update, arch, new, *siblings])
     delta = root / "var/lib/vinix/test-update"
     delta.mkdir()
     delta.chmod(0o755)
@@ -69,13 +74,14 @@ def run(args):
             target.chmod(0o644)
 
     fixture = work / "fixture.sh"
-    fixture.write_bytes(f"VPAC_TEST_SCENARIO={args.scenario}\nVPAC_TEST_PACKAGE_COMMAND={args.package_command}\n".encode()
-                        + (tests / "userland/vpac.sh").read_bytes())
+    settings = (f"VPAC_TEST_SCENARIO={args.scenario}\nVPAC_TEST_PACKAGE_COMMAND={args.package_command}\n"
+                f"VPAC_TEST_UPGRADE_HTTPS={int(args.upgrade_https)}\n")
+    fixture.write_bytes(settings.encode() + (tests / "userland/vpac.sh").read_bytes())
     disk = work / "disk"
     env = os.environ.copy()
     env.setdefault("VINIX_QEMU_TIMEOUT", "720")
     log("boot", [sys.executable, tests / "disk-root.py", arch, root, fixture,
-                 args.iso, args.boot, disk], env=env)
+                 args.iso, args.boot, disk, "--link-inputs"], env=env)
     files = sorted(work.glob("*.log")) + [fixture, disk / "guest/serial.log", disk / "receipts.sha256"]
     with (work / "receipts.sha256").open("x") as report:
         for file in files:
@@ -88,8 +94,14 @@ if __name__ == "__main__":
     parser.add_argument("arch", choices=("x86_64", "aarch64"))
     parser.add_argument("--scenario", choices=("all", "install", "upgrade"), default="all")
     parser.add_argument("--package-command", choices=("vpac", "pkg"), default="vpac")
+    parser.add_argument("--upgrade-https", action="store_true", help="serve the signed upgrade over guest loopback TLS")
+    parser.add_argument("--signed-update", type=lambda path: Path(path).resolve(),
+                        help="reuse an existing signed update repository with the exact upgrade archive")
     parser.add_argument("--staged-root", type=lambda path: Path(path).resolve(),
                         help="reuse a staged root from the same feed and build volume")
     for option in ("repo", "keys", "fingerprint", "update_receipt", "auditor", "boot", "iso", "work"):
         parser.add_argument(option, type=lambda path: Path(path).resolve())
-    run(parser.parse_args())
+    args = parser.parse_args()
+    if args.upgrade_https and args.scenario == "install":
+        parser.error("--upgrade-https requires an upgrade scenario")
+    run(args)
