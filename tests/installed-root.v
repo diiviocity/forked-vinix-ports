@@ -55,6 +55,31 @@ fn (client &Client) resolve(path string) !string {
 	return parts.join('/')
 }
 
+fn check_empty_file_list(dir string) ! {
+	// libalpm writes a zero-byte files record for metadata-only packages.
+	mtree := os.exec(['gzip', '-dc', '--', os.join_path(dir, 'mtree')])
+	if mtree.exit_code != 0 || !mtree.output.starts_with('#mtree\n') {
+		return error('missing or invalid mtree for ${os.base(dir)}')
+	}
+	mut has_pkginfo := false
+	for line in mtree.output.split_into_lines() {
+		if line == '' || line.starts_with('#') || line.starts_with('/set ')
+			|| line.starts_with('/unset ') {
+			continue
+		}
+		path := line.all_before(' ')
+		if path !in ['./.PKGINFO', './.BUILDINFO', './.INSTALL', './.CHANGELOG'] {
+			return error('empty file list for ${os.base(dir)} with payload path ${path}')
+		}
+		if path == './.PKGINFO' {
+			has_pkginfo = true
+		}
+	}
+	if !has_pkginfo {
+		return error('missing package metadata in mtree for ${os.base(dir)}')
+	}
+}
+
 fn (mut client Client) load_owners(database string) !int {
 	mut packages := 0
 	for entry in os.ls(database)! {
@@ -70,6 +95,10 @@ fn (mut client Client) load_owners(database string) !int {
 		}
 		packages++
 		list := os.read_file(os.join_path(dir, 'files'))!
+		if list == '' {
+			check_empty_file_list(dir)!
+			continue
+		}
 		if !list.starts_with('%FILES%\n') { return error('missing file list for ${entry}') }
 		for file in list.all_after('%FILES%\n').all_before('\n\n').split_into_lines() {
 			if file == '' || file.ends_with('/') {

@@ -23,6 +23,8 @@ The x86_64 compiler build then compiled and linked `libitm` with the newly built
 
 The retry produced `gcc-14.2.0-1-x86_64.pkg.tar.zst`, SHA-256 `136aeee3c040fcf356e3ff0d3e83150883c6452e4c3de9ea18bac4e60809b22a`. It reused the compiler objects and peaked at 545 MiB. The new signed SDK installed 18 packages and the auditor checked 3,763 owned paths and 101 target ELFs. See `gnu/gcc-package-release-01`, receipt SHA-256 `c7bce72a61d40ab598c25b7171b4f4ba244bc4574e353ba74d091fc6199b24f4`, and `gnu/gcc-final-verification-01/sdk/audit.log`. Running programs built by this compiler remains a separate acceptance check.
 
+Installing `build-base` by name from a signed x86_64 repository brought in 17 packages. The installed-root audit checked 3,196 owned files and links and 95 target ELFs. ALPM gives the metapackage a zero-byte file list. The auditor checked its archive manifest for package metadata and also rejected an empty file list substituted for the installed musl record. See `foundation/installed-root-meta-02`, receipt SHA-256 `0632e6ff628e031080655367caa4aa01df213d328e32c1bae77a82bd766330f2`.
+
 For the exact order within a source-built feed, run the following on the worker. The checker verifies each archive against the receipt from `feed publish`, reads its `.PKGINFO`, and resolves runtime, build and check dependencies including versioned providers. Its inputs are the feed and the indicated target architecture. The worker supplies `bsdtar`, ALPM's `vercmp` and Python 3.11 or later.
 
 ```sh

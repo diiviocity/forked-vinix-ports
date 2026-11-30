@@ -1,0 +1,11 @@
+defpkgbuild(build-base,
+  #:pkgname, "build-base",
+  #:pkgver, "1.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "Vinix C and C++ build environment",
+  #:arch, [#:any],
+  #:url, "https://github.com/vlang/vinix",
+  #:license, "0BSD",
+  ; musl contains the startup objects and libc headers, and gcc includes g++.
+  #:depends, ["binutils", "file", "gcc", "make", "musl", "linux-headers", "fortify-headers", "patch"],
+  #:package, fn() {})
