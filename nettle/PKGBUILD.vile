@@ -1,12 +1,17 @@
+selected := get-environment-variable("VPAC_TARGET_ARCH")
+arch := if string?(selected) { selected } else if memq(string->symbol("aarch64"), features()) { "aarch64" } else { "x86_64" }
+arm := string=?(arch, "aarch64")
+musl := if arm { "musl>=1.2.6-4" } else { "musl" }
+
 defpkgbuild(nettle,
   #:pkgname, "nettle",
   #:pkgver, "3.10.2",
-  #:pkgrel, 1,
+  #:pkgrel, if arm { 2 } else { 1 },
   #:pkgdesc, "Nettle and Hogweed cryptographic libraries and utilities",
   #:arch, [#:x86-64, #:aarch64],
   #:url, "https://www.lysator.liu.se/~nisse/nettle/",
   #:license, "GPL-2.0-or-later OR LGPL-3.0-or-later",
-  #:depends, ["musl", "gmp"],
+  #:depends, [musl, "gmp"],
   #:source, ["https://ftp.gnu.org/gnu/nettle/nettle-3.10.2.tar.gz"],
   #:sha256sums, ["fe9ff51cb1f2abb5e65a6b8c10a92da0ab5ab6eaf26e7fc2b675c45f1fb519b5"],
   #:build, fn() {

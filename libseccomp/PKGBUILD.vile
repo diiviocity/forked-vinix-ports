@@ -1,12 +1,17 @@
+selected := get-environment-variable("VPAC_TARGET_ARCH")
+arch := if string?(selected) { selected } else if memq(string->symbol("aarch64"), features()) { "aarch64" } else { "x86_64" }
+arm := string=?(arch, "aarch64")
+musl := if arm { "musl>=1.2.6-4" } else { "musl" }
+
 defpkgbuild(libseccomp,
   #:pkgname, "libseccomp",
   #:pkgver, "2.5.5",
-  #:pkgrel, 1,
+  #:pkgrel, if arm { 2 } else { 1 },
   #:pkgdesc, "Library and tools for Linux syscall filtering",
   #:arch, [#:x86-64, #:aarch64],
   #:url, "https://github.com/seccomp/libseccomp",
   #:license, "LGPL-2.1-or-later",
-  #:depends, ["musl"],
+  #:depends, [musl],
   #:makedepends, ["linux-headers"],
   #:source, ["https://github.com/seccomp/libseccomp/releases/download/v2.5.5/libseccomp-2.5.5.tar.gz",
              "https://raw.githubusercontent.com/alpinelinux/aports/a7de3e63cc8015474a4feadd8bb7c0ecc097b1fa/main/libseccomp/loongarch64.patch",
