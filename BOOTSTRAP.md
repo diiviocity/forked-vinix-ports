@@ -30,6 +30,8 @@ python3 tools/build-order.py --recipes aarch64 "$ports" "$work/source-order" \
 
 The worker cross-checked the source plan against the signed x86_64 archives for musl, Linux UAPI, zlib and PCRE2. The package versions, stages and dependency edges matched byte for byte. A second check of ports revision `c745c03` found an unsatisfied check dependency on xkeyboard-config for xkbcomp on both targets. It ordered the other 100 x86_64 and 99 arm64 packages in that checkout. The worker keeps the results in `foundation/source-order-01`. Its receipt manifest has SHA-256 `d46e8c29cb0404a5dc61489662e41e8999aaea0bb4186d534fea50dea7a15797`.
 
+At ports revision `06d5cb5`, xkeyboard-config supplies the missing check dependency. The source planner placed all 114 recipes in seven stages independently on each architecture. See `foundation/source-order-02`, receipt SHA-256 `813b33eb878851d7c32bae9a9cd2b05ad6365f034e286183d633f1836e09901c`. Signed installation and guest execution have their own receipts.
+
 The worker resolved all 81 packages in `foundation/xlib-combined-01/repo` into seven stages. For example, BusyBox follows musl and Linux headers, Xlib follows XCB and Xtrans, and the bitmap fonts follow mkfontscale. The order is in `foundation/xlib-order-01/order.tsv` with SHA-256 `51d1464a0a994328c40264105f8b95b7b22a8922cad177daef98e593d4a6930c`. The first signed ARM feed puts both musl and Linux headers in stage zero. Its signed, installed root passed the ownership and ELF audit for 1,165 files and links, including six target ELFs. The worker keeps that receipt in `arm/common/sdk-01-audit.log` with SHA-256 `b315f8d20f2d4c7737fd2e5078c33e12b6183d2ee86a22a9ba6db6852d68c59b`.
 
 ## Running the shared worker

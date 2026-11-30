@@ -37,7 +37,17 @@ BINARY_OWNERS = {
 }
 
 
-def providers(row):
+def providers(row, path=None):
+    if row["binary"] == "ca-certificates":
+        if path is None:
+            return ("ca-certificates", "ca-certificates-bundle")
+        if Path(path).parent == Path("usr/share/ca-certificates/mozilla") and path.endswith(".crt"):
+            return ("ca-certificates-bundle",)
+    if row["origin"] == "alpine-baselayout":
+        if path is None:
+            return (*SOURCE_OWNERS["alpine-baselayout"], "vinix-release")
+        if path == "etc/motd":
+            return ("vinix-release",)
     if row["origin"] == "mesa" and row["repository"] == "v3.20/main":
         return ("mesa-glx-legacy",)
     return BINARY_OWNERS.get(row["binary"], SOURCE_OWNERS.get(row["origin"], (row["origin"],)))
@@ -112,7 +122,7 @@ def compare(args):
             path = row["published_path"]
             owner = owners.get(path, "")
             known = row["comparison"] != "different"
-            expected = providers(packages[k])
+            expected = providers(packages[k], path)
             match = ("unmeasured" if not args.client else "unowned" if not owner else
                      "expected_owner" if owner in expected else "other_owner")
             writer.writerow([*k, row["layer"], path, row["comparison"], row["candidate_path"], owner, match])
