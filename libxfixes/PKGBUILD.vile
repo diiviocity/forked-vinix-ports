@@ -1,0 +1,27 @@
+defpkgbuild(libxfixes,
+  #:pkgname, "libxfixes",
+  #:pkgver, "6.0.1",
+  #:pkgrel, 1,
+  #:pkgdesc, "X11 miscellaneous 'fixes' extension library",
+  #:arch, [#:x86-64, #:aarch64],
+  #:license, "MIT",
+  #:url, "https://www.x.org/",
+  #:depends, ["libx11"],
+  #:makedepends, ["xorgproto"],
+  #:source, ["https://xorg.freedesktop.org/archive/individual/lib/libXfixes-6.0.1.tar.xz"],
+  #:sha256sums, ["b695f93cd2499421ab02d22744458e650ccc88c1d4c8130d60200213abc02d58"],
+
+  #:build, fn() {
+    run("vinix-configure", "libXfixes-6.0.1/configure")
+    run("make")
+  },
+  #:check, fn() {
+    run("test", "-s", "src/.libs/libXfixes.so")
+    run("readelf", "-d", "src/.libs/libXfixes.so")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("find", pkgdir(), "-name", "*.la", "-delete")
+    run("install", "-Dm644", "libXfixes-6.0.1/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/libxfixes/COPYING"))
+  })
