@@ -1,0 +1,27 @@
+defpkgbuild(libbsd,
+  #:pkgname, "libbsd",
+  #:pkgver, "0.12.2",
+  #:pkgrel, 2,
+  #:pkgdesc, "BSD library functions and development headers",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://libbsd.freedesktop.org/",
+  ; Upstream COPYING itemizes the BSD variants and additional notices by file.
+  #:license, ["BSD-2-Clause", "BSD-3-Clause", "Beerware", "ISC", "MIT", "LicenseRef-libbsd-COPYING"],
+  #:depends, ["musl", "libmd", "bsd-compat-headers"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://libbsd.freedesktop.org/releases/libbsd-0.12.2.tar.xz"],
+  #:sha256sums, ["b88cc9163d0c652aaf39a99991d974ddba1c3a9711db8f1b5838af2a14731014"],
+  #:build, fn() {
+    run("vinix-configure", "libbsd-0.12.2/configure")
+    run("make")
+  },
+  #:check, fn() {
+    run("make", "-C", "test", "endian", "overlay")
+    run("vinix-run", "--library-path", "src/.libs", "test/.libs/endian")
+    run("vinix-run", "--library-path", "src/.libs", "test/.libs/overlay")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("find", pkgdir(), "-name", "*.la", "-delete")
+    run("install", "-Dm644", "libbsd-0.12.2/COPYING", string-append(pkgdir(), "/usr/share/licenses/libbsd/COPYING"))
+  })
