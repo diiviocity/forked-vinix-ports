@@ -17,7 +17,7 @@ fn configure(args []string) ! {
 		os.unsetenv(name)
 	}
 	build_cc := os.getenv_opt('CC_FOR_BUILD') or { 'cc' }
-	build_machine := os.execute(os.quoted_path(build_cc) + ' -dumpmachine')
+	build_machine := os.exec([build_cc, '-dumpmachine'])
 	if build_machine.exit_code != 0 {
 		return error('${build_cc} -dumpmachine failed: ${build_machine.output}')
 	}
@@ -25,6 +25,9 @@ fn configure(args []string) ! {
 	os.setenv('CC', 'vinix-cc', true)
 	os.setenv('CXX', 'vinix-c++', true)
 	prefix := os.getenv('CROSS_COMPILE')
+	// Some configure scripts reuse CROSS_COMPILE as an internal flag.
+	os.setenv('VINIX_REAL_CC', prefix + 'gcc', false)
+	os.setenv('VINIX_REAL_CXX', prefix + 'g++', false)
 	if prefix != '' {
 		for name in ['ar', 'as', 'ld', 'nm', 'objcopy', 'objdump', 'ranlib', 'strip'] {
 			os.setenv(name.to_upper(), prefix + name, false)
