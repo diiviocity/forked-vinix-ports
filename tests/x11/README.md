@@ -29,6 +29,8 @@ v run tests/x11/release-elf.v "$release_assets" "$reference_apks" "$new_output"
 
 ## Signed packages in a Vinix guest
 
+The x86_64 SPIR-V Tools port assembled, validated and disassembled a Vulkan fragment shader during the build. A clean signed install audited four packages, 371 owned paths and 26 target ELFs, and the installed assembler reported SPIR-V 1.6 support. The archive `spirv-tools-1.3.296.0-1-x86_64.pkg.tar.zst` has SHA-256 `ed3f6e35fc1afc58617c768742ebd27c7d4e5baffcc877271fc03f32fbf61296`. See `xorg/spirv-tools-x86_64-01`, receipt SHA-256 `163e2feb20c2c3a547c381f4d38dd142ff3b868d4fde450a38851f3b6d76bba2`.
+
 The AArch64 source queue built `xvfb-21.1.16-2-aarch64.pkg.tar.zst` against a signed 31-package SDK with the target font index. The archive passed the 16 KiB ELF page audit and has SHA-256 `90dcce49c2c908a4118ab6211bfc687accf515a41095f87b669a2de81df84bdc`. The queue receipt is `xorg/arm/abi16/source-queue-01/receipts-06.sha256`, SHA-256 `20a5e0b48886e4697abc8752a7b78318aa06c8eda2ba0c9bf7ff30e09328f7dc`.
 
 The AArch64 guest booted a fresh 40-package signed root with that Xvfb archive. `tests/x11/headless.sh` used `client.v` to read back a pixel, loaded and queried an X resource with xrdb, and verified Xvfb refused a client without the cookie. See `xorg/arm/abi16/guest-xvfb-02`, receipt SHA-256 `19d8b95839fa53ed8ae58aa2516635a6da1caa106833d084571da913cca26089`. The ext2 image and firmware variables have checksum-verified compressed copies and restoration metadata in `foundation/archived-arm-xvfb-guest-assets-01`, receipt SHA-256 `5e1d06fa28d11e32cf08d00ab8140395139556cad9f6179e713851a14f0f7c5b`.

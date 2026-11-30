@@ -1,0 +1,30 @@
+defpkgbuild(spirv-tools,
+  #:pkgname, "spirv-tools",
+  #:pkgver, "1.3.296.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "SPIR-V assembler, validator, disassembler and optimization libraries",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://github.com/KhronosGroup/SPIRV-Tools",
+  #:license, "Apache-2.0",
+  #:depends, ["musl", "gcc-libs", "spirv-headers"],
+  #:source, ["spirv-tools-1.3.296.0.tar.gz::https://github.com/KhronosGroup/SPIRV-Tools/archive/refs/tags/vulkan-sdk-1.3.296.0.tar.gz",
+             "fragment.spvasm"],
+  #:sha256sums, ["75aafdf7e731b4b6bfb36a590ddfbb38ebc605d80487f38254da24fe0cb95837",
+                 "c105c6d8db9a43cc0764f5513c83546c46e34da82627afab441334dd2caa7ef0"],
+  #:build, fn() {
+    root := get-environment-variable("VPAC_MAKEPKG_ROOT")
+    run("vinix-cmake", "SPIRV-Tools-vulkan-sdk-1.3.296.0", "build", "-DCMAKE_BUILD_TYPE=MinSizeRel",
+        "-DBUILD_SHARED_LIBS=ON", "-DSPIRV_WERROR=OFF", "-DSPIRV_SKIP_TESTS=ON",
+        "-DSPIRV_TOOLS_BUILD_STATIC=OFF", string-append("-DSPIRV-Headers_SOURCE_DIR=", root, "/usr"))
+    run("vinix-ninja", "build", "all")
+  },
+  #:check, fn() {
+    run("vinix-run", "--library-path", "build/source", "build/tools/spirv-as", "--target-env", "vulkan1.0", "fragment.spvasm", "-o", "fragment.spv")
+    run("vinix-run", "--library-path", "build/source", "build/tools/spirv-val", "--target-env", "vulkan1.0", "fragment.spv")
+    run("vinix-run", "--library-path", "build/source", "build/tools/spirv-dis", "fragment.spv", "-o", "disassembled.spvasm")
+    run("grep", "-Fq", "OpEntryPoint Fragment", "disassembled.spvasm")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("install", "-Dm644", "SPIRV-Tools-vulkan-sdk-1.3.296.0/LICENSE", string-append(pkgdir(), "/usr/share/licenses/spirv-tools/LICENSE"))
+  })
