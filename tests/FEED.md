@@ -101,3 +101,19 @@ v -o "$work/boot" tests/busybox/boot.v
 ```
 
 The x86_64 audit verified 27 signed package records, 9,583 owned files and links, and 110 target ELFs. Inside Vinix, the fixture loaded Zsh modules, edited a file with Vim, ran a Makefile, round-tripped compressed files, resolved pkg-config modules, parsed XML and verified the packaged ISRG root through OpenSSL. The serial log ends with `VPAC USERLAND GUEST PASS`. The worker keeps it under `musl-busybox-CqkBEA/foundation/userland-guest-01/serial.log` (SHA-256 `237592ae4c71ca99438e4fba943472c44c6890f60495a43204202c7ba2eb0837`). Boot harness revision `0a0ab0a` supports this run.
+
+### Seed a fresh image with a distributor's verification key
+
+Provide a public OpenPGP certificate and its full fingerprint from the trusted release configuration. Choose a new numeric package version each time the public material changes. Prepare the source port in worker state, build it through Vile and install it into the new image using the builder's existing trusted keyring.
+
+```sh
+python3 tools/keyring.py prepare "$public_certificate" "$trusted_fingerprint" "$version" "$work/vinix-keyring"
+vpac --native-build "$work/vinix-keyring/PKGBUILD.vile" "$work/keyring.manifest"
+# Include the archive listed in keyring.manifest when publishing the signed feed.
+feed install "$builder_keys" "$repo" x86_64 "$work/new-client" --fakeroot musl vinix-keyring
+python3 tools/keyring.py seed "$work/new-client/root" "$trusted_fingerprint"
+```
+
+`vinix-keyring` owns the public certificate and fingerprint in `/usr/share/vpac/keyrings/`. Image assembly initializes the mutable GnuPG keybox and trust database under `/etc/vpac.d/gnupg/`. The seed operation requires a fresh destination. The builder compares the independently supplied fingerprint before packaging and again before seeding.
+
+The worker used a disposable test signer in `foundation/keyring-03`. It rejected a wrong pin, installed the signed keyring, verified the signed database with the seeded keyring, and used that keyring alone for an offline vpac install of musl into another empty root. A second seed attempt preserved the existing keyring. The checksum manifest has SHA-256 `9d0868ef14da385aeddbca46b97cb154fdfe9ccd8b69a3e90d5a3c5f7f36ed3c`. The target-vpac guest transaction and provisioning the release signer's public certificate remain release checks.

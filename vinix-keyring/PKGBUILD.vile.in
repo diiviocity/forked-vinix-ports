@@ -1,0 +1,16 @@
+; tools/keyring.py prepares this recipe using the distributor's public certificate.
+defpkgbuild(vinix-keyring,
+  #:pkgname, "vinix-keyring",
+  #:pkgver, "@VERSION@",
+  #:pkgrel, 1,
+  #:pkgdesc, "Public certificate used to verify the Vinix package repository",
+  #:arch, [#:any],
+  #:url, "https://github.com/vlang/vinix",
+  #:license, "0BSD",
+  #:source, ["vinix.gpg", "vinix.fingerprint"],
+  #:sha256sums, ["@PUBLIC_SHA256@", "@FINGERPRINT_SHA256@"],
+  #:package, fn() {
+    for-each(fn(file) {
+      run("install", "-Dm644", file, string-append(pkgdir(), "/usr/share/vpac/keyrings/", file))
+    }, list("vinix.gpg", "vinix.fingerprint"))
+  })
