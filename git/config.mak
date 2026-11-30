@@ -1,6 +1,7 @@
 prefix = /usr
 CC = vinix-cc
-CFLAGS = -O2
+# Git 2.47 uses thread_local as a struct tag, which is a keyword in C23.
+CFLAGS = -O2 -std=gnu17
 # libcurl's OpenSSL dependency must resolve in the same target SDK as libcurl.
 LDFLAGS += -Wl,--sysroot=$(VPAC_MAKEPKG_ROOT) -L$(VPAC_MAKEPKG_ROOT)/usr/lib -Wl,-rpath-link,$(VPAC_MAKEPKG_ROOT)/usr/lib
 INSTALL_SYMLINKS = YesPlease

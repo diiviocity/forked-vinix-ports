@@ -12,7 +12,7 @@ defpkgbuild(git,
              "config.mak", "check.py"],
   #:sha256sums, ["9c2eb1250781b3e5bfef098572d07fdf132d67e6c065e4307332ade9819a1501",
                  "2ae5b4901a7ef98ffb35eaba1d201d97b556fca1bf4688f88f79ca24d51a8cd6",
-                 "458eb38655279e40713e134ba778346524279d6787681b1f8af2c16f0fce0c76", "8bc530df1d77f35bfdd0cbbcde4860c3f0964842cfbe6c50bdf878331d73332b"],
+                 "42d43fa5647fb5eff12264238ad569fd8ca0d2870e2b6eae4ef7386c39be37c7", "8bc530df1d77f35bfdd0cbbcde4860c3f0964842cfbe6c50bdf878331d73332b"],
   #:prepare, fn() {
     run("patch", "-d", "git-2.47.3", "-p1", "-i", string-append(srcdir(), "/fix-t4219-with-sticky-bit.patch"))
     run("cp", "config.mak", "git-2.47.3/config.mak")
