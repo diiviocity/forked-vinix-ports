@@ -1,12 +1,17 @@
+selected := get-environment-variable("VPAC_TARGET_ARCH")
+arch := if string?(selected) { selected } else if memq(string->symbol("aarch64"), features()) { "aarch64" } else { "x86_64" }
+arm := string=?(arch, "aarch64")
+musl := if arm { "musl>=1.2.6-4" } else { "musl" }
+
 defpkgbuild(make,
   #:pkgname, "make",
   #:pkgver, "4.4.1",
-  #:pkgrel, 2,
+  #:pkgrel, 3,
   #:pkgdesc, "GNU Make for Vinix",
   #:arch, [#:x86-64, #:aarch64],
   #:url, "https://www.gnu.org/software/make/",
   #:license, "GPL-3.0-or-later",
-  #:depends, ["musl"],
+  #:depends, [musl],
   #:source, ["https://distfiles.alpinelinux.org/distfiles/v3.21/make-4.4.1.tar.gz"],
   #:sha256sums, ["dd16fb1d67bfab79a72f5e8390735c49e3e8e70b4945a15ab1f81ddb78658fb3"],
   #:build, fn() {
@@ -18,6 +23,9 @@ defpkgbuild(make,
   },
   #:package, fn() {
     run("make", string-append("DESTDIR=", pkgdir()), "install")
+    run("ln", "-s", "make", string-append(pkgdir(), "/usr/bin/gmake"))
+    run("vinix-run", string-append(pkgdir(), "/usr/bin/gmake"), "-f", "/dev/null",
+        "--eval=all: ; @echo Vinix gmake works", "all")
     run("rm", "-f", string-append(pkgdir(), "/usr/share/info/dir"))
     run("install", "-Dm644", "make-4.4.1/COPYING", string-append(pkgdir(), "/usr/share/licenses/make/COPYING"))
   })

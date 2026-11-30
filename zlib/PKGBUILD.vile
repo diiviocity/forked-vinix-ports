@@ -1,17 +1,19 @@
 selected := get-environment-variable("VPAC_TARGET_ARCH")
 arch := if string?(selected) { selected } else if memq(string->symbol("aarch64"), features()) { "aarch64" } else { "x86_64" }
+arm := string=?(arch, "aarch64")
+musl := if arm { "musl>=1.2.6-4" } else { "musl" }
 cross := get-environment-variable("CROSS_COMPILE")
 prefix := if string?(cross) { cross } else { "" }
 
 defpkgbuild(zlib,
   #:pkgname, "zlib",
   #:pkgver, "1.4",
-  #:pkgrel, 2,
+  #:pkgrel, if arm { 3 } else { 2 },
   #:pkgdesc, "DEFLATE compression library and development headers",
   #:arch, [#:x86-64, #:aarch64],
   #:license, "Zlib",
   #:url, "https://zlib.net/",
-  #:depends, ["musl"],
+  #:depends, [musl],
   #:source, ["https://zlib.net/fossils/zlib-1.4.tar.gz"],
   #:sha256sums, ["02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584"],
 
