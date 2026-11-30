@@ -29,6 +29,20 @@ if [ "${VINIX_X11_INSTALL_FROM_PKG:-0}" = 1 ]; then
     echo 'Vinix installed the signed X11 packages'
 fi
 
+if [ -n "${VINIX_X11_SIDECAR_SHA256:-}" ]; then
+    phase=sidecar-extract
+    test ! -e /usr/bin/Xvfb-glx
+    test "$(vpac o --quiet /usr/bin/pkg)" = vinix-pkg
+    pkg_checksum=$(sha256sum /usr/bin/pkg)
+    printf '%s  /vinix-x11-sidecar.tar.gz\n' "$VINIX_X11_SIDECAR_SHA256" | sha256sum -c -
+    /bin/busybox tar -k -xzf /vinix-x11-sidecar.tar.gz -C /
+    printf '%s\n' "$pkg_checksum" | sha256sum -c -
+    test "$(vpac o --quiet /usr/bin/pkg)" = vinix-pkg
+    test -x /usr/bin/vinix-wine-host
+    test /usr/lib/xorg/modules/dri/swrast_dri.so -ef /usr/lib/xorg/modules/dri/libgallium_dri.so
+    echo 'Vinix extracted the checked X11 release sidecar'
+fi
+
 phase=egl
 LIBGL_DRIVERS_PATH=/usr/lib/mesa24/dri /vinix-egl-check
 
