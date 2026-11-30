@@ -58,6 +58,8 @@ The AArch64 LLVM 19 runtime and development archives passed their 16 KiB ELF che
 
 The AArch64 LLVM 19 guest linked to `libLLVM.so.19.1` and generated and ran a native addition function for both test inputs. See `xorg/llvm/aarch64-guest19-01`, receipt SHA-256 `67221db3c31f02ddec4c61ee664a47b7b740e2664a3acb9ffc1446a65a3af6ed`. Restore the build tree and test roots from `foundation/archived-llvm-arm-19-source-01` and `foundation/archived-llvm-arm19-test-roots-01` after checking their archive digests. The respective receipt SHA-256 values are `99b38d5222d95438d5fecb01da9bcaa4f3e3a88bb048c6e88b6e61a6c0b4b47e` and `2a4017e53e9e94fcb682690cae3474cd526711f04b955f957ba316e3d065c7c3`.
 
+AArch64 Mesa 24.2.8 produced the runtime and SDK from a single build. All eight ELFs across the two archives passed the 16 KiB check. The runtime archive SHA-256 is `69ce235007c866045e28e94593811458c0d7706674f204d283ee2d6e04d9b903` and the SDK archive SHA-256 is `60316f3994d169a513d8f32dd23b549bc02bdead3d7877370bd7daa815a87cfd`. The exact recipe scan verified 151 of 158 outputs with both archives. See `release-inputs/upstream-7f173671/mesa-arm-release-coverage-01`, receipt SHA-256 `5ac17c407a11c6fde57d2296d013ec687386e311d7b45667ab195cc740159678`.
+
 Run the audit on the worker with the exact source snapshot and the saved receipt pools. The output includes each rejected candidate and the packages waiting on it. The worker tested the successful Make archive, changed recipe bytes and a wrong archive checksum. See `archive-provenance-controls-02`, receipt SHA-256 `ab654bd7de369594a78f6e5cae0ac49dea1a9c248ec92824f4a7699a5015ccad`.
 
 ```sh
