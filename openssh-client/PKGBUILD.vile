@@ -24,7 +24,7 @@ defpkgbuild(openssh-client,
   },
   #:check, fn() {
     target := get-environment-variable("VPAC_TARGET_ARCH")
-    arm := if string?(target) { string=?("aarch64", target) } else { false }
+    arm := if string?(target) { string=?("aarch64", target) } else { #f }
     ; The emulated musl process resolves its UID through /etc/passwd, which
     ; lacks the build worker's systemd-managed account. Give the check an
     ; existing account without changing the package or the worker's users.

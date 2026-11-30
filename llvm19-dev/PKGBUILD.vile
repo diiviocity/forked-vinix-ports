@@ -1,5 +1,5 @@
 checkpoint := get-environment-variable("VINIX_LLVM_BUILD")
-reuse := if string?(checkpoint) { not(string=?("", checkpoint)) } else { false }
+reuse := if string?(checkpoint) { not(string=?("", checkpoint)) } else { #f }
 build-dir := if reuse { checkpoint } else { "build" }
 sdk := get-environment-variable("VPAC_MAKEPKG_ROOT")
 
