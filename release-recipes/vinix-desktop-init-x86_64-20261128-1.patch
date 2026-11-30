@@ -1,0 +1,35 @@
+--- a/vinix-desktop-init/PKGBUILD.vile
++++ b/vinix-desktop-init/PKGBUILD.vile
+@@ -4 +4 @@
+-revision := if arm { "7f173671b6d1f1a8ceda2c693eadbb0eb58c4aa4" } else { "c34a6707e1d8d3a23d0b1bfe6e6dbb16290e4f75" }
++revision := "c34a6707e1d8d3a23d0b1bfe6e6dbb16290e4f75"
+@@ -11 +11 @@
+-  #:pkgver, if arm { "20261130" } else { "20261128" },
++  #:pkgver, "20261128",
+@@ -26,2 +26,2 @@
+-    list("4ee336414b9b1228be8f4ac8ea691914e71bf5ae34e9db40da66741ea4ffbded",
+-         "84b1cce0288d66b83b3eb663fe80de1a1da2c1d429c002e4aabdf08d009692e4")
++    list("e57193f3e7f0f6f578c0dae03789bf0616c88c7b1fb87c11b141c760a97cce6e",
++         "18b5d511cd95487c97e71628a5a778ddf24f961e1108ecbd0bd8e6583a1b50f6")
+@@ -35,3 +35 @@
+-      host-libraries := get-environment-variable("VINIX_HOST_LIBRARY_PATH")
+-      run("env", string-append("LIBRARY_PATH=", if string?(host-libraries) { host-libraries } else { "" }),
+-          string-append(support, "/run-v-tool.sh"), string-append(init, "/compile_init.v"),
++      run(string-append(support, "/run-v-tool.sh"), string-append(init, "/compile_init.v"),
+@@ -39,4 +37 @@
+-      ; The raw syscall implementation supplies its own stdio and memory ABI.
+-      ; Use Clang's freestanding headers for stdint and stddef.
+-      run("clang", "--target=aarch64-linux-none", "-nostdlibinc",
+-          "-nostdlib", "-ffreestanding", "-O2",
++      run("clang", "--target=aarch64-linux-none", "-nostdlib", "-ffreestanding", "-O2",
+@@ -46 +41 @@
+-      run("ld.lld", "-m", "aarch64elf", "--nostdlib", "-static", "--gc-sections", "-z", "max-page-size=16384",
++      run("ld.lld", "-m", "aarch64elf", "--nostdlib", "-static", "--gc-sections",
+@@ -48,5 +42,0 @@
+-      run("v", "-os", "linux", "-arch", "arm64", "-gc", "none", "-manualfree",
+-          "-d", "no_backtrace", "-d", "no_segfault_handler", "-o", "desktop-watchdog.c",
+-          string-append(init, "/desktopwatch/main.v"))
+-      run("vinix-cc", "-D_GNU_SOURCE", "-O2", "-static", "-fno-stack-protector",
+-          "-o", "desktop-watchdog", "desktop-watchdog.c")
+@@ -62 +51,0 @@
+-      run("install", "-Dm755", "desktop-watchdog", string-append(pkgdir(), "/usr/libexec/vinix-desktop-watchdog"))

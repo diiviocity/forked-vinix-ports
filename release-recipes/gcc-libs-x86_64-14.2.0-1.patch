@@ -1,0 +1,39 @@
+--- a/gcc-libs/PKGBUILD.vile
++++ b/gcc-libs/PKGBUILD.vile
+@@ -6,2 +6 @@
+-arm := string=?(arch, "aarch64")
+-libc := if arm { "musl>=1.2.6-4" } else { "musl" }
++libc := if string=?(arch, "aarch64") { "musl>=1.2.6-3" } else { "musl" }
+@@ -14 +13 @@
+-  #:pkgrel, if arm { 2 } else { 1 },
++  #:pkgrel, 1,
+@@ -41 +39,0 @@
+-    target-flags := if arm { "-O2 -g0 -mno-outline-atomics" } else { "-O2 -g0" }
+@@ -43,5 +41 @@
+-      list("CC_FOR_BUILD=gcc", "CXX_FOR_BUILD=g++", "CFLAGS_FOR_BUILD=-O2 -g0", "CXXFLAGS_FOR_BUILD=-O2 -g0", "LDFLAGS_FOR_BUILD=",
+-           "AR_FOR_BUILD=ar", "RANLIB_FOR_BUILD=ranlib",
+-           string-append("AR=", prefix, "ar"), string-append("AS=", prefix, "as"),
+-           string-append("LD=", prefix, "ld"), string-append("NM=", prefix, "nm"),
+-           string-append("RANLIB=", prefix, "ranlib"), string-append("STRIP=", prefix, "strip"),
++      list("CFLAGS_FOR_BUILD=-O2 -g0", "CXXFLAGS_FOR_BUILD=-O2 -g0", "LDFLAGS_FOR_BUILD=",
+@@ -53 +47 @@
+-        "CFLAGS=-O1 -g0", string-append("CFLAGS_FOR_TARGET=", target-flags), string-append("CXXFLAGS_FOR_TARGET=", target-flags)), target-tools,
++        "CFLAGS=-O1 -g0", "CFLAGS_FOR_TARGET=-O2 -g0", "CXXFLAGS_FOR_TARGET=-O2 -g0"), target-tools,
+@@ -60,2 +54 @@
+-    apply(run, append(list("make"), target-tools, list("configure-gcc", "all-build-libiberty", "all-build-fixincludes",
+-        "all-libiberty", "all-libcpp", "all-libdecnumber", "all-libbacktrace")))
++    run("make", "configure-gcc", "all-build-libiberty", "all-build-fixincludes", "all-libiberty", "all-libcpp", "all-libdecnumber", "all-libbacktrace")
+@@ -64,2 +57,2 @@
+-    apply(run, append(list("make", "-C", "gcc", "-o", "xgcc", "-o", "specs", "-o", "cc1", "GCC_FOR_TARGET=vinix-cc"),
+-        target-tools, list("GENERATOR_CFLAGS=-O2 -g0", "libgcc-support", "tm.h", "options.h", "insn-constants.h", "insn-modes.h", "insn-modes-inline.h")))
++    run("make", "-C", "gcc", "-o", "xgcc", "-o", "specs", "-o", "cc1", "GCC_FOR_TARGET=vinix-cc",
++        "GENERATOR_CFLAGS=-O2 -g0", "libgcc-support", "tm.h", "options.h", "insn-constants.h", "insn-modes.h", "insn-modes-inline.h")
+@@ -95,6 +88,2 @@
+-    if arm {
+-      for-each(fn(lib) {
+-        file := string-append(dest, "/", lib)
+-        run("vinix-elf-pages", arch, file)
+-        run("sh", "-ec", "readelf --wide --dyn-syms \"$1\" | awk '$7 == \"UND\" && $8 ~ /^__aarch64_(cas|swp|ldadd|ldclr|ldeor|ldset)/ { print $8; bad=1 } END { exit bad }'", "check-outlined-atomics", file)
+-      }, libs)
++    if string=?(arch, "aarch64") {
++      for-each(fn(lib) { run("vinix-elf-pages", arch, string-append(dest, "/", lib)) }, libs)
