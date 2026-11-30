@@ -12,7 +12,7 @@ fn run(argv []string) ! {
 	}
 }
 
-fn boot_image(root string, iso string, output string, mode string, fixture string) ! {
+fn boot_image(root string, iso string, output string, mode string, fixture string, disk string) ! {
 	shell := mode == '--shell'
 	arm := mode.starts_with('--aarch64-')
 	userland := mode in ['--userland', '--aarch64-userland'] || fixture != ''
@@ -21,6 +21,12 @@ fn boot_image(root string, iso string, output string, mode string, fixture strin
 	loader := '/lib/ld-musl-${machine}.so.1'
 	if root == '/' || output == root || output.starts_with(root + '/') {
 		return error('place the output outside a separate BusyBox package root')
+	}
+	if disk != '' {
+		info := os.stat(disk)!
+		if info.get_filetype() != .regular || !os.is_file(os.join_path(root, '.vinix-image-id')) {
+			return error('disk fixtures require a regular image file and a matching initramfs seed')
+		}
 	}
 	digest := sha256.sum(os.read_bytes(os.join_path(root, 'bin/busybox'))!).hex()
 	helper := if userland {
@@ -72,9 +78,10 @@ fn boot_image(root string, iso string, output string, mode string, fixture strin
 		['boot/limine-bios.sys', 'boot/limine-bios-cd.bin']
 	}
 	run(['bsdtar', '-xf', iso, '-C', os.dir(boot), 'boot/vinix', ...boot_files])!
+	disk_mode := if disk == '' { 'live' } else { 'legacy' }
 	os.write_file(os.join_path(boot, 'limine.conf'), 'timeout: 0\nserial: yes\nverbose: yes\n/BusyBox\n' +
 		'    protocol: limine\n    kernel_path: boot():/boot/vinix\n    resolution: 1024x768x32\n' +
-		'    kaslr: no\n    module_path: boot():/boot/initramfs.tar.gz\n    cmdline: vinix.disk=live\n')!
+		'    kaslr: no\n    module_path: boot():/boot/initramfs.tar.gz\n    cmdline: vinix.disk=${disk_mode}\n')!
 	run(['tar', '--format=ustar', '--owner=0', '--group=0', '-czf', os.join_path(boot,
 		'initramfs.tar.gz'), '-C', root, '.', '-C', additions, './etc', './' + helper])!
 	test_iso := os.join_path(output, if shell { 'busybox-shell.iso' } else { 'busybox.iso' })
@@ -102,6 +109,15 @@ fn boot_image(root string, iso string, output string, mode string, fixture strin
 	} else {
 		['qemu-system-x86_64', '-machine', 'q35', '-vga', 'std', '-cdrom', test_iso, '-boot', 'd']
 	}
+	if disk != '' {
+		drive := 'format=raw,snapshot=on,file=' + disk.replace(',', ',,')
+		if arm {
+			emulator << ['-drive', 'if=none,id=ports,' + drive, '-device', 'virtio-blk-device,drive=ports']
+		} else {
+			// The x86 release kernel probes ATA and AHCI before choosing the root.
+			emulator << ['-drive', 'if=ide,' + drive]
+		}
+	}
 	memory := if userland {
 		'512'
 	} else if arm {
@@ -113,6 +129,12 @@ fn boot_image(root string, iso string, output string, mode string, fixture strin
 		'none', '-monitor', 'none', '-serial', 'file:' + log, '-no-reboot']
 	run(['timeout', '120s', ...emulator])!
 	lines := os.read_lines(log)!.map(it.trim_space())
+	if disk != '' {
+		id := os.read_file(os.join_path(root, '.vinix-image-id'))!.trim_space()
+		if id == '' || 'VPAC DISK ROOT ${id}' !in lines {
+			return error('guest did not read the matching volume identity; see ${log}')
+		}
+	}
 	if userland {
 		pass := if fixture != '' { 'VPAC FIXTURE GUEST PASS' } else { 'VPAC USERLAND GUEST PASS' }
 		if pass !in lines {
@@ -132,16 +154,19 @@ fn boot_image(root string, iso string, output string, mode string, fixture strin
 
 fn main() {
 	mode := if os.args.len >= 5 { os.args[4] } else { '' }
+	disk_mode := mode in ['--disk-fixture', '--aarch64-disk-fixture']
 	script_mode := mode in ['--fixture', '--aarch64-fixture']
 	if !(os.args.len == 4 || (os.args.len == 5 && mode in ['--shell', '--musl', '--aarch64-musl',
-		'--userland', '--aarch64-userland']) || (os.args.len == 6 && script_mode)) {
-		eprintln('usage: boot.v ROOT ISO NEW_DIRECTORY [--shell|--musl|--aarch64-musl|--userland|--aarch64-userland|--fixture SCRIPT|--aarch64-fixture SCRIPT]')
+		'--userland', '--aarch64-userland']) || (os.args.len == 6 && script_mode)
+		|| (os.args.len == 7 && disk_mode)) {
+		eprintln('usage: boot.v ROOT ISO NEW_DIRECTORY [--shell|--musl|--aarch64-musl|--userland|--aarch64-userland|--fixture SCRIPT|--aarch64-fixture SCRIPT|--disk-fixture SCRIPT DISK|--aarch64-disk-fixture SCRIPT DISK]')
 		exit(2)
 	}
 	output := os.abs_path(os.args[3])
 	new_dir := os.join_path(os.real_path(os.dir(output)), os.file_name(output))
-	fixture := if script_mode { os.real_path(os.args[5]) } else { '' }
-	boot_image(os.real_path(os.args[1]), os.abs_path(os.args[2]), new_dir, mode, fixture) or {
+	fixture := if script_mode || disk_mode { os.real_path(os.args[5]) } else { '' }
+	disk := if disk_mode { os.abs_path(os.args[6]) } else { '' }
+	boot_image(os.real_path(os.args[1]), os.abs_path(os.args[2]), new_dir, mode, fixture, disk) or {
 		eprintln(err)
 		exit(1)
 	}
