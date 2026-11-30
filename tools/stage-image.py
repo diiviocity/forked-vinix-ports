@@ -22,7 +22,12 @@ def write_directory(root, relative):
     directory = root / relative
     if directory.resolve() != directory:
         raise ValueError(f"unexpected guest symlink at {relative}")
-    directory.mkdir(parents=True, exist_ok=True)
+    current = root
+    for name in Path(relative).parts:
+        current /= name
+        if not current.is_dir():
+            current.mkdir()
+            current.chmod(0o755)
     return directory
 
 
@@ -41,6 +46,7 @@ def snapshot(repo, dest, ring, arch, gpg_home):
         if target.exists():
             raise ValueError(f"duplicate repository filename: {name}")
         shutil.copyfile(source, target)
+        target.chmod(0o644)
         return target
 
     for index in ("vinix.db", "vinix.files"):
@@ -97,10 +103,12 @@ def stage(args):
         db = write_directory(root, "var/lib/vpac")
         if any(db.iterdir()):
             raise ValueError("package database directory is already populated")
-        shutil.copytree(records, db / "local")
+        local = db / "local"
+        shutil.copytree(records, local)
+        local.chmod(0o755)
         sync = write_directory(root, "var/lib/vpac/sync")
         for name in ("vinix.db", "vinix.db.sig"):
-            shutil.copyfile(package_dir / name, sync / name)
+            shutil.copy(package_dir / name, sync / name)
         root.rename(output / "root")
     print(audit, end="")
     print(f"staged {len(indexed)} signed seed packages and the installed database")
