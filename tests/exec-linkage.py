@@ -12,14 +12,15 @@ import tarfile
 import tempfile
 
 
-def interpreter(path):
+def executable(path):
     with path.open("rb") as stream:
         header = stream.read(64)
         if header[:4] != b"\x7fELF":
             return None
         if len(header) != 64 or header[4:6] != bytes((2, 1)):
             raise ValueError(f"unexpected ELF header in {path}")
-        if struct.unpack_from("<H", header, 16)[0] not in (2, 3):
+        kind, = struct.unpack_from("<H", header, 16)
+        if kind not in (2, 3):
             return None
         offset, = struct.unpack_from("<Q", header, 32)
         stride, count = struct.unpack_from("<HH", header, 54)
@@ -27,15 +28,15 @@ def interpreter(path):
             raise ValueError(f"invalid ELF program headers in {path}")
         stream.seek(offset)
         for _ in range(count):
-            kind, _, position, _, _, length, _, _ = struct.unpack("<II6Q", stream.read(stride))
-            if kind == 3:
+            segment, _, position, _, _, length, _, _ = struct.unpack("<II6Q", stream.read(stride))
+            if segment == 3:
                 if length < 2 or length > 4096:
                     raise ValueError(f"invalid ELF interpreter in {path}")
                 stream.seek(position)
                 raw = stream.read(length)
                 if len(raw) != length or not raw.endswith(b"\0"):
                     raise ValueError(f"truncated ELF interpreter in {path}")
-                return os.fsdecode(raw[:-1])
+                return os.fsdecode(raw[:-1]), kind
     return None
 
 
@@ -47,11 +48,12 @@ def commands(arch, sdk):
             path = Path(directory) / name
             if path.is_symlink() or not path.is_file():
                 continue
-            loader = interpreter(path)
-            if loader is not None:
+            elf = executable(path)
+            if elf is not None:
+                loader, kind = elf
                 if loader != expected:
                     raise ValueError(f"unexpected interpreter {loader} in {path}")
-                yield [loader, "--list", "/" + path.relative_to(root).as_posix()]
+                yield [loader, "--list", "/" + path.relative_to(root).as_posix()], kind
 
 
 def release_probe(args):
@@ -75,9 +77,10 @@ def release_probe(args):
                 with program.open("wb") as out:
                     out.write(magic)
                     shutil.copyfileobj(member, out)
-            interp = interpreter(program)
-            if interp is None:
+            elf = executable(program)
+            if elf is None:
                 continue
+            interp, kind = elf
             path = Path(entry.name.removeprefix("./"))
             if path.is_absolute() or ".." in path.parts or ":" in str(path) or "!" in str(path):
                 raise ValueError(f"invalid guest bind path: {path}")
@@ -90,8 +93,6 @@ def release_probe(args):
                                      loader, "--list", "/" + str(path)], capture_output=True, text=True)
             diagnostic = " | ".join(result.stderr.splitlines())
             status = "failed" if result.returncode else "relocated"
-            with program.open("rb") as source:
-                kind, = struct.unpack_from("<H", source.read(18), 16)
             if kind == 2 and result.returncode and "Not a valid dynamic program" in diagnostic:
                 # The loader's explicit --list entry cannot map some fixed-address
                 # executables that do start through the kernel's normal ELF entry.
@@ -112,9 +113,20 @@ def main(args):
     subprocess.run([args.auditor, args.arch, args.client], check=True)
     if args.release:
         return release_probe(args)
-    entries = sorted(commands(args.arch, args.client))
+    entries = []
+    fixed = []
+    for command, kind in sorted(commands(args.arch, args.client)):
+        if kind == 2 and args.fixed_address_report:
+            fixed.append(command[-1])
+        else:
+            entries.append(command)
     if not entries:
         raise ValueError("root has no dynamically linked executables")
+    if args.fixed_address_report:
+        with args.fixed_address_report.open("x") as output:
+            for path in fixed:
+                output.write(path + "\n")
+        print(f"{len(fixed)} fixed-address executables require direct execution")
     if args.fixture:
         with args.fixture.open("x") as output:
             output.write("#!/bin/sh\nset -eu\nexport LC_ALL=C\nunset LD_LIBRARY_PATH LD_PRELOAD\n"
@@ -140,6 +152,8 @@ if __name__ == "__main__":
         parser.add_argument(arg, type=lambda p: Path(p).resolve())
     parser.add_argument("--fixture", type=Path, help="write a guest script for the Vinix boot harness")
     parser.add_argument("--proot", type=Path, help="also check a host-architecture root in unprivileged PRoot")
+    parser.add_argument("--fixed-address-report", type=Path,
+                        help="list fixed-address executables separately for direct execution checks")
     parser.add_argument("--release", nargs=3, metavar=("ARCHIVE", "SHA256", "REPORT"),
                         help="bind each original release executable over its guest path and record relocation results")
     options = parser.parse_args()
@@ -149,4 +163,6 @@ if __name__ == "__main__":
         parser.error("use the Vinix guest fixture for a foreign architecture")
     if options.release and (not options.proot or options.fixture):
         parser.error("--release requires --proot and an independent report path")
+    if options.release and options.fixed_address_report:
+        parser.error("--release already reports which executables require direct execution")
     raise SystemExit(main(options))
