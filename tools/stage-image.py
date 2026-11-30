@@ -49,7 +49,7 @@ def native_link_target(relative, link):
             raise ValueError(f"native link leaves the guest root: /{relative}")
 
 
-def install_native_layer(source, root, table):
+def install_native_layer(source, root, table, seed_roots=()):
     hard_links = {}
 
     def walk(directory, destination):
@@ -60,8 +60,13 @@ def install_native_layer(source, root, table):
                 raise ValueError(f"native layer touches a reserved path: /{relative}")
             info = origin.lstat()
             mode = info.st_mode
+            directory_entry = stat.S_ISDIR(mode)
+            for seed_root in seed_roots:
+                seeded = seed_root / relative
+                if os.path.lexists(seeded) and (not directory_entry or seeded.is_symlink() or not seeded.is_dir()):
+                    raise ValueError(f"native layer conflicts with the seed client's /{relative}")
             exists = os.path.lexists(target)
-            if stat.S_ISDIR(mode):
+            if directory_entry:
                 if exists and (target.is_symlink() or not target.is_dir()):
                     raise ValueError(f"native directory shadows a staged file: /{relative}")
                 if not exists:
@@ -187,7 +192,7 @@ def stage(args):
             with manifest.open("x", newline="") as records:
                 table = csv.writer(records, delimiter="\t", lineterminator="\n")
                 table.writerow(("path", "type", "mode", "sha256_or_link"))
-                install_native_layer(native, root, table)
+                install_native_layer(native, root, table, [client / "root" for client in args.seed_client])
         if args.release:
             release_file = write_directory(root, "etc") / "vinix-release"
             with release_file.open("x") as output_file:

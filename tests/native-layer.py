@@ -25,9 +25,9 @@ class NativeLayer(unittest.TestCase):
         self.package_command = self.root / "usr/bin/pkg"
         self.package_command.write_bytes(b"package-owned command")
 
-    def install(self):
+    def install(self, seed_roots=()):
         receipt = io.StringIO()
-        install_native_layer(self.source, self.root, csv.writer(receipt, delimiter="\t"))
+        install_native_layer(self.source, self.root, csv.writer(receipt, delimiter="\t"), seed_roots)
         receipt.seek(0)
         return list(csv.reader(receipt, delimiter="\t"))
 
@@ -67,6 +67,19 @@ class NativeLayer(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "shadows a staged path"):
             self.install()
         self.assertEqual(self.package_command.read_bytes(), b"package-owned command")
+
+    def test_refuses_to_replace_a_package_owner_in_the_x11_seed_client(self):
+        x11_root = self.source.with_name("graphics")
+        (x11_root / "usr/bin").mkdir(parents=True)
+        owner = x11_root / "usr/bin/Xvfb-glx"
+        owner.write_bytes(b"packaged Xvfb")
+        path = Path("usr/bin/Xvfb-glx")
+        (self.source / path).symlink_to("vinix-desktop")
+
+        with self.assertRaisesRegex(ValueError, "seed client's /usr/bin/Xvfb-glx"):
+            self.install([x11_root])
+        self.assertEqual(owner.read_bytes(), b"packaged Xvfb")
+        self.assertFalse((self.root / path).is_symlink())
 
     def test_refuses_to_traverse_a_destination_symlink(self):
         (self.root / "usr/share").symlink_to("bin")
