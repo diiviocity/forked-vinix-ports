@@ -59,6 +59,12 @@ fn configure(profile string, source string, build string) ! {
 		'-Dgallium-rusticl=false', '-Dgallium-va=disabled', '-Dgallium-vdpau=disabled',
 		'-Dgallium-nine=false', '-Dllvm=enabled', '-Dshared-llvm=enabled', '-Dshared-glapi=enabled',
 		'-Dopengl=true']
+	if native := os.getenv_opt('VINIX_MESA_NATIVE_FILE') {
+		if !os.is_file(native) {
+			return error('VINIX_MESA_NATIVE_FILE does not name a Meson native file')
+		}
+		args << ['--native-file', os.abs_path(native)]
+	}
 	path := if legacy { '/usr/lib/xorg/modules/dri' } else { '/usr/lib/mesa24/dri' }
 	args << ['-Dplatforms=x11,wayland', '-Dglx=dri', '-Dgbm=enabled', '-Degl=enabled', '-Dgles1=enabled',
 		'-Dgles2=enabled', '-Ddri-drivers-path=' + path, '-Ddri3=enabled']
