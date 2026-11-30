@@ -1,0 +1,25 @@
+defpkgbuild(libidn2,
+  #:pkgname, "libidn2",
+  #:pkgver, "2.3.7",
+  #:pkgrel, 1,
+  #:pkgdesc, "Internationalized domain names using IDNA2008",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://www.gnu.org/software/libidn/",
+  #:license, "GPL-2.0-or-later OR LGPL-3.0-or-later",
+  #:depends, ["musl", "libunistring"],
+  #:source, ["https://ftp.gnu.org/gnu/libidn/libidn2-2.3.7.tar.gz"],
+  #:sha256sums, ["4c21a791b610b9519b9d0e12b8097bf2f359b12f8dd92647611a929e6bfd7d64"],
+  #:build, fn() {
+    run("vinix-configure", "libidn2-2.3.7/configure", "--disable-nls")
+    run("make")
+  },
+  #:check, fn() {
+    run("env", "LC_ALL=C.UTF-8", "vinix-run", "--library-path", "lib/.libs", "src/.libs/idn2", "bücher.test")
+    run("env", "LC_ALL=C.UTF-8", "vinix-run", "--library-path", "lib/.libs", "src/.libs/idn2", "-d", "xn--bcher-kva.test")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("rm", "-f", string-append(pkgdir(), "/usr/share/info/dir"))
+    run("find", pkgdir(), "-name", "*.la", "-delete")
+    run("install", "-Dm644", "libidn2-2.3.7/COPYING", string-append(pkgdir(), "/usr/share/licenses/libidn2/COPYING"))
+  })
