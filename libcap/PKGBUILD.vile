@@ -1,20 +1,18 @@
 ; The capability name generator runs on the build host. The two libraries and
 ; their command-line tools use the compiler and headers for the installed root.
 cap-make(part, goal, destination) := {
-  root := get-environment-variable("VINIX_SYSROOT")
   run("env", "-u", "CPATH", "-u", "C_INCLUDE_PATH", "-u", "LIBRARY_PATH",
       "make", "-C", string-append("libcap-2.78/", part), goal, "prefix=/usr", "lib=lib",
-      string-append("CC=gcc --sysroot=", root, " -specs=", root, "/usr/lib/musl-gcc-sysroot.specs"),
-      "BUILD_CC=gcc", "PAM_CAP=no", "GOLANG=no", "USE_GPERF=no", "DYNAMIC=yes",
+      "CC=vinix-cc", "BUILD_CC=cc", "PAM_CAP=no", "GOLANG=no", "USE_GPERF=no", "DYNAMIC=yes",
       "CAPSH_SHELL=-DSHELL='\"/bin/sh\"'",
       string-append("DESTDIR=", destination))
 }
 defpkgbuild(libcap,
   #:pkgname, "libcap",
   #:pkgver, "2.78",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "Linux process capabilities libraries, tools and headers",
-  #:arch, [#:x86-64],
+  #:arch, [#:x86-64, #:aarch64],
   #:license, "BSD-3-Clause OR GPL-2.0-only",
   #:url, "https://sites.google.com/site/fullycapable/",
   #:depends, ["musl"],
@@ -24,6 +22,9 @@ defpkgbuild(libcap,
   #:build, fn() {
     cap-make("libcap", "all", "")
     cap-make("progs", "all", "")
+  },
+  #:check, fn() {
+    run("vinix-run", "--library-path", "libcap-2.78/libcap", "libcap-2.78/progs/capsh", "--decode=1")
   },
   #:package, fn() {
     cap-make("libcap", "install", pkgdir())
