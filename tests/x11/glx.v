@@ -9,27 +9,27 @@ module main
 
 @[typedef]
 struct C.XVisualInfo {
-	depth int
+	depth i32
 }
 
 fn C.XOpenDisplay(&char) voidptr
-fn C.XDefaultScreen(voidptr) int
-fn C.XRootWindow(voidptr, int) u64
+fn C.XDefaultScreen(voidptr) i32
+fn C.XRootWindow(voidptr, i32) u64
 fn C.XCreatePixmap(voidptr, u64, u32, u32, u32) u64
-fn C.XFreePixmap(voidptr, u64) int
-fn C.XFree(voidptr) int
-fn C.XCloseDisplay(voidptr) int
-fn C.glXChooseVisual(voidptr, int, &int) &C.XVisualInfo
+fn C.XFreePixmap(voidptr, u64) i32
+fn C.XFree(voidptr) i32
+fn C.XCloseDisplay(voidptr) i32
+fn C.glXChooseVisual(voidptr, i32, &i32) &C.XVisualInfo
 fn C.glXCreateGLXPixmap(voidptr, &C.XVisualInfo, u64) u64
 fn C.glXDestroyGLXPixmap(voidptr, u64)
-fn C.glXCreateContext(voidptr, &C.XVisualInfo, voidptr, int) voidptr
-fn C.glXMakeCurrent(voidptr, u64, voidptr) int
-fn C.glXIsDirect(voidptr, voidptr) int
+fn C.glXCreateContext(voidptr, &C.XVisualInfo, voidptr, i32) voidptr
+fn C.glXMakeCurrent(voidptr, u64, voidptr) i32
+fn C.glXIsDirect(voidptr, voidptr) i32
 fn C.glXDestroyContext(voidptr, voidptr)
 fn C.glClearColor(f32, f32, f32, f32)
 fn C.glClear(u32)
 fn C.glReadBuffer(u32)
-fn C.glReadPixels(int, int, int, int, u32, u32, voidptr)
+fn C.glReadPixels(i32, i32, i32, i32, u32, u32, voidptr)
 fn C.glGetError() u32
 
 fn main() {
@@ -37,7 +37,8 @@ fn main() {
 	assert display != unsafe { nil }
 	defer { C.XCloseDisplay(display) }
 	screen := C.XDefaultScreen(display)
-	mut attributes := [int(C.GLX_RGBA), C.GLX_RED_SIZE, 8, C.GLX_GREEN_SIZE, 8, C.GLX_BLUE_SIZE, 8, 0]!
+	mut attributes := [i32(C.GLX_RGBA), C.GLX_RED_SIZE, 8, C.GLX_GREEN_SIZE, 8, C.GLX_BLUE_SIZE,
+		8, 0]!
 	visual := C.glXChooseVisual(display, screen, &attributes[0])
 	assert visual != unsafe { nil }
 	defer { C.XFree(visual) }
