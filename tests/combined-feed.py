@@ -78,7 +78,7 @@ def run(args):
     repo, client = args.work / "repo", args.work / "client"
     for label, command in [
         ("publish", ["feed", "publish", args.keys, repo, args.arch, *[selected[n][2] for n in names]]),
-        ("install", ["feed", "install", args.keys, repo, args.arch, client, "--fakeroot", *names]),
+        ("install", ["feed", "install", args.keys, repo, args.arch, client, "--fakeroot", *(args.install or names)]),
         ("audit", [args.auditor, args.arch, client]),
     ]:
         with (args.work / (label + ".log")).open("w") as log:
@@ -93,4 +93,6 @@ if __name__ == "__main__":
         parser.add_argument(option, type=lambda x: Path(x).resolve())
     parser.add_argument("sources", nargs="+", type=lambda x: Path(x).resolve(),
                         help="artifact directory, individual .sha256 receipt, or signed feed's packages.tsv")
+    parser.add_argument("--install", metavar="NAME", action="append",
+                        help="install this root and its dependencies; repeat for additional roots (default: every package)")
     run(parser.parse_args())
