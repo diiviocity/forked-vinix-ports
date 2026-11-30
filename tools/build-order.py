@@ -72,6 +72,7 @@ def recipe_records(args):
         release, = info["pkgrel"]
         epoch, = info.get("epoch", ["0"])
         info["pkgver"] = [(epoch + ":" if epoch != "0" else "") + version + "-" + release]
+        info["source_recipe"] = [recipe.parent.name]
         for name in info["pkgname"]:
             yield name, info
 
@@ -125,10 +126,12 @@ def plan(args):
         table.writerows(sorted(edges))
     with (args.output / "order.tsv").open("x") as stream:
         table = csv.writer(stream, delimiter="\t", lineterminator="\n")
-        table.writerow(["stage", "package", "version", "depends_on", "unresolved_packages"])
+        columns = ["stage", "package", "version", "depends_on", "unresolved_packages"]
+        table.writerow(columns + (["source_recipe"] if args.recipes else []))
         for name in sorted(packages, key=lambda n: (stages.get(n, level), n)):
-            table.writerow([stages.get(name, "pending"), name, packages[name]["pkgver"][0],
-                            ",".join(sorted(needs[name])), ",".join(sorted(needs[name] & remaining))])
+            fields = [stages.get(name, "pending"), name, packages[name]["pkgver"][0],
+                      ",".join(sorted(needs[name])), ",".join(sorted(needs[name] & remaining))]
+            table.writerow(fields + (packages[name]["source_recipe"] if args.recipes else []))
     print(f"{args.arch}: ordered {len(stages)} of {len(packages)} packages in {level} stages")
     if remaining:
         raise SystemExit(f"unresolved providers or cycles: {', '.join(sorted(remaining))}; see edges.tsv")

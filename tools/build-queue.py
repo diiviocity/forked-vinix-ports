@@ -81,8 +81,8 @@ def record_archive(artifacts, name, filename, checksum):
     receipt.with_suffix(".new").replace(receipt)
 
 
-def reuse_archive(args, artifacts, logs, name, version):
-    recipe = args.recipes / name / "PKGBUILD.vile"
+def reuse_archive(args, artifacts, logs, name, version, recipe_name):
+    recipe = args.recipes / recipe_name / "PKGBUILD.vile"
     if not recipe.is_file():
         return
     filename = f"{name}-{version}"
@@ -127,17 +127,17 @@ def reuse_archive(args, artifacts, logs, name, version):
     print(f"Reused {name} {version} from {archive.parent}", flush=True)
 
 
-def build(args, name, version, receipts, logs, artifacts):
+def build(args, recipe_name, outputs, receipts, logs, artifacts):
     # Each package gets its own SDK and source directory. Keep the small
     # evidence files and signed input hashes after recycling the scratch space.
     scripts = Path(__file__).resolve().parents[1] / "tests"
-    with tempfile.TemporaryDirectory(prefix=name + "-", dir=args.work / "scratch") as tmp:
+    with tempfile.TemporaryDirectory(prefix=recipe_name + "-", dir=args.work / "scratch") as tmp:
         area = Path(tmp)
         (area / SCRATCH_MARKER).touch()
         sdk = area / "sdk"
         recipe = area / "port"
-        shutil.copytree(args.recipes / name, recipe)
-        with (logs / (name + "-recipe.sha256")).open("w") as source:
+        shutil.copytree(args.recipes / recipe_name, recipe)
+        with (logs / (recipe_name + "-recipe.sha256")).open("w") as source:
             for file in sorted(recipe.rglob("*")):
                 if file.is_file():
                     source.write(f"{digest(file)}  {file.relative_to(recipe)}\n")
@@ -146,7 +146,7 @@ def build(args, name, version, receipts, logs, artifacts):
                    VPAC_MAKEPKG_DB=str(sdk / "client/db"), VINIX_SYSROOT=str(sdk / "client/root"))
         env["PKG_CONFIG_SYSROOT_DIR"] = env["VINIX_SYSROOT"]
         env["PKG_CONFIG_LIBDIR"] = ":".join(env["VINIX_SYSROOT"] + d for d in ("/usr/lib/pkgconfig", "/usr/share/pkgconfig"))
-        with (logs / (name + "-build.log")).open("w") as log:
+        with (logs / (recipe_name + "-build.log")).open("w") as log:
             def run(cmd, **kwargs):
                 subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, check=True, **kwargs)
             try:
@@ -154,23 +154,34 @@ def build(args, name, version, receipts, logs, artifacts):
             finally:
                 for filename in ("selection.tsv", "audit.log", "install.log", "publish.log"):
                     if (sdk / filename).is_file():
-                        shutil.copyfile(sdk / filename, logs / (name + "-sdk-" + filename))
+                        shutil.copyfile(sdk / filename, logs / (recipe_name + "-sdk-" + filename))
             command = [args.vpac, "--native-build", recipe / "PKGBUILD.vile", manifest]
             if args.arch != os.uname().machine:
                 command.append("--target=" + args.arch)
             run(["flock", args.lock, *command], env=env)
-            archive, = [Path(p) for p in manifest.read_text().splitlines() if p]
-            check_archive(archive, name, version, args.arch)
-            with (logs / (name + "-pages.tsv")).open("w") as report:
-                subprocess.run([sys.executable, scripts / "archive-pages.py", args.arch, archive],
-                               check=True, stdout=report, stderr=log)
-            output = artifacts / archive.name
-            checksum = digest(archive)
-            if output.exists() and digest(output) != checksum:
-                raise ValueError(f"{name}: conflicting archive for version {version}")
-            if not output.exists():
-                os.replace(archive, output)
-            record_archive(artifacts, name, output.name, checksum)
+            archives = {}
+            for path in manifest.read_text().splitlines():
+                archive = Path(path)
+                name = archive_fields(archive, ".PKGINFO")["pkgname"]
+                if name not in outputs or name in archives:
+                    raise ValueError(f"{recipe_name}: unexpected build output {name}")
+                version = outputs[name]
+                check_archive(archive, name, version, args.arch)
+                with (logs / (name + "-pages.tsv")).open("w") as report:
+                    subprocess.run([sys.executable, scripts / "archive-pages.py", args.arch, archive],
+                                   check=True, stdout=report, stderr=log)
+                checksum = digest(archive)
+                output = artifacts / archive.name
+                if output.exists() and digest(output) != checksum:
+                    raise ValueError(f"{name}: conflicting archive for version {version}")
+                archives[name] = (archive, output, checksum)
+            if archives.keys() != outputs.keys():
+                raise ValueError(f"{recipe_name}: missing build outputs {sorted(outputs.keys() - archives.keys())}")
+            for archive, output, _ in archives.values():
+                if not output.exists():
+                    os.replace(archive, output)
+            for name, (_, output, checksum) in archives.items():
+                record_archive(artifacts, name, output.name, checksum)
 
 
 def run_queue(args):
@@ -185,16 +196,27 @@ def run_queue(args):
             shutil.rmtree(old)
     pending = list(dict.fromkeys(args.packages))
     dependencies = {name: prerequisites(name, graph) for name in pending}
+    recipes = {}
+    recipe_names = {}
+    for name, row in graph.items():
+        recipe = row.get("source_recipe") or name
+        if Path(recipe).name != recipe or recipe in ("", ".", ".."):
+            raise ValueError(f"{name}: invalid source recipe directory {recipe!r}")
+        recipe_names[name] = recipe
+        recipes.setdefault(recipe, {})[name] = row["version"]
     reusable = set(pending)
     for deps in dependencies.values():
         reusable.update(deps)
     for name in sorted(reusable):
         if args.reuse and not (artifacts / (name + ".sha256")).exists():
-            reuse_archive(args, artifacts, logs, name, graph[name]["version"])
-    failed = []
+            reuse_archive(args, artifacts, logs, name, graph[name]["version"], recipe_names[name])
+    failed = set()
     while pending:
         progress = False
         for name in pending.copy():
+            if name in failed:
+                pending.remove(name)
+                continue
             receipt = artifacts / (name + ".sha256")
             if receipt.exists():
                 archive, expected = archive_from_receipt(artifacts, name, graph[name]["version"], args.arch)
@@ -211,15 +233,16 @@ def run_queue(args):
                     archive_from_receipt(artifacts, dep, graph[dep]["version"], args.arch)
                 if shutil.disk_usage(args.work).free < args.reserve_mib * 1024**2:
                     raise RuntimeError("build volume reached its configured free-space reserve")
-                print(f"Building {name} {graph[name]['version']}", flush=True)
-                record_limits(logs / (name + "-cgroup-before"))
+                recipe = recipe_names[name]
+                print(f"Building {recipe} {graph[name]['version']}", flush=True)
+                record_limits(logs / (recipe + "-cgroup-before"))
                 try:
-                    build(args, name, graph[name]["version"], receipts, logs, artifacts)
+                    build(args, recipe, recipes[recipe], receipts, logs, artifacts)
                 except (subprocess.CalledProcessError, ValueError, OSError) as error:
-                    failed.append(name)
-                    print(f"Failed {name}: {error}. See {logs / (name + '-build.log')}", file=sys.stderr, flush=True)
+                    failed.update(recipes[recipe])
+                    print(f"Failed {recipe}: {error}. See {logs / (recipe + '-build.log')}", file=sys.stderr, flush=True)
                 finally:
-                    record_limits(logs / (name + "-cgroup-after"))
+                    record_limits(logs / (recipe + "-cgroup-after"))
             pending.remove(name)
             progress = True
         if not progress:
