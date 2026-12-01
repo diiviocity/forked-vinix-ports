@@ -1,0 +1,129 @@
+name: Build BusyBox packages
+
+on:
+  push:
+    branches: [main, "ci/**"]
+    paths: &busybox-paths
+      - .github/workflows/busybox.yml
+      - .github/workflows/busybox-*.sh
+      - ports/busybox/**
+      - ports/ca-certificates-bundle/**
+      - ports/linux-headers/**
+      - ports/musl/**
+      - ports/openssl/**
+      - ports/ssl-client/**
+      - ports/vpac/**
+      - ports/vinix-keyring/vinix-release.asc
+      - tests/feed.v
+      - tests/archive-pages.v
+      - tools/vinix-cc.v
+      - tools/vinix-run.v
+      - portlib/**
+  pull_request:
+    paths: *busybox-paths
+  workflow_dispatch:
+    inputs:
+      stage_release:
+        description: Sign both packages and upload them to a draft BusyBox release
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build BusyBox (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    env:
+      VPAC_TARGET_ARCH: ${{ matrix.arch }}
+      MAKEFLAGS: -j2
+      LC_ALL: C.UTF-8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install host build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bison build-essential bzip2 curl fakeroot flex gawk git gnupg \
+            libarchive-dev libarchive-tools libcurl4-openssl-dev libgc-dev \
+            libgpg-error-dev libgpgme-dev libseccomp-dev libssl-dev linux-libc-dev \
+            openssl pacman-package-manager patch perl python3 rsync xz-utils zstd
+
+      - name: Build BusyBox with the Vinix SDK
+        run: bash .github/workflows/busybox-build.sh
+
+      - name: Upload the checked package and checksum
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: busybox-${{ matrix.arch }}
+          path: ${{ runner.temp }}/busybox-package/*
+          compression-level: 0
+          if-no-files-found: error
+
+  stage:
+    name: Sign and stage the release
+    if: inputs.stage_release && github.repository == 'vinix-ports/vinix-ports' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: release-signing
+    concurrency: busybox-release-signing
+    env:
+      PACKAGE_REPO: vinix-ports/busybox
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download this run's BusyBox packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: busybox-*
+          path: ${{ runner.temp }}/busybox-download
+          digest-mismatch: error
+
+      - name: Check both packages
+        id: packages
+        run: bash .github/workflows/busybox-release.sh verify
+
+      - name: Authorize uploads to the BusyBox repository
+        id: publisher
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.VINIX_PUBLISHER_CLIENT_ID }}
+          private-key: ${{ secrets.VINIX_PUBLISHER_PRIVATE_KEY }}
+          owner: vinix-ports
+          repositories: busybox
+          permission-contents: write
+
+      - name: Read existing draft assets
+        env:
+          GH_TOKEN: ${{ steps.publisher.outputs.token }}
+          PACKAGE_VERSION: ${{ steps.packages.outputs.version }}
+        run: bash .github/workflows/busybox-release.sh inspect
+
+      - name: Sign and verify both package archives
+        env:
+          PACKAGE_VERSION: ${{ steps.packages.outputs.version }}
+          VINIX_SIGNING_SUBKEY: ${{ secrets.VINIX_SIGNING_SUBKEY }}
+          VINIX_SIGNING_PASSPHRASE: ${{ secrets.VINIX_SIGNING_PASSPHRASE }}
+        run: bash .github/workflows/busybox-release.sh sign
+
+      - name: Stage four assets in the BusyBox release
+        env:
+          GH_TOKEN: ${{ steps.publisher.outputs.token }}
+          PACKAGE_VERSION: ${{ steps.packages.outputs.version }}
+        run: bash .github/workflows/busybox-release.sh upload
