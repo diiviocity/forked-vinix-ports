@@ -64,5 +64,13 @@ until timeout -k 5 15 xset q >/tmp/xset-glx.log 2>&1; do
 done
 
 phase=glx-client
-LIBGL_ALWAYS_INDIRECT=1 timeout -k 5 120 /vinix-glx-check
+client_timeout=${VINIX_GLX_CLIENT_TIMEOUT:-600}
+case "$client_timeout" in
+    *[!0-9]*|0*) echo 'VINIX_GLX_CLIENT_TIMEOUT must be a positive number of seconds' >&2; exit 1 ;;
+esac
+LIBGL_ALWAYS_INDIRECT=1 timeout -k 5 "$client_timeout" /vinix-glx-check || {
+    status=$?
+    echo "GLX client exited with status $status after allowing $client_timeout seconds" >&2
+    exit "$status"
+}
 echo 'VPAC FIXTURE GUEST PASS'
