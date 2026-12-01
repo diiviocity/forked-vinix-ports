@@ -33,12 +33,34 @@ port_source() {
   return 1
 }
 
+stutter_source() {
+  local destination="$1" file
+  local revision=29b47cb4b818f95a5308d3c086bd7933b7c176bd
+  printf 'Fetching the stutter module at %s\n' "$revision"
+  mkdir "$destination"
+  # Gitly's git-upload-pack endpoint can stall for stutter. Fetch the
+  # build inputs by immutable revision and verify each against that commit.
+  for file in config.v main.v values.v v.mod; do
+    curl --http1.1 --fail --silent --show-error --max-time 12 --retry 4 \
+      --output "$destination/$file" "https://gitly.divio.city/me/stutter/raw/$revision/$file"
+  done
+  (
+    cd "$destination"
+    sha256sum --strict --check <<'SUMS'
+36531577a645b2965dc92671cf28877e2cdf75d7205a90b28885791b01fbb0d5  config.v
+3926953fed19e4c6d35f0b49663ac9cb0864011e4a266cbe09abbe10f2dc3886  main.v
+ef1a2d549ee046cf8f3c3e9591c894a00b74e56a62d0a0489c6f3891edc504aa  values.v
+4f4f35118140a0ebedbdc6cbe5166d5d7ba3eb06db88b87676fa8adf9356d2ca  v.mod
+SUMS
+  )
+}
+
 # Use the host compiler and the same vpac dependency revisions as the port.
 github_source vlang/v 597b0f6a77448e73f7e0ac4d7d8047155b363695 "$work/v"
 github_source vlang/vc 78ffb54ae0a6b3062ae3d7f90c793d6073e17e41 "$work/v/vc"
 port_source https://git.vorelabs.dev/diviocity/vpac.git e7147c7fac0dc130fe03c7accf07c75a88188d3d "$work/vpac"
 port_source https://gitly.divio.city/me/nspkg.git c01b0795d1db56c7bce2539b2c46b110637fdc1a "$work/modules/nspkg"
-port_source https://gitly.divio.city/me/stutter.git 29b47cb4b818f95a5308d3c086bd7933b7c176bd "$work/modules/stutter"
+stutter_source "$work/modules/stutter"
 port_source https://git.vorelabs.dev/diviocity/vile.git 76646891b77a3d5c6af4a1e42b122cd61dc1654b "$work/modules/vile"
 tar -C "$work" --exclude='vpac/.git' --exclude='modules/*/.git' \
   --zstd -cf "$RUNNER_TEMP/busybox-host-sources.tar.zst" v vpac modules
