@@ -1,0 +1,32 @@
+defpkgbuild(libplacebo,
+  #:pkgname, "libplacebo",
+  #:pkgver, "6.338.2",
+  #:pkgrel, 1,
+  #:pkgdesc, "GPU video rendering and color processing library",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://code.videolan.org/videolan/libplacebo",
+  #:license, "LGPL-2.1-or-later",
+  #:depends, ["musl", "gcc-libs", "mesa"],
+  #:source, ["libplacebo-6.338.2.tar.gz::https://codeload.github.com/haasn/libplacebo/tar.gz/refs/tags/v6.338.2",
+             "fast_float::git+https://github.com/fastfloat/fast_float.git#commit=2b2395f9ac836ffca6404424bcc252bff7aa80e4",
+             "glad::git+https://github.com/Dav1dde/glad.git#commit=d08b1aa01f8fe57498f04d47b5fa8c48725be877",
+             "jinja::git+https://github.com/pallets/jinja.git#commit=b08cd4bc64bb980df86ed2876978ae5735572280",
+             "markupsafe::git+https://github.com/pallets/markupsafe.git#commit=c0254f0cfe51720ecc9e72e8896022af29af5b44"],
+  #:sha256sums, ["2f1e624e09d72a8c9db70f910f7560e764a1c126dae42acc5b3bcef836a7aec6", "SKIP", "SKIP", "SKIP", "SKIP"],
+  #:prepare, fn() {
+    for-each(fn(name) {
+      target := string-append("libplacebo-6.338.2/3rdparty/", name)
+      run("rmdir", target)
+      run("mv", name, target)
+    }, list("fast_float", "glad", "jinja", "markupsafe"))
+  },
+  #:build, fn() {
+    run("vinix-meson", "libplacebo-6.338.2", "build", "-Dauto_features=disabled", "-Dopengl=enabled",
+        "-Dgl-proc-addr=enabled", "-Ddemos=false")
+    run("vinix-ninja", "build", "all")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("install", "-Dm644", "libplacebo-6.338.2/LICENSE", string-append(pkgdir(), "/usr/share/licenses/libplacebo/LICENSE"))
+  })

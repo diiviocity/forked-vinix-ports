@@ -1,0 +1,20 @@
+defpkgbuild(libass,
+  #:pkgname, "libass",
+  #:pkgver, "0.17.5",
+  #:pkgrel, 1,
+  #:pkgdesc, "ASS and SSA subtitle renderer",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://github.com/libass/libass",
+  #:license, "ISC",
+  #:depends, ["musl", "fontconfig", "freetype", "fribidi", "harfbuzz"],
+  #:source, ["libass-0.17.5.tar.gz::https://codeload.github.com/libass/libass/tar.gz/refs/tags/0.17.5"],
+  #:sha256sums, ["fa286fc9ee1ba3b932703a3df7b8474d01dc8abe29ec69b6fa68781dc4bf7acc"],
+  #:build, fn() {
+    run("vinix-meson", "libass-0.17.5", "build", "-Dauto_features=disabled", "-Dfontconfig=enabled")
+    run("vinix-ninja", "build", "all")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("install", "-Dm644", "libass-0.17.5/COPYING", string-append(pkgdir(), "/usr/share/licenses/libass/COPYING"))
+  })

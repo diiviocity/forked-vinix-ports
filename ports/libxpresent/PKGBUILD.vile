@@ -1,0 +1,22 @@
+defpkgbuild(libxpresent,
+  #:pkgname, "libxpresent",
+  #:pkgver, "1.0.2",
+  #:pkgrel, 1,
+  #:pkgdesc, "X11 Present extension library",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:license, "MIT",
+  #:url, "https://www.x.org/",
+  #:depends, ["libx11", "libxext", "libxfixes", "libxrandr"],
+  #:makedepends, ["xorgproto"],
+  #:source, ["https://www.x.org/releases/individual/lib/libXpresent-1.0.2.tar.xz"],
+  #:sha256sums, ["4e5b21b4812206a4b223013606ae31170502c1043038777a1ef8f70c09d37602"],
+  #:build, fn() {
+    run("vinix-configure", "libXpresent-1.0.2/configure")
+    run("make", "-j2")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("find", pkgdir(), "-name", "*.la", "-delete")
+    run("install", "-Dm644", "libXpresent-1.0.2/COPYING", string-append(pkgdir(), "/usr/share/licenses/libxpresent/COPYING"))
+  })

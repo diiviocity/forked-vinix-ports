@@ -1,0 +1,37 @@
+selected := get-environment-variable("VPAC_TARGET_ARCH")
+arch := if string?(selected) { selected } else if memq(string->symbol("aarch64"), features()) { "aarch64" } else { "x86_64" }
+cross := get-environment-variable("CROSS_COMPILE")
+prefix := if string?(cross) { cross } else { "" }
+
+defpkgbuild(ffmpeg,
+  #:pkgname, "ffmpeg",
+  #:pkgver, "7.1.5",
+  #:pkgrel, 1,
+  #:pkgdesc, "FFmpeg media codecs, libraries and command-line tools",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://ffmpeg.org/",
+  #:license, "LGPL-3.0-or-later",
+  #:depends, ["musl", "openssl", "zlib"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://ffmpeg.org/releases/ffmpeg-7.1.5.tar.xz"],
+  #:sha256sums, ["de668509caf9e35e3cd162473441fdb29538c6d96ed080292b3cf9e6fc5d558f"],
+  #:build, fn() {
+    run("ffmpeg-7.1.5/configure", "--prefix=/usr", "--target-os=linux",
+        string-append("--arch=", arch), "--enable-cross-compile", "--cc=vinix-cc", "--cxx=vinix-c++",
+        "--host-cc=cc", "--pkg-config=pkg-config", string-append("--ar=", prefix, "ar"),
+        string-append("--nm=", prefix, "nm"), string-append("--ranlib=", prefix, "ranlib"),
+        string-append("--strip=", prefix, "strip"), "--enable-shared", "--disable-static",
+        "--disable-autodetect", "--enable-openssl", "--enable-version3", "--enable-zlib",
+        "--disable-ffplay", "--disable-doc", "--disable-x86asm")
+    run("make", "-j2")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "libavcodec/libavcodec.so")
+    run("readelf", "-d", "libavformat/libavformat.so")
+  },
+  #:package, fn() {
+    run("make", "-j2", "install", string-append("DESTDIR=", pkgdir()))
+    run("install", "-Dm644", "ffmpeg-7.1.5/COPYING.LGPLv3",
+        string-append(pkgdir(), "/usr/share/licenses/ffmpeg/COPYING.LGPLv3"))
+  })

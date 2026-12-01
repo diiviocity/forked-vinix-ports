@@ -1,0 +1,41 @@
+selected := get-environment-variable("VPAC_TARGET_ARCH")
+arch := if string?(selected) { selected } else if memq(string->symbol("aarch64"), features()) { "aarch64" } else { "x86_64" }
+v-arch := if string=?("aarch64", arch) { "arm64" } else { "x64" }
+
+defpkgbuild(vendetta,
+  #:pkgname, "vendetta",
+  #:pkgver, "0.0.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "Vendetta media player for the Vinix desktop",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://gitly.divio.city/me/vendetta",
+  #:license, "GPL-2.0-or-later AND MIT",
+  #:depends, ["musl", "libmpv>=0.39.0-1", "fontconfig", "mesa", "mesa-glx-legacy"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["vendetta::git+https://gitly.divio.city/me/vendetta#commit=d81505db14fa82ca3fd312aab073a648c7b38fbc",
+             "vinix::git+https://github.com/vlang/vinix.git#commit=36f68c76c8ad4bbc550835023575131b3846c350",
+             "ui2::git+https://github.com/vlang/ui2.git#commit=74dff021511f871411a47dc37a778c7aa93e681a",
+             "build.v"],
+  #:sha256sums, ["SKIP", "SKIP", "SKIP", "41a18ba975bee41efd3ce75bd4a6985ad4cba1735d602a6354d27750ee08c9ad"],
+  #:prepare, fn() {
+    run("mkdir", "-p", "builder")
+    run("cp", "build.v", "vinix/build-support/vendetta/patch.v", "builder/")
+    run("v", "-path", "@vlib|vinix/build-support", "-o", "vendetta-build", "builder")
+    run("./vendetta-build", "prepare", string-append(srcdir(), "/vendetta"), string-append(srcdir(), "/vinix"),
+        string-append(srcdir(), "/ui2"), string-append(srcdir(), "/modules"))
+  },
+  #:build, fn() {
+    paths := string-append(srcdir(), "/modules|@vlib|", srcdir(), "/vinix")
+    run("v", "-os", "linux", "-arch", v-arch, "-cc", "vinix-cc", "-nocache", "-prod",
+        "-no-parallel", "-no-retry-compilation", "-gc", "vgc", "-d", "musl", "-d", "vinix",
+        "-d", "ui2_custom_rendering", "-path", paths, "-o", "vendetta-player", "vendetta/src")
+  },
+  #:check, fn() {
+    run("readelf", "-d", "vendetta-player")
+  },
+  #:package, fn() {
+    run("install", "-Dm755", "vendetta-player", string-append(pkgdir(), "/usr/bin/vendetta"))
+    run("./vendetta-build", "install", string-append(srcdir(), "/vendetta"), pkgdir())
+    run("install", "-Dm644", "vinix/LICENSE", string-append(pkgdir(), "/usr/share/licenses/vendetta/Vinix-LICENSE"))
+  })

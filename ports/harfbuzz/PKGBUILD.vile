@@ -1,0 +1,23 @@
+defpkgbuild(harfbuzz,
+  #:pkgname, "harfbuzz",
+  #:pkgver, "14.5.0",
+  #:pkgrel, 1,
+  #:pkgdesc, "OpenType text shaping library",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://harfbuzz.github.io/",
+  #:license, "MIT",
+  #:depends, ["musl", "gcc-libs", "freetype"],
+  #:source, ["harfbuzz-14.5.0.tar.gz::https://codeload.github.com/harfbuzz/harfbuzz/tar.gz/refs/tags/14.5.0"],
+  #:sha256sums, ["97ec7488a46b974e18e08ee774af93173e7e1dbf738424796eb315ebcb735ec5"],
+  #:build, fn() {
+    run("vinix-meson", "harfbuzz-14.5.0", "build", "-Dauto_features=disabled", "-Dfreetype=enabled",
+        "-Dtests=disabled", "-Dutilities=disabled", "-Dsubset=disabled", "-Ddocs=disabled",
+        "-Draster=disabled", "-Dvector=disabled", "-Dgpu=disabled", "-Dwith_libstdcxx=true")
+    run("vinix-ninja", "build", "all")
+  },
+  #:package, fn() {
+    run("meson", "install", "--no-rebuild", "-C", "build", "--destdir", pkgdir())
+    run("install", "-Dm644", "harfbuzz-14.5.0/COPYING",
+        string-append(pkgdir(), "/usr/share/licenses/harfbuzz/COPYING"))
+  })
