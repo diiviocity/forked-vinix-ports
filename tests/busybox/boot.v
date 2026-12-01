@@ -1,5 +1,6 @@
 // v run tests/busybox/boot.v INSTALLED_ROOT VINIX_ISO NEW_OUTPUT_DIRECTORY [MODE]
 // For ARM provide AARCH64_EFI_CODE and AARCH64_EFI_VARS, and CROSS_COMPILE for a cross GCC.
+// Set VINIX_QEMU_AMD64_DISK_BUS=nvme to use an NVMe disk for x86_64 fixtures.
 module main
 
 import crypto.sha256
@@ -44,6 +45,10 @@ fn boot_image(root string, iso string, output string, mode string, fixture strin
 	}
 	cpu := if acceleration == 'kvm' { 'host' } else { 'max' }
 	loader := '/lib/ld-musl-${machine}.so.1'
+	amd64_disk_bus := os.getenv_opt('VINIX_QEMU_AMD64_DISK_BUS') or { 'ide' }
+	if !arm && disk != '' && amd64_disk_bus !in ['ide', 'nvme'] {
+		return error('VINIX_QEMU_AMD64_DISK_BUS must be ide or nvme')
+	}
 	if root == '/' || output == root || output.starts_with(root + '/') {
 		return error('place the output outside a separate BusyBox package root')
 	}
@@ -143,8 +148,10 @@ fn boot_image(root string, iso string, output string, mode string, fixture strin
 		if arm {
 			emulator << ['-drive', 'if=none,id=ports,' + drive, '-device',
 				'virtio-blk-device,drive=ports']
+		} else if amd64_disk_bus == 'nvme' {
+			emulator << ['-drive', 'if=none,id=ports,' + drive, '-device',
+				'nvme,serial=vinix-fixture,drive=ports']
 		} else {
-			// The x86 release kernel probes ATA and AHCI before choosing the root.
 			emulator << ['-drive', 'if=ide,' + drive]
 		}
 	}

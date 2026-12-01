@@ -122,6 +122,8 @@ The refreshed feed passed clean installs of the desktop profile on both architec
 
 When using `tests/disk-root.py --disk-directory` with tmpfs, budget for the guest RAM, the allocated blocks of its base disk and the QEMU snapshot. All three are charged to the service that starts the test. The first x86_64 migration replay allocated 3 GiB to QEMU and was killed by its 4,600 MiB service cap. The serial log records the matching root identity but no transaction result. The subsequent replay uses a 2 GiB guest and the same signed inputs. See `foundation/release-mode-migration-x64-upgrade-memory-01`, receipt SHA-256 `f636bf42be7100a3190b30c5be61c31f8fdad6fe0b53e090d78ed89a6f8a6df7`.
 
+Set `VINIX_QEMU_AMD64_DISK_BUS=nvme` when running the x86_64 disk fixtures with a boot helper rebuilt from `tests/busybox/boot.v`. The guest must read the same ext2 image identity from the NVMe disk before reporting its result. The worker compiled the helper and verified that an unsupported bus fails before creating a boot directory. See `foundation/release-mode-migration-nvme-boot-tool-01`, receipt SHA-256 `54fb85d462983d1ffd845537687201822b14a4aa11b45d77c804586fad92c2a5`.
+
 Use the same signed feed for the downloadable X11 sidecar. Cold-install `vinix-release-desktop` into one client. Into a second client, cold-install both `vinix-release-desktop` and `vinix-release-x11` with the target font hooks enabled.
 
 ```sh
