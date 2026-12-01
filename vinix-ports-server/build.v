@@ -28,8 +28,13 @@ fn release_packages(row map[string]string, work string, keyring string) ![]Packa
 	portlib.require(release_token(name) && release_token(tag) && release_token(repo_name)
 		&& repo == 'vinix-ports/' + repo_name, 'invalid release entry: ${name} ${repo} ${tag}')!
 	base_url := 'https://github.com/${repo}/releases/download/${tag}/'
-	response := portlib.command(['curl', '-fsS', '--proto', '=https', '--retry', '2', '--max-time',
-		'30', 'https://api.github.com/repos/${repo}/releases/tags/${urllib.query_escape(tag)}'])!
+	endpoint := 'repos/${repo}/releases/tags/${urllib.query_escape(tag)}'
+	response := if os.getenv('GH_TOKEN') == '' {
+		portlib.command(['curl', '-fsS', '--proto', '=https', '--retry', '2', '--max-time', '30',
+			'https://api.github.com/${endpoint}'])!
+	} else {
+		portlib.command(['gh', 'api', '--hostname', 'github.com', endpoint])!
+	}
 	release := json2.decode[Release](response)!
 	portlib.require(release.tag_name == tag && !release.draft && !release.prerelease,
 		'${repo}: expected published release ${tag}')!
@@ -111,5 +116,5 @@ fn build(index string, certificate string, signer string, output string) ! {
 	os.write_file(os.join_path(stage, 'packages.json'), json2.encode(packages))!
 	os.chmod(stage, 0o755)!
 	portlib.require(!os.exists(destination) && !os.is_link(destination), 'feed already exists: ${destination}')!
-	os.mv(stage, destination, overwrite: false)!
+	os.rename(stage, destination)!
 }

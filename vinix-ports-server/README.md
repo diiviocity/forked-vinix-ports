@@ -13,6 +13,8 @@ This is the revision used by the `v-dev` port, which provides
 `v=0.5.2+20261124.98b382c`. Ports that need this revision or newer can depend
 on `v>=0.5.2+20261124.98b382c`. The feed builder also uses curl, GnuPG, bsdtar
 and `repo-add` from pacman 6 or 7.
+For larger indexes, set `GH_TOKEN` and install the GitHub CLI to use
+authenticated API requests. Package and signature downloads use public URLs.
 
 ```sh
 v -o /tmp/vinix-ports-server vinix-ports-server
