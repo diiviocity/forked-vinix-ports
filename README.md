@@ -21,6 +21,31 @@ The output identifies the source origin for each split binary package and
 the profiles that require it. The pinned older graphics stack is listed in
 `PROFILES.md`. The native recipes declare additional build-time dependencies.
 
+## Assemble the default release images
+
+1. Follow the [bootstrap order](BOOTSTRAP.md) and build the ports for each
+   target. Compare the resulting archives with the [source plan](PROFILES.md).
+2. Sign the selected archives and install two fresh clients per architecture.
+   Install `vinix-release-desktop` in the first and both release metapackages in
+   the second. Verify the complete installed version sets and the offline
+   feed against the source plan. [Feed and closure checks](tests/FEED.md)
+3. Use `tools/release-inputs.py` to prepare `amd64/` and `arm64/` for the same
+   Vinix source commit and release tag. Each directory contains an initramfs,
+   the X11 overlay, build information and checksums. [Input preparation](tests/FEED.md#assemble-release-inputs)
+
+Build and test both targets locally on the release worker. Set `prepared` to
+the directory containing the two prepared inputs.
+
+```sh
+"$vinix_checkout/scripts/deploy-iso.sh" --no-publish --arch=amd64,arm64 \
+    --ref="$vinix_commit" --tag="$release_tag" --ports-inputs="$prepared"
+```
+
+Verify both output ISOs against their prepared initramfs files and run the
+[guest X11 tests](tests/x11/README.md) on the final archives. The prepared
+images embed the feed's public signing key. Build public release inputs with
+the release signer's key and verify its fingerprint independently.
+
 ## Bootstrap a build root
 
 Use an ordinary user on x86-64 Linux with vpac's native Vile builder. The

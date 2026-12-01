@@ -188,6 +188,8 @@ The remaining x86_64 desktop staging directory and both completed desktop builde
 
 The AArch64 desktop disk, staged root and cold client are recoverable from `foundation/archived-native-desktop-arm64-01/desktop-guest.tar.zst`. The worker moved the archive to disk-backed storage as recorded in `foundation/offloaded-audit-bundles-04`, receipt SHA-256 `f35251f4fc53ea2a59f802ee610c9db4ffe419f2ddd0a04e283e4961e128bbee`. Restore the archive to the worker before extracting it from the project directory to recover the paths in `restore-paths`. The archive receipt SHA-256 is `c6547584b10663b6ce1b413b55e8045883630836d7547a981afc4fb82fad1693`.
 
+### Assemble release inputs
+
 For Vinix's release driver with `--ports-inputs` support, prepare one directory per architecture. Use a signed feed containing both desktop and X11, a cold desktop client, and a second client with X11 installed in addition to the same desktop versions. Pass a native layer built from the selected Vinix source revision and the release signer's independently obtained fingerprint.
 
 ```sh
