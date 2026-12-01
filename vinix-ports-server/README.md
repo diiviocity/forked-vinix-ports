@@ -14,7 +14,7 @@ This is the revision used by the `v-dev` port, which provides
 `repo-add` from pacman 6 or 7.
 
 ```sh
-v -gc none -o /tmp/vinix-ports-server vinix-ports-server
+v -o /tmp/vinix-ports-server vinix-ports-server
 /tmp/vinix-ports-server build index.tsv ports/vinix-keyring/vinix-release.asc \
   "$INDEX_SIGNER" /path/to/new-feed
 ```

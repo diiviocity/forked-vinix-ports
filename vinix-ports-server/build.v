@@ -1,6 +1,7 @@
 module main
 
 import json2
+import net.urllib
 import os
 import portlib
 
@@ -28,7 +29,7 @@ fn release_packages(row map[string]string, work string, keyring string) ![]Packa
 		&& repo == 'vinix-ports/' + repo_name, 'invalid release entry: ${name} ${repo} ${tag}')!
 	base_url := 'https://github.com/${repo}/releases/download/${tag}/'
 	response := portlib.command(['curl', '-fsS', '--proto', '=https', '--retry', '2', '--max-time',
-		'30', 'https://api.github.com/repos/${repo}/releases/tags/${tag}'])!
+		'30', 'https://api.github.com/repos/${repo}/releases/tags/${urllib.query_escape(tag)}'])!
 	release := json2.decode[Release](response)!
 	portlib.require(release.tag_name == tag && !release.draft && !release.prerelease,
 		'${repo}: expected published release ${tag}')!
@@ -43,13 +44,18 @@ fn release_packages(row map[string]string, work string, keyring string) ![]Packa
 		filename := '${name}-${tag}-${arch}.pkg.tar.zst'
 		url := urls[filename] or { continue }
 		signature := urls[filename + '.sig'] or { return error('${filename}: missing signature') }
-		portlib.require(url == base_url + filename && signature == url + '.sig',
+		portlib.require(url.starts_with('https://github.com/')
+			&& signature.starts_with('https://github.com/')
+			&& urllib.path_unescape(url)! == base_url + filename
+			&& urllib.path_unescape(signature)! == base_url + filename + '.sig',
 			'${filename}: unexpected asset URLs')!
 		path := os.join_path(work, filename)
-		for remote in [url, signature] {
+		for suffix, remote in {
+			'':     url
+			'.sig': signature
+		} {
 			portlib.run(['curl', '-fsSL', '--proto', '=https', '--proto-redir', '=https', '--retry',
-				'2', '--max-time', '900', '--output', os.join_path(work, remote.all_after_last('/')),
-				remote])!
+				'2', '--max-time', '900', '--output', path + suffix, remote])!
 		}
 		portlib.run(['gpgv', '--keyring', keyring, path + '.sig', path])!
 		meta := portlib.metadata(portlib.command(['bsdtar', '-xOf', path, '.PKGINFO'])!)
