@@ -34,6 +34,9 @@ graphite: optimizers.c graphite.o
 libgraphite.a: graphite.c
 	$(CC) -O2 -flto -fno-fat-lto-objects -c -o graphite-lto.o $<
 	$(AR) rcs $@ graphite-lto.o
+	gcc-ar t $@ | grep -Fx graphite-lto.o
+	gcc-ranlib $@
+	gcc-nm --defined-only $@ | grep -E '[[:space:]]T[[:space:]]fill_rows$$'
 
 optimizers: optimizers.c libgraphite.a
 	$(CC) -O2 -flto -o $@ $^
