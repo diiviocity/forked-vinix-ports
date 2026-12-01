@@ -126,6 +126,8 @@ Set `VINIX_QEMU_AMD64_DISK_BUS=nvme` when running the x86_64 disk fixtures with 
 
 The AMD64 sidecar and signed migration fixtures keep their original backing disks in `~/.local/state/vinix/ports-guest-evidence-20261201` on the maintainer's machine. Each compressed disk was expanded as a stream and matched to the original SHA-256. Check `restore.sha256`, whose SHA-256 is `e85120422a380d813e0f6452526f512f9e20fa867b9d89f10e06aa325c45a7c7`, then check the selected `*.archive.sha256`. Use `zstd -d --sparse "$archive" -o "$scratch_disk"` with the paths from `restore.tsv`. Apply the recorded file metadata and verify the restored disk against the original fixture receipt.
 
+The AMD64 SATA sidecar fixture passed all six compiler checks and verified the sidecar checksum. After 5,314 seconds, its ext2 snapshot showed 5,620 more inodes than the original backing disk. QEMU reached the 5,400-second deadline during extraction. The NVMe replay verified the same backing disk's checksum and ext2 format, then booted the same volume identity. The SATA timeout evidence is in `foundation/release-mode-migration-sata-sidecar-progress-01`, receipt SHA-256 `513b0c8848a62857d0c04a3df5f12b716b8f27a0c355a8b0704006dc114921ee`.
+
 Use the same signed feed for the downloadable X11 sidecar. Cold-install `vinix-release-desktop` into one client. Into a second client, cold-install both `vinix-release-desktop` and `vinix-release-x11` with the target font hooks enabled.
 
 ```sh
