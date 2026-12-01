@@ -117,6 +117,8 @@ The inventory for `iso-2026-11-28` used the pre-btop profile. It yielded 239 inp
 
 The worker compared the default ISOs and X11 archives for release `iso-2026-11-28` at Vinix revision `c34a6707e1d8d3a23d0b1bfe6e6dbb16290e4f75`. All four asset SHA-256 values match the release metadata. The six network, userland and X11 input scripts match the original inventory revision `a5825542` byte for byte. The two desktop script differences select a V compiler flag. The deploy script differences change the release text. Both published initramfs archives contain an empty `/lib/apk/db/installed` and the same nine names in `/etc/vinix-pkg/base-world`. [Published assets](https://github.com/vlang/vinix/releases/tag/iso-2026-11-28)
 
+The worker verified that the two extracted initramfs files match their original ISO members byte for byte, and reclaimed the space used by the extracted copies. Verify `iso-archives.sha256` and extract the original member with `bsdtar -xOf` when replaying the historical inventory. Restore each extracted file's checksum, mode and modification time from `restore.tsv`. See `foundation/recover-initramfs-from-original-iso-01`, receipt SHA-256 `7f5c78391a13e722c8e05a245cea9ef59143456e51f5a073f6e79153c148fc1c`.
+
 | Result for an Alpine package-version row | amd64 | arm64 |
 | --- | ---: | ---: |
 | At least one matching published file or symlink | 165 | 161 |
