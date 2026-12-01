@@ -10,8 +10,9 @@ or one architecture-independent build, each with a detached signature.
 Build from the repository root with V at
 [`98b382c5d2a1ed264d67a7d9da21c6db55a76c7e`](https://github.com/vlang/v/commit/98b382c5d2a1ed264d67a7d9da21c6db55a76c7e).
 This is the revision used by the `v-dev` port, which provides
-`v=0.5.2+20261124.98b382c`. The build step also uses curl, GnuPG, bsdtar and
-`repo-add` from pacman 6 or 7.
+`v=0.5.2+20261124.98b382c`. Ports that need this revision or newer can depend
+on `v>=0.5.2+20261124.98b382c`. The feed builder also uses curl, GnuPG, bsdtar
+and `repo-add` from pacman 6 or 7.
 
 ```sh
 v -o /tmp/vinix-ports-server vinix-ports-server
