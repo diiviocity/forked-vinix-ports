@@ -8,12 +8,11 @@ test "$(id -u)" = 0
 test "$(vpac o --quiet /usr/bin/pkg)" = vinix-pkg
 test "$(stat -c '%a' /usr/include/libiberty)" = 700
 
-pkg upgrade >/tmp/public-mode-upgrade.log 2>&1 || {
-    cat /tmp/public-mode-upgrade.log
-    exit 1
-}
-cat /tmp/public-mode-upgrade.log
-if grep -E '^error:|failed to run .*hook|scriptlet failed' /tmp/public-mode-upgrade.log; then
+log=/tmp/public-mode-upgrade.log
+set -o pipefail
+pkg upgrade 2>&1 | tee "$log"
+set +o pipefail
+if grep -E '^error:|failed to run .*hook|scriptlet failed' "$log"; then
     exit 1
 fi
 
