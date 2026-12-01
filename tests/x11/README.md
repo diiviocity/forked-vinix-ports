@@ -138,6 +138,15 @@ The 2 GiB AMD64 migration guest reached the 5,400-second QEMU deadline during th
 
 The refreshed AArch64 candidate kernel passed the seven-package upgrade in a 2 GiB virtio guest. The fixture verified each new version and signature validation record, checked the restored public directory modes, and read the compiler and X11 paths as `nobody`. See `foundation/release-mode-migration-guests-01/arm64`, receipt SHA-256 `6a1f22fcf9643d3ce96517729efe41850d3083872653de07b2fcd0456a2358b9`. Its backing disk is in the maintainer's archive directory above. Use `restore-arm64-upgrade.tsv` and `restore-arm64-upgrade.sha256`, whose SHA-256 is `41c743f9f7b9c2009c15369ef6e84170345a58a9619b9d235a8af904c5da09ae`.
 
+The AMD64 migration replay's 1,760,559,104-byte backing disk differs from the earlier backing disk in 673 blocks of 4 KiB. The maintainer's archive retains the earlier disk and a 197,380-byte compressed delta. Restoring from both inputs reproduced the new disk's SHA-256. In that archive directory, verify `restore-amd64-upgrade-replay.sha256` (SHA-256 `7621a3a06055d831191b1009273078f0bd07fdc7788bacd8748c63e8382518ac`) and each manifest it names. Use the paths and baseline digest from its TSV with this Bash pipeline. Apply the recorded metadata and compare the restored disk with its recorded SHA-256 before using it.
+
+```bash
+set -o pipefail
+zstd -dc "$base_archive" |
+    python3 disk-delta.py apply <(zstd -dc "$delta_archive") "$base_raw_sha256" |
+    dd of="$scratch_disk" bs=1M conv=sparse,excl
+```
+
 Use the same signed feed for the downloadable X11 sidecar. Cold-install `vinix-release-desktop` into one client. Into a second client, cold-install both `vinix-release-desktop` and `vinix-release-x11` with the target font hooks enabled.
 
 ```sh
@@ -151,6 +160,8 @@ The x86_64 release sidecar was assembled from a 70-package signed desktop client
 The AArch64 release sidecar was assembled from a 69-package signed desktop client and a fresh 138-package signed desktop and X11 client. The combined client had 20,059 owned paths and 553 target ELFs. The archive SHA-256 is `c3e1c0cdef2435f0cbc6996e679ce011e4da52bddacd49bc999fbe76d33e2178`. See `foundation/release-x11-sidecar-01/aarch64`, receipt SHA-256 `ac6565f0726c11466be58e85389f89aaed8f065e7ac40bf1d2b0764cf66f1ada`.
 
 The refreshed candidate sidecars passed `tools/bundle-x11.py --prepared` against both signed clients for each architecture. The verifier compared the uncompressed files, modes and links with the audited overlay and checked the compressed archive's SHA-256. The amd64 and arm64 archives contain 6,961 and 7,056 entries, respectively. Neither carries a package manager or a package database. See `foundation/release-mode-migration-final-x11-archive-01`, receipt SHA-256 `dae9774f2156e3b2837986e61cbcead5081138bcf50fea4c65ef6e562fa2bb38`.
+
+The worker also saved the final AArch64 sidecar fixture's backing disk under `foundation/release-mode-migration-arm-sidecar-archive-01`. The expanded archive matched the original raw disk checksum. Verify `receipts.sha256` (SHA-256 `5561a63aec82da13c7ab87fff2a92d655d8dae0ddd286408bf933b6f2f0935a5`), then use `zstd -d --sparse` to restore to the path in `restore-path.txt`. Apply the metadata from `raw-metadata.txt` and check `raw.sha256`.
 
 Both combined clients recorded `vpac` as the owner of `/usr/bin/vpac`, `xorg-server` as the owner of Xorg and `Xvfb-glx`, `mesa-glx-legacy` as the owner of `libGL.so.1` and the Xorg swrast driver, and `mesa` as the owner of `libEGL.so.1`. The per-path comparison with the published Alpine inputs is in `foundation/release-x11-required-owners-01`, receipt SHA-256 `64b3d192e523cd0408fc372762020265c658730f5e628f8c074c359e51fea5ea`.
 
