@@ -1,9 +1,10 @@
-; tools/keyring.py prepares this recipe using the distributor's public certificate.
+; tools/keyring.v prepares this recipe using the distributor's public certificate.
 defpkgbuild(vinix-keyring,
   #:pkgname, "vinix-keyring",
   #:pkgver, "@VERSION@",
   #:pkgrel, 1,
   #:pkgdesc, "Public certificate used to verify the Vinix package repository",
+  #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:any],
   #:url, "https://github.com/vlang/vinix",
   #:license, "0BSD",

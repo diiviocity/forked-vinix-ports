@@ -125,10 +125,10 @@ To run another package fixture in the same boot environment, use `boot ROOT ISO 
 
 ### Seed a fresh image with a distributor's verification key
 
-Provide a public OpenPGP certificate and its full fingerprint from the trusted release configuration. Choose a new numeric package version each time the public material changes. Prepare the source port in worker state, build it through Vile and install it into the new image using the builder's existing trusted keyring.
+For official releases, use [the Vinix release certificate](../ports/vinix-keyring/vinix-release.asc) and verify its full fingerprint against the trusted release configuration. Choose a new numeric package version each time the public material changes. Prepare the source port in worker state, build it through Vile and install it into the new image using the builder's existing trusted keyring.
 
 ```sh
-v run tools/keyring.v prepare "$public_certificate" "$trusted_fingerprint" "$version" "$work/vinix-keyring"
+v run tools/keyring.v prepare ports/vinix-keyring/vinix-release.asc "$trusted_fingerprint" "$version" "$work/vinix-keyring"
 vpac --native-build "$work/vinix-keyring/PKGBUILD.vile" "$work/keyring.manifest"
 # Include the archive listed in keyring.manifest when publishing the signed feed.
 feed install "$builder_keys" "$repo" x86_64 "$work/new-client" --fakeroot musl vinix-keyring

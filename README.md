@@ -67,6 +67,10 @@ input receipts and asset hashes. Its `receipts.sha256` has SHA-256
 
 Use an ordinary user on x86-64 Linux with vpac's native Vile builder. The
 tested vpac revision is `e7147c7fac0dc130fe03c7accf07c75a88188d3d`.
+When bootstrapping from that revision, apply
+[`vinix-packager.patch`](ports/vpac/vinix-packager.patch) to the host builder's
+source before compiling it. The patch reads the recipe's `#:packager` field
+and writes it into both `.PKGINFO` and `.BUILDINFO`.
 The first stages need GNU Make, GCC, binutils, patch, coreutils, sed, rsync, curl and
 bsdtar with bzip2 and zstd support. BusyBox's upstream Makefiles use the host
 shell and its bootstrap configuration uses Linux userspace headers. The test

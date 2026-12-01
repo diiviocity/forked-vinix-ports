@@ -1,0 +1,26 @@
+diff --git a/vmakepkg/native_archive.v b/vmakepkg/native_archive.v
+index 5bed2a2..f61b62f 100644
+--- a/vmakepkg/native_archive.v
++++ b/vmakepkg/native_archive.v
+@@ -42 +42,5 @@ fn native_archive(desc NativeRecipe, name string, version string, pkg_arch strin
+-	packager := os.getenv_opt('PACKAGER') or { 'vpac' }
++	packager := if desc.packager != '' {
++		desc.packager
++	} else {
++		os.getenv_opt('PACKAGER') or { 'vpac' }
++	}
+diff --git a/vmakepkg/native_meta.v b/vmakepkg/native_meta.v
+index 8e24c67..5175e03 100644
+--- a/vmakepkg/native_meta.v
++++ b/vmakepkg/native_meta.v
+@@ -7,0 +8 @@ pub:
++	packager   string
+@@ -44,0 +46 @@ fn native_description(m PackageMeta) !NativeRecipe {
++		packager:   if m.has('packager') { m.get('packager').as_string()! } else { '' }
+diff --git a/vmakepkg/recipe.v b/vmakepkg/recipe.v
+index 590628f..eb9f6fa 100644
+--- a/vmakepkg/recipe.v
++++ b/vmakepkg/recipe.v
+@@ -262 +262 @@ fn prim_defpkgbuild(mut vm scheme.VM, input []scheme.Value) !scheme.Value {
+-			'pkgdesc', 'url' {
++			'pkgdesc', 'url', 'packager' {

@@ -3,6 +3,7 @@ defpkgbuild(libbsd,
   #:pkgver, "0.12.2",
   #:pkgrel, 2,
   #:pkgdesc, "BSD library functions and development headers",
+  #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],
   #:url, "https://libbsd.freedesktop.org/",
   ; Upstream COPYING itemizes the BSD variants and additional notices by file.

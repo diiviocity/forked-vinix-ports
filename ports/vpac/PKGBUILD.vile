@@ -7,6 +7,7 @@ defpkgbuild(vpac,
   #:pkgver, "1.0.0",
   #:pkgrel, 2,
   #:pkgdesc, "Vinix package manager and native Vile package builder",
+  #:packager, "diviocity <diviocity@vlang.io>",
   #:arch, [#:x86-64, #:aarch64],
   #:url, "https://gitly.divio.city/me/vpac",
   #:license, "GPL-3.0-only",
@@ -18,15 +19,18 @@ defpkgbuild(vpac,
              "nspkg::git+https://gitly.divio.city/me/nspkg.git#commit=c01b0795d1db56c7bce2539b2c46b110637fdc1a",
              "stutter::git+https://gitly.divio.city/me/stutter.git#commit=29b47cb4b818f95a5308d3c086bd7933b7c176bd",
              "vile::git+https://git.vorelabs.dev/diviocity/vile.git#commit=76646891b77a3d5c6af4a1e42b122cd61dc1654b",
-             "config.vile.in", "check-config.py", "vinix-landlock.patch"],
+             "config.vile.in", "check-config.py", "vinix-landlock.patch", "vinix-packager.patch"],
   #:sha256sums, ["SKIP", "SKIP", "SKIP", "SKIP", "da473de43c4b1232145dee708df4762a1b26f930bb5693053b19a763df462bf4",
                  "eb72a7f3ce972cfe0b653984324332cf119d778e723d7e659b3a49494cc883ea",
-                 "7c0e1262f5d7b65a1c95b4efb5ea00e2fab9f0ef4f27b304f359858e564aa212"],
+                 "7c0e1262f5d7b65a1c95b4efb5ea00e2fab9f0ef4f27b304f359858e564aa212",
+                 "bfad2cc1d51fede6777f3ca79bb36a5f62a18f8733da5bb05e03abb8d6663854"],
   #:prepare, fn() {
     run("mkdir", "modules")
     run("mv", "nspkg", "stutter", "vile", "modules/")
     run("patch", "--batch", "--fuzz=0", "-d", "modules/nspkg", "-p1", "-i",
         string-append(srcdir(), "/vinix-landlock.patch"))
+    run("patch", "--batch", "--fuzz=0", "-d", "vpac-src", "-p1", "-i",
+        string-append(srcdir(), "/vinix-packager.patch"))
     run("cp", "config.vile.in", "config.vile")
     run("sed", "-i", string-append("s/@ARCH@/", arch, "/g"), "config.vile")
   },
