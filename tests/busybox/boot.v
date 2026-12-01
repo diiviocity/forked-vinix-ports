@@ -1,6 +1,7 @@
 // v run tests/busybox/boot.v INSTALLED_ROOT VINIX_ISO NEW_OUTPUT_DIRECTORY [MODE]
 // For ARM provide AARCH64_EFI_CODE and AARCH64_EFI_VARS, and CROSS_COMPILE for a cross GCC.
 // Set VINIX_QEMU_AMD64_DISK_BUS=nvme to use an NVMe disk for x86_64 fixtures.
+// Set VINIX_QEMU_VCPUS=1 to reproduce a single-vCPU guest.
 module main
 
 import crypto.sha256
@@ -36,6 +37,12 @@ fn boot_image(root string, iso string, output string, mode string, fixture strin
 	}
 	if memory <= 0 {
 		return error('VINIX_QEMU_MEMORY_MIB must be a positive integer in MiB')
+	}
+	vcpus := strconv.atoi(os.getenv_opt('VINIX_QEMU_VCPUS') or { '2' }) or {
+		return error('VINIX_QEMU_VCPUS must be a positive integer')
+	}
+	if vcpus <= 0 {
+		return error('VINIX_QEMU_VCPUS must be a positive integer')
 	}
 	musl := mode in ['--musl', '--aarch64-musl']
 	machine := if arm { 'aarch64' } else { 'x86_64' }
@@ -155,8 +162,8 @@ fn boot_image(root string, iso string, output string, mode string, fixture strin
 			emulator << ['-drive', 'if=ide,' + drive]
 		}
 	}
-	emulator << ['-accel', acceleration, '-cpu', cpu, '-m', memory.str(), '-smp', '2', '-nic',
-		'none', '-display', 'none', '-monitor', 'none', '-serial', 'file:' + log, '-no-reboot']
+	emulator << ['-accel', acceleration, '-cpu', cpu, '-m', memory.str(), '-smp', vcpus.str(),
+		'-nic', 'none', '-display', 'none', '-monitor', 'none', '-serial', 'file:' + log, '-no-reboot']
 	run(['timeout', '${deadline}s', ...emulator])!
 	lines := os.read_lines(log)!.map(it.trim_space())
 	if disk != '' {
