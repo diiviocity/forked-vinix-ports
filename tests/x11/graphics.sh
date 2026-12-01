@@ -11,7 +11,7 @@ finish() {
         if [ -f /tmp/xvfb-glx.log ]; then cat /tmp/xvfb-glx.log; fi
     fi
     if [ -n "$server" ]; then kill "$server" 2>/dev/null || true; fi
-    /sbin/poweroff -f
+    if [ "$(id -u)" = 0 ]; then /sbin/poweroff -f; fi
 }
 trap finish EXIT
 
