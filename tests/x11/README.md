@@ -114,6 +114,10 @@ The refreshed test-signed feeds contain 152 packages per architecture, with only
 
 The worker reclaimed about 990 MiB of download cache after matching every archive to its signed feed digest. The per-architecture reference tables retain the original cache modes, timestamps and archive paths. See `foundation/release-public-mode-root-cache-reuse-02`, receipt SHA-256 `ab5cf4b30a4784605aafda6010ecdfe78234922477b54aae50dcfd35c3418ce9`.
 
+An in-place update from the first test feed installed all six signed packages. It fixed the compiler file modes and retained 11 restrictive directories on x86_64 and seven on AArch64. The `vinix-pkg` upgrade hook restores access to the affected public directories when they still have mode 0700. See `foundation/release-public-mode-upgrade-01`, receipt SHA-256 `9342f3a232a4b73d38686d7caeb4f0db0e1a8e9817f46b8a4f4e7e63eeaa937c`.
+
+The refreshed feed adds `vinix-pkg` 1.0.0-2 on both architectures. On x86_64, `tests/public-mode-upgrade.py` installed the seven signed updates onto a disposable copy of the original 138-package desktop-plus-X11 client. libalpm ran the hook, and the audit reported zero inaccessible paths in `/usr` and `/etc/X11`, down from 138. See `foundation/release-mode-migration-feed-01` and `foundation/release-mode-migration-host-01`, receipt SHA-256 `c8f6aa4041a25457f6fe433204df66c5c5adc0904599c7a5ed62ae15d62ffd2a` and `da93252dbc9f1ecfd8ee587bb5fa9ba3fee77827c1f3fe819743c34d94423a45`.
+
 Use the same signed feed for the downloadable X11 sidecar. Cold-install `vinix-release-desktop` into one client. Into a second client, cold-install both `vinix-release-desktop` and `vinix-release-x11` with the target font hooks enabled.
 
 ```sh

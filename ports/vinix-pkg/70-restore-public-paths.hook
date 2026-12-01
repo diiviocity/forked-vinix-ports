@@ -1,0 +1,9 @@
+[Trigger]
+Operation = Upgrade
+Type = Package
+Target = vinix-pkg
+
+[Action]
+Description = Restoring public compiler and X11 directory access
+When = PostTransaction
+Exec = /usr/libexec/vinix-restore-public-paths

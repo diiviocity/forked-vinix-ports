@@ -1,17 +1,24 @@
 defpkgbuild(vinix-pkg,
   #:pkgname, "vinix-pkg",
   #:pkgver, "1.0.0",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "Vinix pkg command for the vpac package repository",
   #:arch, [#:any],
   #:url, "https://github.com/vlang/vinix",
   #:license, "0BSD",
   #:depends, ["busybox", "vpac>=1.0.0-2"],
-  #:source, ["pkg"],
-  #:sha256sums, ["35a291f69a5965bbbbcd4692eea6db4db746324760a46f8fcc8b78f5798858cf"],
+  #:source, ["pkg", "70-restore-public-paths.hook", "restore-public-paths"],
+  #:sha256sums, ["35a291f69a5965bbbbcd4692eea6db4db746324760a46f8fcc8b78f5798858cf",
+                 "317586b314942658a13d69fdfbb92688aa638e1d20c588cff7edbf05d497d573",
+                 "26a9292a251cc71578977a2971ea3f691b5a3ead25987ac59b892a4ec568694e"],
   #:check, fn() {
     run("sh", "-n", "pkg")
+    run("sh", "-n", "restore-public-paths")
   },
   #:package, fn() {
     run("install", "-Dm755", "pkg", string-append(pkgdir(), "/usr/bin/pkg"))
+    run("install", "-Dm644", "70-restore-public-paths.hook",
+        string-append(pkgdir(), "/usr/share/libalpm/hooks/70-restore-public-paths.hook"))
+    run("install", "-Dm755", "restore-public-paths",
+        string-append(pkgdir(), "/usr/libexec/vinix-restore-public-paths"))
   })

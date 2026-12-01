@@ -1,0 +1,22 @@
+#!/bin/sh
+# SPDX-License-Identifier: 0BSD
+set -eu
+
+case "$(/bin/busybox uname -m)" in
+    x86_64) triplet=/usr/x86_64-linux-musl ;;
+    aarch64) triplet=/usr/aarch64-linux-musl ;;
+    *) exit 0 ;;
+esac
+
+# These public directories were installed with the build worker's private umask.
+for path in "$triplet" "$triplet/bin" "$triplet/lib" "$triplet/lib/ldscripts" \
+    /usr/include/libiberty /usr/lib/bfd-plugins /usr/lib64 \
+    /usr/include/xorg /usr/lib/cmake/FreeGLUT /etc/X11/xinit \
+    /usr/lib/xorg/modules/drivers /usr/lib/xorg/modules/extensions /usr/lib/xorg/modules/input
+do
+    [ -d "$path" ] || continue
+    [ "$(/bin/busybox readlink -f "$path")" = "$path" ] || continue
+    if [ "$(/bin/busybox stat -c '%a' "$path")" = 700 ]; then
+        /bin/busybox chmod 755 "$path"
+    fi
+done
