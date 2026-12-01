@@ -213,7 +213,11 @@ The matching arm64 inputs passed with a 69-package installed desktop and 152 sig
 
 The worker stores each prepared input directory in `inputs.sqfs`. It compared every file byte for byte with the original on a read-only mount and rechecked `inputs/SHA256SUMS` before freeing the raw copies. To replay without a mount, verify `compact-filesystem.sha256`, unpack the image with `unsquashfs -d "$output" inputs.sqfs`, and verify `SHA256SUMS` in the extracted directory. The compact storage receipt SHA-256 values are `66f093bc6d841c3d2593b02307fa7039551b249cedc1d5d314ae5c3486b624e0` for amd64 and `043fee4d6dea91c3c277dc62ee28cfe95c4c8ce5aa4431fe7a03587efef3bc61` for arm64.
 
+Both full release ISOs passed the streamed comparison against their respective prepared initramfs files, including the image identifiers. The candidate manifest lists SHA-256 `57f8d17a7bcbd675113b121e9f2234954b6c8c0cef7de226e702e22423882515` for `vinix-amd64.iso` and `c918af6fa4006eddd44ba6eaf69f66f79b4b7351c22c9c95f2b95cbf0df4d3f4` for `vinix-arm64.iso`. See `foundation/ports-candidate-embedded-inputs-01`, receipt SHA-256 `9dc3c348677731c6fea75093f39453b3961d4d08c008363a48458c925d34b75f`.
+
 The AArch64 sidecar preflight used the release driver's SDK extraction list and a signed Vinix musl and GCC SDK to build the static iOS runner from Vinix commit `01665ff6`. The worker reused the cross-compiled mbed TLS archive for the final link. The runner's four ELF load segments passed the 16 KiB congruence check, and `qemu-aarch64` ran `run-ios --help`. See `foundation/ports-candidate-ios-sdk-01`, receipt SHA-256 `b5130a6c933a169dfbd3951e3f015be9bbefd6143f368c7e8813f2e3ee3f83ba`.
+
+The release driver built the final arm64 runtime with the SDK from the prepared initramfs. The worker verified the asset's checksum, static ELF linkage and 16 KiB segment congruence, and ran its `--help` through QEMU user mode. See `foundation/ports-candidate-ios-output-01`, receipt SHA-256 `6311034fef24a706e9f7a57f3d08c6a7f54543e2d11b428b0a9884e1aa24e1cb`.
 
 The candidate release worktree built and linked both Vinix kernels with the Makefile from `6e4cb463`, using two compile jobs. The worker checked the two ELF machine types and hashed both binaries before ISO assembly. See `foundation/ports-candidate-kernels-01`, receipt SHA-256 `deef1918e5124396283aa9ac23ca1e0f8e461d2618d878b7da46b812d463e9b2`.
 
