@@ -1,7 +1,7 @@
 defpkgbuild(xinit,
   #:pkgname, "xinit",
   #:pkgver, "1.4.2",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "X.Org initialisation program",
   #:arch, [#:x86-64, #:aarch64],
   #:license, "MIT AND GPL-2.0-or-later",
@@ -25,4 +25,6 @@ defpkgbuild(xinit,
     run("install", "-m755", "vinix-startx", string-append(pkgdir(), "/usr/bin/startx"))
     run("install", "-Dm644", "xinit-1.4.2/COPYING",
         string-append(pkgdir(), "/usr/share/licenses/xinit/COPYING"))
+    run("find", string-append(pkgdir(), "/etc"), string-append(pkgdir(), "/usr"),
+        "-type", "d", "-exec", "chmod", "755", "{}", "+")
   })

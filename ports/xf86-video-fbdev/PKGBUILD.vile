@@ -1,7 +1,7 @@
 defpkgbuild(xf86-video-fbdev,
   #:pkgname, "xf86-video-fbdev",
   #:pkgver, "0.5.1",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "Vinix Xorg framebuffer driver",
   #:arch, [#:x86-64, #:aarch64],
   #:license, "MIT",
@@ -33,4 +33,5 @@ defpkgbuild(xf86-video-fbdev,
     run("make", "install", "moduledir=/usr/lib/xorg/modules", string-append("DESTDIR=", pkgdir()))
     run("find", pkgdir(), "-name", "*.la", "-delete")
     run("install", "-Dm644", "xf86-video-fbdev-0.5.1/COPYING", string-append(pkgdir(), "/usr/share/licenses/xf86-video-fbdev/COPYING"))
+    run("find", string-append(pkgdir(), "/usr"), "-type", "d", "-exec", "chmod", "755", "{}", "+")
   })

@@ -17,7 +17,7 @@ check-tool := fn(dir, name, args) {
 defpkgbuild(binutils,
   #:pkgname, "binutils",
   #:pkgver, "2.43.1",
-  #:pkgrel, if string=?(arch, "aarch64") { 4 } else { 3 },
+  #:pkgrel, 5,
   #:pkgdesc, "GNU assembler, linker, and binary utilities for Vinix",
   #:arch, [#:x86-64, #:aarch64],
   #:url, "https://www.gnu.org/software/binutils/",
@@ -111,4 +111,5 @@ defpkgbuild(binutils,
       }, list("i386pe", "i386pep"))
     }
     run("install", "-Dm644", "binutils-2.43.1/COPYING3", string-append(pkgdir(), "/usr/share/licenses/binutils/COPYING3"))
+    run("find", string-append(pkgdir(), "/usr"), "-type", "d", "-exec", "chmod", "755", "{}", "+")
   })

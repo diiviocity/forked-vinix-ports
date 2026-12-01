@@ -1,7 +1,7 @@
 defpkgbuild(freeglut,
   #:pkgname, "freeglut",
   #:pkgver, "3.4.0",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "OpenGL Utility Toolkit for X11",
   #:arch, [#:x86-64, #:aarch64],
   #:url, "https://freeglut.sourceforge.net/",
@@ -25,4 +25,5 @@ defpkgbuild(freeglut,
     run("test", "-s", string-append(pkgdir(), "/usr/lib/pkgconfig/glut.pc"))
     run("ln", "-s", "glut.pc", string-append(pkgdir(), "/usr/lib/pkgconfig/freeglut.pc"))
     run("install", "-Dm644", "freeglut-3.4.0/COPYING", string-append(pkgdir(), "/usr/share/licenses/freeglut/COPYING"))
+    run("find", string-append(pkgdir(), "/usr"), "-type", "d", "-exec", "chmod", "755", "{}", "+")
   })

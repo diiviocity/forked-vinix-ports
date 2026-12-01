@@ -1,7 +1,7 @@
 defpkgbuild(xorg-server,
   #:pkgname, "xorg-server",
   #:pkgver, "21.1.16",
-  #:pkgrel, 1,
+  #:pkgrel, 2,
   #:pkgdesc, "Vinix Xorg server and GLX-enabled Xvfb",
   #:arch, [#:x86-64, #:aarch64],
   #:license, "MIT",
@@ -40,4 +40,5 @@ defpkgbuild(xorg-server,
     run("rm", "-f", string-append(pkgdir(), "/usr/share/man/man1/Xvfb.1"))
     run("find", pkgdir(), "-name", "*.la", "-delete")
     run("install", "-Dm644", "xorg-server-21.1.16/COPYING", string-append(pkgdir(), "/usr/share/licenses/xorg-server/COPYING"))
+    run("find", string-append(pkgdir(), "/usr"), "-type", "d", "-exec", "chmod", "755", "{}", "+")
   })
