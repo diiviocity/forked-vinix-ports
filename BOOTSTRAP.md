@@ -231,6 +231,8 @@ The worker checked 169 repeated package archives against the combined feed's sel
 
 The compressed bootstrap roots and completed graphics boot media moved to disk-backed storage. The move recovered about 941 MiB on the worker. Before restoring either archive, use the location, checksum, original mode and modification time recorded in `foundation/offloaded-audit-bundles-07`, receipt SHA-256 `c05913bd908b2df6884188734e58ec1fedb4d565d0abc8060c8d0ee6d4069de4`.
 
+Moving the verified LLVM 19 SDK scratch archive recovered a further 306 MiB for ISO assembly. Its restoration details are in `foundation/offloaded-audit-bundles-08`, receipt SHA-256 `a3084993ed1c69bdbe52472e0fdc859cd89281e6d6cb351503f82f6d05ec66b2`.
+
 An eight-package x86_64 guest tested the BusyBox wget applet and its separately packaged TLS helper. It rejected an unknown certificate, retrieved the expected bytes after installing the local CA, and rejected the same certificate for a different hostname. The guest fixture is `tests/userland/wget.sh`. The worker keeps the install, audit and serial hashes in `foundation/wget-guest-x86_64-01/receipts.sha256`, SHA-256 `5872d1467ee2594b9305bed5fa1ceb084c8c3fde4ebccb0539db25d02b3849f9`.
 
 The same BusyBox HTTPS fixture passed on AArch64 with ten signed packages. The worker audited 881 owned files and links and 17 target ELFs, then verified the guest's successful transfers and both certificate rejections. See `arm/abi16/guest-wget-01`, receipt SHA-256 `25e08a986215206139f731b20d7bf22038bc606658d8ca7cf44472f4e6ae150b`.
