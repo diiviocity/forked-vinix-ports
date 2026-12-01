@@ -75,11 +75,11 @@ jobs:
 
       - name: Install host build tools
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
             bison build-essential bzip2 curl fakeroot flex gawk git gnupg \
             libarchive-dev libarchive-tools libcurl4-openssl-dev libgc-dev \
-            libgpg-error-dev libgpgme-dev libseccomp-dev libssl-dev linux-libc-dev \
+            libgpg-error-dev libgpgme-dev libseccomp-dev libssl-dev linux-libc-dev makepkg \
             openssl pacman-package-manager patch perl python3 rsync xz-utils zstd
 
       - name: Download the shared host tool sources
