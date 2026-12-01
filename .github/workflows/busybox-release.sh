@@ -135,7 +135,7 @@ upload_draft() {
   jq -e --args '
     .assets as $assets | $ARGS.positional as $names |
     all($assets[]; .name as $name | $names | index($name) != null)
-  ' current.json "${assets[@]}" >/dev/null
+  ' "${assets[@]}" < current.json >/dev/null
   for name in "${assets[@]}"; do
     existing="$(asset_digest "$name")"
     digest="$(sha256sum -- "$name" | cut -d ' ' -f1)"
