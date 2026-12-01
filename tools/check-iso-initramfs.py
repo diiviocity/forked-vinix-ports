@@ -14,6 +14,16 @@ CHUNK_SIZE = 1024**2
 IDENTITY = "./.vinix-image-id"
 
 
+class PrefixedReader:
+    def __init__(self, prefix, stream):
+        self.prefix = prefix
+        self.stream = stream
+
+    def read(self, size):
+        prefix, self.prefix = self.prefix[:size], self.prefix[size:]
+        return prefix + self.stream.read(size - len(prefix))
+
+
 def require_end_of_archive(stream):
     if stream.read(2 * BLOCK_SIZE) != bytes(2 * BLOCK_SIZE):
         raise ValueError("missing tar end marker")
@@ -22,8 +32,8 @@ def require_end_of_archive(stream):
             raise ValueError("unexpected data after the tar end marker")
 
 
-def check_payload(prepared, embedded):
-    with prepared.open("rb") as expected, embedded.open("rb") as compressed:
+def check_stream(prepared, compressed):
+    with prepared.open("rb") as expected:
         checksum = hashlib.file_digest(expected, "sha256").hexdigest()
         identity = checksum[:16].encode()
         expected.seek(0)
@@ -36,12 +46,11 @@ def check_payload(prepared, embedded):
         require_end_of_archive(expected)
         expected.seek(0)
 
-        header = compressed.read(10)
         comment = b"vinix-image-id=" + identity + b"\0"
-        if header[:4] != b"\x1f\x8b\x08\x10" or compressed.read(len(comment)) != comment:
+        header = compressed.read(10 + len(comment))
+        if header[:4] != b"\x1f\x8b\x08\x10" or header[10:] != comment:
             raise ValueError("ISO gzip header has the wrong image identity")
-        compressed.seek(0)
-        with gzip.GzipFile(fileobj=compressed) as actual:
+        with gzip.GzipFile(fileobj=PrefixedReader(header, compressed)) as actual:
             remaining = payload_end
             while remaining:
                 chunk = expected.read(min(CHUNK_SIZE, remaining))
@@ -55,6 +64,21 @@ def check_payload(prepared, embedded):
                 raise ValueError("ISO tar has the wrong image identity")
             require_end_of_archive(actual)
     return checksum
+
+
+def check_payload(prepared, embedded):
+    with embedded.open("rb") as compressed:
+        return check_stream(prepared, compressed)
+
+
+def verify_iso_stream(prepared, iso):
+    with subprocess.Popen(["bsdtar", "-xOf", iso.resolve(), "boot/initramfs.tar.gz"],
+                          stdout=subprocess.PIPE) as extraction:
+        with extraction.stdout as compressed:
+            checksum = check_stream(prepared, compressed)
+        if extraction.wait():
+            raise ValueError("could not read the ISO initramfs")
+        return checksum
 
 
 def verify_iso(prepared, iso):
@@ -72,9 +96,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("prepared", type=Path, help="audited uncompressed initramfs.tar")
     parser.add_argument("iso", type=Path, help="assembled Vinix release ISO")
+    parser.add_argument("--stream", action="store_true", help="read the ISO member with bsdtar without a temporary file")
     args = parser.parse_args()
     try:
-        checksum = verify_iso(args.prepared, args.iso)
+        verify = verify_iso_stream if args.stream else verify_iso
+        checksum = verify(args.prepared, args.iso)
     except (OSError, EOFError, ValueError, tarfile.TarError) as error:
         parser.exit(1, f"{args.iso}: {error}\n")
     print(f"{checksum}  prepared initramfs verified in {args.iso}")

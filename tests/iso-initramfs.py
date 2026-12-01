@@ -1,6 +1,7 @@
 import gzip
 import hashlib
 import io
+import os
 from pathlib import Path
 import runpy
 import tarfile
@@ -48,6 +49,14 @@ class EmbeddedInitramfs(unittest.TestCase):
     def test_exact_package_bytes_and_identity(self):
         self.write_embedded()
         self.assertEqual(CHECKER["check_payload"](self.prepared, self.embedded), self.checksum)
+
+    def test_reads_gzip_from_a_pipe(self):
+        self.write_embedded()
+        read_fd, write_fd = os.pipe()
+        with os.fdopen(read_fd, "rb") as reader:
+            with os.fdopen(write_fd, "wb") as writer:
+                writer.write(self.embedded.read_bytes())
+            self.assertEqual(CHECKER["check_stream"](self.prepared, reader), self.checksum)
 
     def test_rejects_changed_payload_with_original_identity(self):
         self.write_embedded(changed=True)

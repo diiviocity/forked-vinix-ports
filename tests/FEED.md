@@ -164,6 +164,8 @@ Use `$output/initramfs.tar` as `VINIX_AMD64_INITRAMFS` or `VINIX_AARCH64_INITRAM
 
 Run `python3 tools/check-iso-initramfs.py "$output/initramfs.tar" "$iso"` against each assembled ISO before accepting its release evidence. The checker compares the embedded tar payload byte for byte with the audited input and verifies the image identity that the ISO builder writes into the gzip header and appends to the tar. Run `python3 tests/iso-initramfs.py` to exercise rejection of altered payloads, wrong identities and added tar entries.
 
+Use `--stream` on a worker with `bsdtar` to verify the compressed ISO member without extracting a temporary copy. The same byte and identity checks apply, including when the ISO member arrives through a pipe.
+
 Both architecture-specific Vinix builders assembled test ISOs with the small, signed seed fixtures and the candidate kernels. The checker verified both embedded initramfs files and rejected the x86_64 ISO when given the AArch64 input. See `foundation/ports-candidate-iso-payload-proof-01`, receipt SHA-256 `cec4ae5654fe6a4c9967fd4d6e45ccf654c11902a0c16fa81eb3ab616037b2be`.
 
 For the private x86_64 desktop preview, the worker used the candidate kernel and source-built desktop layer, audited 70 installed packages, and verified the signatures and recipe coverage of 152 seed archives. The ISO payload matched the staged initramfs byte for byte, and a live QEMU KVM boot rendered the desktop at 1024×768 with 35 sampled colors. See `foundation/vpac-preview-amd64-01`, receipt SHA-256 `abf20c0c661261dd4e2950a998ace2717b8151a8980d184226aae321adc2311b`. The preview uses the worker's test signer.
