@@ -27,7 +27,14 @@ fn main() {
 fn command() ! {
 	args := os.args[1..]
 	if args.len == 5 && args[0] == 'build' {
+		if args[3] == '' || args[3].starts_with('-') {
+			return error('set the index signing key fingerprint')
+		}
 		build(args[1], args[2], args[3], args[4])!
+		return
+	}
+	if args.len == 4 && args[0] == 'build-unsigned' {
+		build(args[1], args[2], '', args[3])!
 		return
 	}
 	if args.len == 2 && args[0] == 'serve' {
@@ -38,5 +45,6 @@ fn command() ! {
 		return
 	}
 	return error('usage: vinix-ports-server build INDEX.tsv PACKAGE_CERT.asc INDEX_SIGNER NEW_FEED\n' +
+		'       vinix-ports-server build-unsigned INDEX.tsv PACKAGE_CERT.asc NEW_FEED\n' +
 		'       vinix-ports-server serve FEED')
 }
