@@ -120,6 +120,8 @@ The refreshed feed adds `vinix-pkg` 1.0.0-2 on both architectures. On x86_64, `t
 
 The refreshed feed passed clean installs of the desktop profile on both architectures, with 70 packages on x86_64 and 69 on AArch64. Each desktop-plus-X11 install validated 138 signed packages and indexed 335 bitmap fonts. The ownership and target ELF audit matched before and after the worker copied each verified client from scratch storage. See `foundation/release-mode-migration-cold-roots-01`, receipt SHA-256 `e0fc295d07a72cbb59117679f26f975477ad9e97ca9397f29085fc7daffc58f5`.
 
+When using `tests/disk-root.py --disk-directory` with tmpfs, budget for the guest RAM, the allocated blocks of its base disk and the QEMU snapshot. All three are charged to the service that starts the test. The first x86_64 migration replay allocated 3 GiB to QEMU and was killed by its 4,600 MiB service cap. The serial log records the matching root identity but no transaction result. The subsequent replay uses a 2 GiB guest and the same signed inputs. See `foundation/release-mode-migration-x64-upgrade-memory-01`, receipt SHA-256 `f636bf42be7100a3190b30c5be61c31f8fdad6fe0b53e090d78ed89a6f8a6df7`.
+
 Use the same signed feed for the downloadable X11 sidecar. Cold-install `vinix-release-desktop` into one client. Into a second client, cold-install both `vinix-release-desktop` and `vinix-release-x11` with the target font hooks enabled.
 
 ```sh
