@@ -1,0 +1,50 @@
+; This is also the compiler revision used to build vinix-ports-server.
+revision := "98b382c5d2a1ed264d67a7d9da21c6db55a76c7e"
+version := "0.5.2+20261124.98b382c"
+tree := string-append("v-", revision)
+selected-arch := get-environment-variable("VPAC_TARGET_ARCH")
+host-arch := if memq(string->symbol("aarch64"), features()) { "aarch64" } else { "x86_64" }
+arch := if string?(selected-arch) { selected-arch } else { host-arch }
+v-arch := if string=?("aarch64", arch) { "arm64" } else { "x64" }
+run-target := if string=?(arch, host-arch) { list() } else { list(string-append("qemu-", arch)) }
+
+defpkgbuild(v-dev,
+  #:pkgname, "v-dev",
+  #:pkgver, version,
+  #:pkgrel, 1,
+  #:pkgdesc, "V compiler, standard library and development tools",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://vlang.io/",
+  #:license, "MIT",
+  #:depends, ["gcc", "binutils", "linux-headers", "musl", "gc"],
+  #:provides, [string-append("v=", version)],
+  #:conflicts, ["v"],
+  #:source, [string-append(tree, ".tar.gz::https://codeload.github.com/vlang/v/tar.gz/", revision),
+             "smoke.v"],
+  #:sha256sums, ["496abc87948f1201881ff5920b539cbad586d8984be04340b976ca9634a0540b",
+                "18f68dae1b9f94dad266dc6dd48ab0bbd9ba3a2c118eb570fe04a50ebf16a7bb"],
+  #:build, fn() {
+    ; Keep the hosted Linux/musl runtime and let V compile its native C helpers.
+    run("v", "-new-compiler", "-no-memory-limit",
+        "-os", "linux", "-arch", v-arch, "-musl", "-cc", "vinix-cc",
+        "-gc", "none", "-no-parallel", "-d", "v3_no_parallel", "-d", "no_backtrace",
+        "-cflags", "-static -O1", "-ldflags", "-latomic",
+        "-o", string-append(tree, "/v"), string-append(tree, "/cmd/v"))
+  },
+  #:check, fn() {
+    tool := string-append(tree, "/v")
+    apply(run, append(run-target, list(tool, "version")))
+    apply(run, append(run-target, list(tool, "-no-parallel", "-check", "smoke.v")))
+  },
+  #:package, fn() {
+    dest := string-append(pkgdir(), "/usr/lib/vlang")
+    run("install", "-d", dest, string-append(pkgdir(), "/usr/bin"))
+    run("install", "-m755", string-append(tree, "/v"), string-append(dest, "/v"))
+    for-each(fn(dir) {
+      run("cp", "-R", string-append(tree, "/", dir), dest)
+    }, list("vlib", "thirdparty", "cmd"))
+    run("install", "-m644", string-append(tree, "/v.mod"), string-append(tree, "/GNUmakefile"), dest)
+    run("ln", "-s", "../lib/vlang/v", string-append(pkgdir(), "/usr/bin/v"))
+    run("install", "-Dm644", string-append(tree, "/LICENSE"), string-append(pkgdir(), "/usr/share/licenses/v-dev/LICENSE"))
+  })
