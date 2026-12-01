@@ -228,6 +228,8 @@ All 24 fixed-address GCC program paths started directly in each client. The vers
 
 The AArch64 desktop and desktop-plus-X11 clients also passed the loader check for 150 and 190 executables in QEMU user mode. The worker generated the program lists with `tests/exec-linkage.py --fixture` and ran each client’s musl loader with QEMU’s `-L` set to that client root. See `foundation/release-final-arm64-linkage-02`, receipt SHA-256 `2c27ea80fd2fe0978cb4a3eee7019f8655c44b519c92f46fa3c88cf1c3aa60a0`.
 
+On the refreshed signed roots, the same loader checks relocated 150 dynamic executables in each desktop profile and 190 in each desktop-plus-X11 profile. See `foundation/release-mode-migration-linkage-01`, receipt SHA-256 `f0156b485e0fe917d428559cdb89758c4da75605cd771c8d3f17641dd11dea79`.
+
 The final x86_64 desktop client passed the expanded `tests/toolchain/Makefile` LTO fixture. It ran `gcc-ar`, `gcc-ranlib` and `gcc-nm` on an archive containing an LTO-only object, verified the archive member and `fill_rows` symbol, then linked and ran the program. See `foundation/release-final-amd64-gcc-wrappers-01`, receipt SHA-256 `1586a6eb39c3ba58f141a1845bd9197cdf5f1afdee5e7b9cc5c9213041d957e6`.
 
 The AArch64 `gcc-ar` probe requires a full guest check. In QEMU user mode with `-L`, `newfstatat` found the packaged LTO plugin, then `faccessat` returned `ENOENT` for the same path. The probe saved both calls and the installed plugin checksum. See `foundation/release-final-arm64-gcc-wrapper-path-01`, receipt SHA-256 `7f906221129b4798c60f84052b0ef18f36e6ab25a138a735849555930ab0e576`.

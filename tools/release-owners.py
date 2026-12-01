@@ -101,8 +101,22 @@ def relocated(row, path, arch, versions):
         return "usr/share/fonts/X11/misc/" + path.removeprefix("usr/share/fonts/misc/")
     if origin == "ncurses" and path.startswith("etc/terminfo/"):
         return "usr/share/terminfo/" + path.removeprefix("etc/terminfo/")
-    if origin == "binutils" and path.startswith(f"usr/{arch}-alpine-linux-musl/"):
-        return f"usr/{arch}-linux-musl/" + path.removeprefix(f"usr/{arch}-alpine-linux-musl/")
+    old_target = f"{arch}-alpine-linux-musl"
+    target = f"{arch}-linux-musl"
+    if origin == "binutils" and path.startswith(f"usr/{old_target}/"):
+        return f"usr/{target}/" + path.removeprefix(f"usr/{old_target}/")
+    if origin == "gcc":
+        for directory in ("usr/lib/gcc", "usr/libexec/gcc"):
+            prefix = f"{directory}/{old_target}/"
+            if path.startswith(prefix):
+                return f"{directory}/{target}/" + path.removeprefix(prefix)
+        prefix = f"usr/bin/{old_target}-"
+        if path.startswith(prefix):
+            driver = path.removeprefix(prefix)
+            if driver == "cc":
+                return "usr/bin/cc"
+            if driver and "/" not in driver:
+                return f"usr/bin/{target}-{driver}"
     return None
 
 

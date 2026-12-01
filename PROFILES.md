@@ -148,6 +148,12 @@ python3 tools/release-files.py "$state/all.tsv" "$state/installed" \
 
 ## Tracking replacement owners
 
+The refreshed candidate `vinix-ports-candidate-20261201` has 158 verified source outputs in 14 stages per architecture. The worker's `foundation/release-mode-migration-coverage-01` directory contains `order/order.tsv`, `order/edges.tsv` and `scan/coverage.tsv` under each target. Start with `receipts.sha256`, whose SHA-256 is `2d407931a4f769589cfe4ffb77d2e414524c2505278882345d51acec11acb2ea`. The two signed offline feeds contain 152 archives each. The corresponding closure tables under `foundation/release-mode-migration-cold-roots-01` record which versions are in the desktop, desktop-plus-X11 and offline seed profiles. [Feed and closure checks](tests/FEED.md#assemble-release-inputs)
+
+The refreshed candidate's cold clients also passed the required owner checks. The worker verified that `vinix-pkg` owns the installed permission migration, `vinix-accounts` owns `/etc/passwd`, and the Mesa and Xorg packages own the expected EGL, GLX and software DRI paths. It streamed both exact candidate initramfs files to confirm that the vpac database and permission migration are present and that the Alpine package manager, database and trust paths are absent. See `foundation/release-mode-migration-required-owners-01`, receipt SHA-256 `6cad45c35c5408d94f8f5dec22a2924a01b07e5f4079e10d9419ed5b16d3a494`.
+
+The refreshed comparison traces 696 published GCC paths on x86_64 and 588 on AArch64 to package-owned paths under the Vinix compiler triplet. It checks the driver links, headers and compiler internals against the signed installed database. All 165 amd64 and 161 arm64 reference input rows with matching published files have an installed provider backed by a verified source archive. See `foundation/release-mode-migration-gcc-owners-01`, receipt SHA-256 `6b8bd8c685f5386f1b33adedd89758d378281c5239e127e926325cc2ca310bb9`.
+
 Run the owner comparison against an installed vpac root on the build worker. It reruns the installed-root auditor, then joins each published path to its actual vpac owner. It retains the original Alpine binary, version, repository and image or sidecar layer. The summary gives the expected Vinix packages, their presence in the signed root and an outstanding check for each input. To inventory an architecture awaiting its first root, omit both client options.
 
 ```sh
