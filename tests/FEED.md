@@ -141,7 +141,7 @@ The worker used a disposable test signer in `foundation/keyring-04`. It rejected
 
 ### Assemble an image with an offline repository
 
-The test-signed AMD64 ISO built from Vinix revision `45cad82a` shipped the
+The test-signed AMD64 ISO built from Vinix revision `9faf6dd8` shipped the
 installed database's `ALPM_DB_VERSION` marker with mode 0600. A QEMU fixture
 using that ISO's kernel, vpac and installed records reproduced the
 `missing local database version` error as `nobody`. Changing the marker to
