@@ -8,6 +8,9 @@ using that release package install `busybox-init` to run it as PID 1.
 See [the release profiles](PROFILES.md) for each architecture.
 The [bootstrap order](BOOTSTRAP.md) lists the toolchain, networking and desktop prerequisites.
 
+The [release index](index.tsv) selects the packages published by
+[`vinix-ports-server`](vinix-ports-server/README.md).
+
 To reproduce the v3.21 input inventory for either release, compile the
 inventory tool against the same `alpinecore` module used by the image builder.
 Supply the unpacked main and community APKINDEX files for that architecture:
