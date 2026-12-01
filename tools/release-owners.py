@@ -37,6 +37,12 @@ BINARY_OWNERS = {
     "mesa-osmesa": ("mesa-gallium-sdk",),
     "mesa-xatracker": ("mesa-gallium-sdk",),
 }
+LIBRARY_RELOCATIONS = {
+    ("llvm17", "usr/lib/libLLVM-17.0.6.so"): "usr/lib/libLLVM-17.so",
+    ("pcre2", "usr/lib/libpcre2-8.so.0.12.0"): "usr/lib/libpcre2-8.so.0",
+    ("pcre2", "usr/lib/libpcre2-posix.so.3.0.5"): "usr/lib/libpcre2-posix.so.3",
+    ("zlib", "usr/lib/libz.so.1.3.2"): "usr/lib/libz.so.1",
+}
 
 
 def providers(row, path=None):
@@ -106,6 +112,9 @@ def relocated(row, path, arch, versions):
     if origin == "binutils" and path.startswith(f"usr/{old_target}/"):
         return f"usr/{target}/" + path.removeprefix(f"usr/{old_target}/")
     if origin == "gcc":
+        upstream = row["version"].rsplit("-r", 1)[0]
+        if path == f"usr/lib/gcc/{old_target}/{upstream}/libgomp.spec":
+            return "usr/lib/libgomp.spec"
         for directory in ("usr/lib/gcc", "usr/libexec/gcc"):
             prefix = f"{directory}/{old_target}/"
             if path.startswith(prefix):
@@ -117,7 +126,7 @@ def relocated(row, path, arch, versions):
                 return "usr/bin/cc"
             if driver and "/" not in driver:
                 return f"usr/bin/{target}-{driver}"
-    return None
+    return LIBRARY_RELOCATIONS.get((origin, path))
 
 
 def replacement(row, path):
