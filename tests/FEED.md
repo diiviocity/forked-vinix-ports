@@ -215,6 +215,8 @@ The AArch64 sidecar preflight used the release driver's SDK extraction list and 
 
 The candidate release worktree built and linked both Vinix kernels with the Makefile from `6e4cb463`, using two compile jobs. The worker checked the two ELF machine types and hashed both binaries before ISO assembly. See `foundation/ports-candidate-kernels-01`, receipt SHA-256 `deef1918e5124396283aa9ac23ca1e0f8e461d2618d878b7da46b812d463e9b2`.
 
+The worker saved both preflight kernel binaries before the release driver reused the build directories. Verify the frozen copies with `binaries.sha256` in `foundation/frozen-candidate-kernels-01`, receipt SHA-256 `342df0a4fddd60b3b188d6ad4b7eb818ba4068f13fb8434184677f089fee0f68`.
+
 The candidate kernels also booted QEMU fixture ISOs assembled with the pinned November 28 Limine binaries and the previously signed BusyBox HTTPS roots. The worker compared the kernel and fixture bytes in each boot tree and verified that both HTTPS fixtures passed. See `foundation/ports-candidate-kernel-https-01`, receipt SHA-256 `80b984851d93b2dcb6c8072958a328e7b4471b180bf221be9f84b8df0f51b6ef`.
 
 Vinix commit `9faf6dd8` makes these prepared inputs the default for `scripts/deploy-iso.sh`. The real release driver passed the focused fixture's two-architecture handoff, amd64 build-only, malformed X11 checksum, oversize X11 bundle and concurrent assembly cases with local stubs. Run `tests/packages/iso-release-assets-check.v` with `--ports-inputs` to replay the targeted cases. See `foundation/ports-default-release-fixture-01`, receipt SHA-256 `9e7789e0e945485c64751c86065e3c2ea9863bd69e2de745c280083d8f646376`.
