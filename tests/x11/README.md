@@ -97,6 +97,10 @@ The AArch64 transaction disk is recoverable from `foundation/archived-aarch64-on
 
 The x86_64 on-demand transaction spent several minutes between package progress messages while writing to its disposable SATA disk. The worker sampled QEMU block counters before and after the `libxcb` completion line. Over 192 seconds QEMU received about 250 MiB of writes in 53,028 operations and 6,094 flushes. The guest continued installing packages. See `foundation/release-on-demand-amd64-sata-progress-01`, receipt SHA-256 `a365527338f3ee6eae3da8eda15eda22cc1457cdaa489b3613132693ef4aa0ea`.
 
+The x86_64 guest booted the kernel from the candidate ISO, reached graphical registration, installed all 68 signed packages required by `pkg install x11` from its verified cache, and checked the installed owners. EGL and authenticated indirect GLX each returned the expected green pixel. See `foundation/desktop-release-on-demand-x11-01/x86_64`, receipt SHA-256 `5024edefdcd383abcbff382c7b9ce87a763117573ff546b491b977a1b8104c0d`.
+
+A permissions audit of both cold desktop-and-X11 roots found 138 restricted public paths on x86_64 and nine on AArch64. They include GCC headers, target binutils directories, Xorg module directories, FreeGLUT's CMake directory and the x86_64 xinit configuration directory. Commit `6327522` updates the six owning recipes and increments their package releases. The original guest checks ran as root. The corrected packages still need a signed install and an unprivileged guest check. See `foundation/release-public-install-modes-01`, receipt SHA-256 `52d4626f5b040daa6474d93d7f77948ff15c1bd00ee1282c85712fea778b0ecd`.
+
 Use the same signed feed for the downloadable X11 sidecar. Cold-install `vinix-release-desktop` into one client. Into a second client, cold-install both `vinix-release-desktop` and `vinix-release-x11` with the target font hooks enabled.
 
 ```sh
