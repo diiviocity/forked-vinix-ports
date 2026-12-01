@@ -208,6 +208,8 @@ def stage(args):
         local = db / "local"
         shutil.copytree(records, local)
         local.chmod(0o755)
+        # nspkg reads this file before opening the installed database for any user.
+        (local / "ALPM_DB_VERSION").chmod(0o644)
         sync = write_directory(root, "var/lib/vpac/sync")
         for name in ("vinix.db", "vinix.db.sig"):
             shutil.copy(package_dir / name, sync / name)

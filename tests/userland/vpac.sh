@@ -13,6 +13,10 @@ finish() {
 trap finish EXIT
 test "$(uname -o)" = Vinix
 mkdir -p /tmp
+phase=ordinary-local-search
+/bin/su -s /bin/sh -c 'vpac search --local --quiet musl' nobody >/tmp/ordinary-local-names
+grep -Fxq musl /tmp/ordinary-local-names
+phase=installed-database
 vpac q -F name,validation local/musl >/tmp/musl
 grep -Eq '^validation[[:space:]]+signature$' /tmp/musl
 vpac o /bin/busybox | grep -q busybox
