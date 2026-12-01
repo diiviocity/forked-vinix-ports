@@ -46,6 +46,18 @@ Verify both output ISOs against their prepared initramfs files and run the
 images embed the feed's public signing key. Build public release inputs with
 the release signer's key and verify its fingerprint independently.
 
+The test-signed `vinix-ports-candidate-20261201` passed the release audit on
+amd64 and arm64. Each target has 158 verified source outputs and 152 signed
+offline archives. The cold desktop installs contain 70 and 69 packages,
+respectively, and both desktop-plus-X11 roots contain 138. The audit verified
+the release assets, ten QEMU boot and install cases, signed local and HTTPS
+upgrades, and GCC, EGL and authenticated GLX in both target guests.
+The worker's `foundation/release-mode-migration-final-audit-04` records the
+input receipts and asset hashes. Its `receipts.sha256` has SHA-256
+`549b55c56e0d1b0c03bfbf26f435febe57156151df4e106cf9e5c05db64db275`.
+[Published file differences](PROFILES.md#tracking-replacement-owners) ·
+[Graphics fixture evidence](tests/x11/README.md)
+
 ## Bootstrap a build root
 
 Use an ordinary user on x86-64 Linux with vpac's native Vile builder. The
