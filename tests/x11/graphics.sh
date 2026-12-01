@@ -9,6 +9,7 @@ finish() {
     if [ "$status" -ne 0 ]; then
         echo "Vinix graphics fixture failed at $phase"
         if [ -f /tmp/xvfb-glx.log ]; then cat /tmp/xvfb-glx.log; fi
+        if [ -f /tmp/xset-glx.log ]; then cat /tmp/xset-glx.log; fi
     fi
     if [ -n "$server" ]; then kill "$server" 2>/dev/null || true; fi
     if [ "$(id -u)" = 0 ]; then /sbin/poweroff -f; fi
@@ -46,15 +47,16 @@ fi
 phase=egl
 LIBGL_DRIVERS_PATH=/usr/lib/mesa24/dri /vinix-egl-check
 
-phase=glx-server
+phase=glx-authorization
 export LIBGL_DRIVERS_PATH=/usr/lib/xorg/modules/dri
 mkdir -p /tmp
-xauth -q -f "$XAUTHORITY" add "$DISPLAY" MIT-MAGIC-COOKIE-1 0123456789abcdef0123456789abcdef
+timeout -k 5 60 xauth -q -f "$XAUTHORITY" add "$DISPLAY" MIT-MAGIC-COOKIE-1 0123456789abcdef0123456789abcdef
+phase=glx-readiness
 Xvfb-glx "$DISPLAY" -auth "$XAUTHORITY" -nolisten tcp -noreset -screen 0 128x128x24 \
     +extension GLX +iglx >/tmp/xvfb-glx.log 2>&1 &
 server=$!
 attempt=0
-until xset q >/tmp/xset-glx.log 2>&1; do
+until timeout -k 5 15 xset q >/tmp/xset-glx.log 2>&1; do
     kill -0 "$server"
     attempt=$((attempt + 1))
     [ "$attempt" -lt 30 ]
@@ -62,5 +64,5 @@ until xset q >/tmp/xset-glx.log 2>&1; do
 done
 
 phase=glx-client
-LIBGL_ALWAYS_INDIRECT=1 /vinix-glx-check
+LIBGL_ALWAYS_INDIRECT=1 timeout -k 5 120 /vinix-glx-check
 echo 'VPAC FIXTURE GUEST PASS'

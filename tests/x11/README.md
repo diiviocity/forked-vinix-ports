@@ -118,6 +118,8 @@ An in-place update from the first test feed installed all six signed packages. I
 
 The refreshed feed adds `vinix-pkg` 1.0.0-2 on both architectures. On x86_64, `tests/public-mode-upgrade.py` installed the seven signed updates onto a disposable copy of the original 138-package desktop-plus-X11 client. libalpm ran the hook, and the audit reported zero inaccessible paths in `/usr` and `/etc/X11`, down from 138. See `foundation/release-mode-migration-feed-01` and `foundation/release-mode-migration-host-01`, receipt SHA-256 `c8f6aa4041a25457f6fe433204df66c5c5adc0904599c7a5ed62ae15d62ffd2a` and `da93252dbc9f1ecfd8ee587bb5fa9ba3fee77827c1f3fe819743c34d94423a45`.
 
+The refreshed feed passed clean installs of the desktop profile on both architectures, with 70 packages on x86_64 and 69 on AArch64. Each desktop-plus-X11 install validated 138 signed packages and indexed 335 bitmap fonts. The ownership and target ELF audit matched before and after the worker copied each verified client from scratch storage. See `foundation/release-mode-migration-cold-roots-01`, receipt SHA-256 `e0fc295d07a72cbb59117679f26f975477ad9e97ca9397f29085fc7daffc58f5`.
+
 Use the same signed feed for the downloadable X11 sidecar. Cold-install `vinix-release-desktop` into one client. Into a second client, cold-install both `vinix-release-desktop` and `vinix-release-x11` with the target font hooks enabled.
 
 ```sh
