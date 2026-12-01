@@ -56,7 +56,7 @@ SUMS
 }
 
 # Use the host compiler and the same vpac dependency revisions as the port.
-github_source vlang/v 597b0f6a77448e73f7e0ac4d7d8047155b363695 "$work/v"
+github_source vlang/v 98b382c5d2a1ed264d67a7d9da21c6db55a76c7e "$work/v"
 github_source vlang/vc 78ffb54ae0a6b3062ae3d7f90c793d6073e17e41 "$work/v/vc"
 port_source https://git.vorelabs.dev/diviocity/vpac.git e7147c7fac0dc130fe03c7accf07c75a88188d3d "$work/vpac"
 port_source https://gitly.divio.city/me/nspkg.git c01b0795d1db56c7bce2539b2c46b110637fdc1a "$work/modules/nspkg"
