@@ -101,6 +101,15 @@ The x86_64 guest booted the kernel from the candidate ISO, reached graphical reg
 
 A permissions audit of both cold desktop-and-X11 roots found 138 restricted public paths on x86_64 and nine on AArch64. They include GCC headers, target binutils directories, Xorg module directories, FreeGLUT's CMake directory and the x86_64 xinit configuration directory. Commit `6327522` updates the six owning recipes and increments their package releases. The original guest checks ran as root. The corrected packages still need a signed install and an unprivileged guest check. See `foundation/release-public-install-modes-01`, receipt SHA-256 `52d4626f5b040daa6474d93d7f77948ff15c1bd00ee1282c85712fea778b0ecd`.
 
+Reuse the original compiled payloads by passing the prior coverage table and its exact recipe alongside the revised recipe.
+
+```sh
+python3 tools/repack-public-modes.py "$arch" "$pkg" "$prior_coverage" \
+    "$prior_recipe" "$revised_recipe" "$archives"
+```
+
+The repacker checks the original archive and recipe digests, accepts only the version and permission edits, and verifies that the output preserves payload names, contents, types and link targets. The x86_64 GCC and FreeGLUT recipes retain the original build phases. Their exact revised recipes are in `foundation/release-public-mode-repack-01/x86_64/recipes`. All 12 archives passed the target ELF checks. The release plan still orders 158 packages in 14 stages for each architecture, and all 158 planned archives match their recipe hashes. See `foundation/release-public-mode-repack-01` and `foundation/release-public-mode-coverage-01`, receipt SHA-256 `720dd00bc19b2e954a3e5f3468dd2e583939bd7cc7b5b35236d6612e44942a28` and `59b9373c9f3ad772c1b71382a5afa9536238ef6f3005230d39c90edddbab4693`. The overwrite, changed checksum and changed build recipe controls are in `foundation/release-public-mode-repack-controls-01`, receipt SHA-256 `d439c50f39d2d33a148418e6f05db63109dc49f4ca253ee0593c5a7ffd441e40`.
+
 Use the same signed feed for the downloadable X11 sidecar. Cold-install `vinix-release-desktop` into one client. Into a second client, cold-install both `vinix-release-desktop` and `vinix-release-x11` with the target font hooks enabled.
 
 ```sh
