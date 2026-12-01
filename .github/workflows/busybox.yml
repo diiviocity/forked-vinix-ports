@@ -2,7 +2,7 @@ name: Build BusyBox packages
 
 on:
   push:
-    branches: [main, "ci/**"]
+    branches: ["ci/**"]
     paths: &busybox-paths
       - .github/workflows/busybox.yml
       - .github/workflows/busybox-*.sh
