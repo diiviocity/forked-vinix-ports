@@ -20,7 +20,7 @@ verify_packages() {
 
   shopt -s nullglob
   for arch in "${arches[@]}"; do
-    artifact="$RUNNER_TEMP/busybox-download/busybox-$arch"
+    artifact="$RUNNER_TEMP/busybox-download/busybox-package-$arch"
     archives=("$artifact"/*.pkg.tar.zst)
     [[ "${#archives[@]}" == 1 ]]
     archive="${archives[0]}"

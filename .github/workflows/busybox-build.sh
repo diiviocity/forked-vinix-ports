@@ -7,20 +7,7 @@ work="$(mktemp -d "$RUNNER_TEMP/busybox-build.XXXXXX")"
 mkdir -p "$work/bin" "$work/modules" "$work/manifests"
 export PATH="$work/bin:$work/v:$PATH"
 
-checkout() {
-  local url="$1" revision="$2" directory="$3"
-  git clone --quiet --no-checkout "$url" "$directory"
-  git -C "$directory" checkout --quiet --detach "$revision"
-}
-
-# The vpac recipe pins its Vile, nspkg, and stutter sources together.
-# Use the same pins and patches for this host-only copy of vpac.
-checkout https://github.com/vlang/v.git 597b0f6a77448e73f7e0ac4d7d8047155b363695 "$work/v"
-checkout https://github.com/vlang/vc.git 78ffb54ae0a6b3062ae3d7f90c793d6073e17e41 "$work/v/vc"
-checkout https://git.vorelabs.dev/diviocity/vpac.git e7147c7fac0dc130fe03c7accf07c75a88188d3d "$work/vpac"
-checkout https://gitly.divio.city/me/nspkg.git c01b0795d1db56c7bce2539b2c46b110637fdc1a "$work/modules/nspkg"
-checkout https://gitly.divio.city/me/stutter.git 29b47cb4b818f95a5308d3c086bd7933b7c176bd "$work/modules/stutter"
-checkout https://git.vorelabs.dev/diviocity/vile.git 76646891b77a3d5c6af4a1e42b122cd61dc1654b "$work/modules/vile"
+tar -C "$work" --zstd -xf "$RUNNER_TEMP/busybox-host-sources.tar.zst"
 patch --batch --fuzz=0 -p1 -d "$work/vpac" -i "$PWD/ports/vpac/vinix-packager.patch"
 patch --batch --fuzz=0 -p1 -d "$work/modules/nspkg" -i "$PWD/ports/vpac/vinix-landlock.patch"
 make -C "$work/v" local=1 CC=gcc 'VFLAGS=-cc gcc'
