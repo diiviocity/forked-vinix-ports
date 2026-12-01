@@ -124,6 +124,8 @@ When using `tests/disk-root.py --disk-directory` with tmpfs, budget for the gues
 
 Set `VINIX_QEMU_AMD64_DISK_BUS=nvme` when running the x86_64 disk fixtures with a boot helper rebuilt from `tests/busybox/boot.v`. The guest must read the same ext2 image identity from the NVMe disk before reporting its result. The worker compiled the helper and verified that an unsupported bus fails before creating a boot directory. See `foundation/release-mode-migration-nvme-boot-tool-01`, receipt SHA-256 `54fb85d462983d1ffd845537687201822b14a4aa11b45d77c804586fad92c2a5`.
 
+The AMD64 sidecar and signed migration fixtures keep their original backing disks in `~/.local/state/vinix/ports-guest-evidence-20261201` on the maintainer's machine. Each compressed disk was expanded as a stream and matched to the original SHA-256. Check `restore.sha256`, whose SHA-256 is `e85120422a380d813e0f6452526f512f9e20fa867b9d89f10e06aa325c45a7c7`, then check the selected `*.archive.sha256`. Use `zstd -d --sparse "$archive" -o "$scratch_disk"` with the paths from `restore.tsv`. Apply the recorded file metadata and verify the restored disk against the original fixture receipt.
+
 Use the same signed feed for the downloadable X11 sidecar. Cold-install `vinix-release-desktop` into one client. Into a second client, cold-install both `vinix-release-desktop` and `vinix-release-x11` with the target font hooks enabled.
 
 ```sh
