@@ -5,6 +5,14 @@ signature downloads to their GitHub release assets. [`index.tsv`](../index.tsv)
 selects one published tag per package. A release must have both native builds
 or one architecture-independent build, each with a detached signature.
 
+## Sign the release feed in GitHub Actions
+
+Run **Build and sign Vinix ports indexes** from `main` and approve the
+`release-signing` job. The `vinix-signed-feed` artifact contains the indexes,
+detached signatures and package list. Verify its checksums and signatures
+against the Vinix release certificate before serving it. The web server only
+needs the extracted feed files.
+
 ## Build a feed
 
 Build from the repository root with V at

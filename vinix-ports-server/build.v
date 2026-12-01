@@ -77,7 +77,6 @@ fn release_packages(row map[string]string, work string, keyring string) ![]Packa
 fn build(index string, certificate string, signer string, output string) ! {
 	destination := os.abs_path(output)
 	portlib.require(!os.exists(destination) && !os.is_link(destination), 'feed already exists: ${destination}')!
-	portlib.require(signer != '' && !signer.starts_with('-'), 'set the index signing key fingerprint')!
 	rows := portlib.tsv(index)!
 	portlib.require(rows.len > 0, 'package index is empty')!
 	// Stage on the destination filesystem so only a complete snapshot becomes visible.
@@ -97,7 +96,10 @@ fn build(index string, certificate string, signer string, output string) ! {
 		packages << release_packages(row, work, keyring)!
 	}
 	packages.sort(a.filename < b.filename)
-	mut repo_add := ['repo-add', '--nocolor', '--sign', '--key', signer]
+	mut repo_add := ['repo-add', '--nocolor']
+	if signer != '' {
+		repo_add << ['--sign', '--key', signer]
+	}
 	if portlib.command(['repo-add', '--help'])!.contains('--include-sigs') {
 		repo_add << '--include-sigs'
 	}

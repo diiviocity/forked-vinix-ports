@@ -1,0 +1,139 @@
+name: Build and sign Vinix ports indexes
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/sign-feed.yml
+      - index.tsv
+      - portlib/**
+      - ports/vinix-keyring/vinix-release.asc
+      - vinix-ports-server/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Verify packages and build indexes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check out V
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: vlang/v
+          ref: 98b382c5d2a1ed264d67a7d9da21c6db55a76c7e
+          path: .host-v
+          persist-credentials: false
+
+      - name: Check out V's C bootstrap source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: vlang/vc
+          ref: 78ffb54ae0a6b3062ae3d7f90c793d6073e17e41
+          path: .host-v/vc
+          persist-credentials: false
+
+      - name: Build the feed from the selected releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
+            build-essential curl gnupg libarchive-tools makepkg pacman-package-manager
+          make -C .host-v -j2 local=1 CC=gcc 'VFLAGS=-cc gcc'
+          .host-v/v -gc none -cc gcc -o "$RUNNER_TEMP/vinix-ports-server" vinix-ports-server
+          "$RUNNER_TEMP/vinix-ports-server" build-unsigned index.tsv \
+            ports/vinix-keyring/vinix-release.asc "$RUNNER_TEMP/unsigned"
+
+          feed="$RUNNER_TEMP/feed-files"
+          mkdir -p "$feed"/{x86_64,aarch64}
+          cp "$RUNNER_TEMP/unsigned/packages.json" "$feed/"
+          for arch in x86_64 aarch64; do
+            for index in vinix.db vinix.files; do
+              cp -L "$RUNNER_TEMP/unsigned/$arch/$index" "$feed/$arch/$index"
+            done
+          done
+
+      - name: Upload the checked index files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vinix-unsigned-indexes
+          path: ${{ runner.temp }}/feed-files/
+          if-no-files-found: error
+
+  sign:
+    name: Sign the indexes with the Vinix release key
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'vinix-ports/vinix-ports' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    environment: release-signing
+    timeout-minutes: 10
+    steps:
+      - name: Check out the release certificate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download this run's indexes
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: vinix-unsigned-indexes
+          path: ${{ runner.temp }}/feed-files
+          digest-mismatch: error
+
+      - name: Sign and verify all index files
+        shell: bash
+        env:
+          VINIX_SIGNING_SUBKEY: ${{ secrets.VINIX_SIGNING_SUBKEY }}
+          VINIX_SIGNING_PASSPHRASE: ${{ secrets.VINIX_SIGNING_PASSPHRASE }}
+        run: |
+          signing_subkey="${VINIX_SIGNING_SUBKEY:?Missing signing subkey}"
+          signing_passphrase="${VINIX_SIGNING_PASSPHRASE:?Missing signing passphrase}"
+          unset VINIX_SIGNING_SUBKEY VINIX_SIGNING_PASSPHRASE
+          GNUPGHOME="$(mktemp -d "$RUNNER_TEMP/vinix-gpg.XXXXXX")"
+          export GNUPGHOME
+          trap 'gpgconf --kill gpg-agent; rm -rf -- "$GNUPGHOME"' EXIT
+
+          signer=6974FF6FF55D7415FB3115BA98D2F6DA28E4BB9B
+          keyring="$GNUPGHOME/vinix-release.gpg"
+          gpg --batch --output "$keyring" --dearmor ports/vinix-keyring/vinix-release.asc
+          printf '%s\n' "$signing_subkey" | gpg --batch --no-tty --import
+          unset signing_subkey
+
+          cd "$RUNNER_TEMP/feed-files"
+          files=(packages.json)
+          [[ -s packages.json && ! -L packages.json ]]
+          for arch in x86_64 aarch64; do
+            for index in vinix.db vinix.files; do
+              path="$arch/$index"
+              [[ -s "$path" && ! -L "$path" && ! -L "$arch" ]]
+              printf '%s\n' "$signing_passphrase" |
+                gpg --batch --no-tty --pinentry-mode loopback --passphrase-fd 0 \
+                  --local-user "$signer!" --output "$path.sig" --detach-sign "$path"
+              gpgv --status-fd 1 --keyring "$keyring" "$path.sig" "$path" |
+                awk -v expected="$signer" '$2 == "VALIDSIG" && $3 == expected { ok = 1 } END { exit !ok }'
+              files+=("$path" "$path.sig")
+            done
+          done
+          unset signing_passphrase
+          sha256sum -- "${files[@]}" > SHA256SUMS
+
+      - name: Upload the signed feed
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vinix-signed-feed
+          path: |
+            ${{ runner.temp }}/feed-files/packages.json
+            ${{ runner.temp }}/feed-files/SHA256SUMS
+            ${{ runner.temp }}/feed-files/*/vinix.db
+            ${{ runner.temp }}/feed-files/*/vinix.db.sig
+            ${{ runner.temp }}/feed-files/*/vinix.files
+            ${{ runner.temp }}/feed-files/*/vinix.files.sig
+          if-no-files-found: error
