@@ -16,7 +16,8 @@ def digest(path):
 
 def prepare(args):
     work = args.work
-    if args.root == Path("/") or work.is_relative_to(args.root):
+    disk_directory = args.disk_directory or work
+    if args.root == Path("/") or work.is_relative_to(args.root) or disk_directory.is_relative_to(args.root):
         raise ValueError("use a separate package root and a new worker output directory")
     work.mkdir()
     seed = work / "seed"
@@ -24,7 +25,7 @@ def prepare(args):
     shutil.copy2(args.root / "bin/busybox", seed / "bin/busybox")
     identity = f"vinix-ports-{uuid.uuid4()}\n"
     (seed / ".vinix-image-id").write_text(identity)
-    disk = work / "root.ext2"
+    disk = disk_directory / "root.ext2"
     with tempfile.TemporaryDirectory(dir=work) as tmp, (work / "format.log").open("x") as log:
         root = Path(tmp) / "root"
         copy_mode = ["-al"] if args.link_inputs else ["-a", "--reflink=auto"]
@@ -112,6 +113,8 @@ if __name__ == "__main__":
                         help="reserve bytes and inodes for a separate installed package tree")
     parser.add_argument("--link-inputs", action="store_true",
                         help="stage immutable input files with hard links on the same build volume")
+    parser.add_argument("--disk-directory", type=lambda path: Path(path).resolve(),
+                        help="place the disposable disk in a separate scratch filesystem")
     for arg in ("root", "fixture", "iso", "boot", "work"):
         parser.add_argument(arg, type=lambda path: Path(path).resolve())
     run(parser.parse_args())
