@@ -56,10 +56,12 @@ Xvfb-glx "$DISPLAY" -auth "$XAUTHORITY" -nolisten tcp -noreset -screen 0 128x128
     +extension GLX +iglx >/tmp/xvfb-glx.log 2>&1 &
 server=$!
 attempt=0
-until timeout -k 5 15 xset q >/tmp/xset-glx.log 2>&1; do
+# Loading xset and reading the server settings can take more than 15
+# seconds on an emulated guest even after Xvfb opens its socket.
+until timeout -k 5 90 xset q >/tmp/xset-glx.log 2>&1; do
     kill -0 "$server"
     attempt=$((attempt + 1))
-    [ "$attempt" -lt 30 ]
+    [ "$attempt" -lt 8 ]
     sleep 1
 done
 
