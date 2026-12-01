@@ -95,6 +95,8 @@ The AArch64 desktop booted with 2 GiB of RAM on the November 28 release kernel. 
 
 The AArch64 transaction disk is recoverable from `foundation/archived-aarch64-on-demand-x11-disk-01`, receipt SHA-256 `91262e7077555b213e3814c690fc33f06d804b7806df0fd1f86be8cbec0f2630`. Verify `archives.sha256` and restore the disk to the original path, hash, mode and modification time in `restore.tsv`. The transaction transcript remains available in the guest evidence directory.
 
+The x86_64 on-demand transaction spent several minutes between package progress messages while writing to its disposable SATA disk. The worker sampled QEMU block counters before and after the `libxcb` completion line. Over 192 seconds QEMU received about 250 MiB of writes in 53,028 operations and 6,094 flushes. The guest continued installing packages. See `foundation/release-on-demand-amd64-sata-progress-01`, receipt SHA-256 `a365527338f3ee6eae3da8eda15eda22cc1457cdaa489b3613132693ef4aa0ea`.
+
 Use the same signed feed for the downloadable X11 sidecar. Cold-install `vinix-release-desktop` into one client. Into a second client, cold-install both `vinix-release-desktop` and `vinix-release-x11` with the target font hooks enabled.
 
 ```sh
