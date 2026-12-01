@@ -21,6 +21,11 @@ The output identifies the source origin for each split binary package and
 the profiles that require it. The pinned older graphics stack is listed in
 `PROFILES.md`. The native recipes declare additional build-time dependencies.
 
+Run the host tools from this checkout with `v run tools/NAME.v`. The release
+tools require a Linux host with V, a C compiler and libarchive development
+headers (`libarchive-dev` on Ubuntu). The test runners under `tests/` use
+`v run`, and the `*_test.v` regression suites use `v test`.
+
 ## Assemble the default release images
 
 1. Follow the [bootstrap order](BOOTSTRAP.md) and build the ports for each
@@ -29,7 +34,7 @@ the profiles that require it. The pinned older graphics stack is listed in
    Install `vinix-release-desktop` in the first and both release metapackages in
    the second. Verify the complete installed version sets and the offline
    feed against the source plan. [Feed and closure checks](tests/FEED.md)
-3. Use `tools/release-inputs.py` to prepare `amd64/` and `arm64/` for the same
+3. Use `tools/release-inputs.v` to prepare `amd64/` and `arm64/` for the same
    Vinix source commit and release tag. Each directory contains an initramfs,
    the X11 overlay, build information and checksums. [Input preparation](tests/FEED.md#assemble-release-inputs)
 

@@ -44,7 +44,7 @@ The first installed compiler test stopped when GNU Make selected the build worke
 For the exact order within a source-built feed, run the following on the worker. The checker verifies each archive against the receipt from `feed publish`, reads its `.PKGINFO`, and resolves runtime, build and check dependencies including versioned providers. Its inputs are the feed and the indicated target architecture. The worker supplies `bsdtar`, ALPM's `vercmp` and Python 3.11 or later.
 
 ```sh
-python3 tools/build-order.py x86_64 "$signed_feed" "$work/order"
+v run tools/build-order.v x86_64 "$signed_feed" "$work/order"
 ```
 
 `order.tsv` groups packages that may be built after earlier stages finish. `edges.tsv` records every declared dependency and the selected provider. Missing providers, ambiguous virtual names and cycles leave a pending row and cause a nonzero exit. Host tools still follow the bootstrap sequence above.
@@ -52,7 +52,7 @@ python3 tools/build-order.py x86_64 "$signed_feed" "$work/order"
 To plan before the archives exist, point the same command at the checkout's `ports/` directory or an exact recipe snapshot. It uses vpac to evaluate each native recipe's metadata for the selected architecture. Include a prepared signing-key port with `--extra-recipe` when it belongs in the build.
 
 ```sh
-python3 tools/build-order.py --recipes aarch64 ports "$work/source-order" \
+v run tools/build-order.v --recipes aarch64 ports "$work/source-order" \
     --extra-recipe "$work/vinix-keyring/PKGBUILD.vile"
 ```
 
@@ -68,11 +68,11 @@ The x86_64 desktop metapackage built against its exact signed runtime dependency
 
 At Vinix revision `7f173671`, a fresh x86_64 root installed `vinix-release-desktop` by name from the exact signed test feed. The audit verified 70 PGP-validated packages, 13,226 owned files and links, and 295 target ELFs. The install also checked ownership of the shell, PID 1, compiler tools, package manager and keyring. See `foundation/desktop-release-x86-01/cold-install.sha256`, SHA-256 `bfa9b83dc4c39815a6c21e8c2f6579baefdb461444266f516a008ea716188aa9`.
 
-To check the clean install before allocating disk space for the image, pass `--install-only` to `python3 tools/desktop-root.py "$arch" "$repo" "$auditor" "$work" "$fingerprint"`. When assembling the image later, run `python3 tools/stage-image.py "$arch" "$work/client" "$repo" "$work/image" "$auditor" "$fingerprint"` against that same audited client.
+To check the clean install before allocating disk space for the image, pass `--install-only` to `v run tools/desktop-root.v "$arch" "$repo" "$auditor" "$work" "$fingerprint"`. When assembling the image later, run `v run tools/stage-image.v "$arch" "$work/client" "$repo" "$work/image" "$auditor" "$fingerprint"` against that same audited client.
 
 The x86_64 release kernel booted that same 70-package client from ext2 with the five checksum-pinned Vinix native programs from the November 28 release. The guest read the ext2 identity, reached the registration screen and sampled at least 24 framebuffer colors. See `foundation/desktop-cold-guest-x86-01`, receipt SHA-256 `0c5b9bfae72837102bec49cf86e6422dc133466b121d951adf2cda14e6f95a5f`. The checksum-verified disk archive and restoration metadata are in `foundation/archived-desktop-cold-disk-02`, receipt SHA-256 `463aa01ddb1ced471b0bc4dce635a660982ba7181ba6a5b8f8a454f43e35cea5`.
 
-The packaged musl loader relocated all 150 dynamically linked position-independent executables from that client under PRoot. The `--fixed-address-report` option of `tests/exec-linkage.py` listed 24 GCC executables separately for direct execution. The GCC guest fixture exercises compiler drivers, compiler internals and runtime libraries through C, C++ and LTO builds. See `foundation/desktop-loader-cold-x86-02`, receipt SHA-256 `5d5487ba68828b33f7e73957b14249c4b8b1ec414ae278ccbeb319d1931c001b`.
+The packaged musl loader relocated all 150 dynamically linked position-independent executables from that client under PRoot. The `--fixed-address-report` option of `tests/exec-linkage.v` listed 24 GCC executables separately for direct execution. The GCC guest fixture exercises compiler drivers, compiler internals and runtime libraries through C, C++ and LTO builds. See `foundation/desktop-loader-cold-x86-02`, receipt SHA-256 `5d5487ba68828b33f7e73957b14249c4b8b1ec414ae278ccbeb319d1931c001b`.
 
 The same client's file ownership and exported-symbol comparison against the published initramfs is in `foundation/release-roots-audit-cold-01/x86_64`, receipt SHA-256 `53c9dada6393e3608bd24bfed1f27d194271861f747b023a734ed121f2681e9b`. The comparison found full export coverage at 60 library paths, export differences at eight, and one absent provider for Alpine's `libapk`.
 
@@ -102,7 +102,7 @@ The worker resolved all 81 packages in `foundation/xlib-combined-01/repo` into s
 
 ## Running the shared worker
 
-The released arm64 kernel uses 16 KiB pages. For every nonempty ELF load segment, the virtual address and file offset must have the same remainder modulo 16384. The x86_64 page size is 4096. Check a package before adding it to the build SDK with `python3 tests/archive-pages.py aarch64 "$archive"`. Add `--inventory` to survey older archives and record every affected executable or shared object. The released kernel must also execute the installed payload.
+The released arm64 kernel uses 16 KiB pages. For every nonempty ELF load segment, the virtual address and file offset must have the same remainder modulo 16384. The x86_64 page size is 4096. Check a package before adding it to the build SDK with `v run tests/archive-pages.v aarch64 "$archive"`. Add `--inventory` to survey older archives and record every affected executable or shared object. The released kernel must also execute the installed payload.
 
 The initial arm64 survey covered 22 distinct archive names. Thirteen contained an incompatible load segment, affecting 28 of 53 packaged executables and shared objects. BusyBox 1.38.0-4 and both initial musl releases were affected. The Linux UAPI and fortify headers contained no executable or shared object. Earlier arm64 installation and ownership receipts predate this kernel check. The worker stores the source archive hashes and segment offsets in `arm/abi16/previous-02`, receipt SHA-256 `676679a285a3ccd67bbd85ea2415fbc46e0e79b4f6bfc9bb5e9a12c310bd54f6`. The wrong-machine, historical BusyBox, header-only and x86_64 musl controls are in `arm/abi16/archive-controls-01`, receipt SHA-256 `cc8e171dc5febc3ec75a7a3c30a008c9e49bd7bbc8e9d7ace465c576dee762e1`.
 
@@ -114,7 +114,7 @@ The binutils recipe uses its signed SDK's Zstd and Jansson metadata in subdirect
 
 The desktop metapackage requires musl 1.2.6-4 or later on arm64 and 1.2.6-2 or later on x86_64. The test-signed ARM 1.2.6-3 loader itself had 16 KiB load segments. Its GCC specs let the cross toolchain override that setting for a newly linked shared library. The expected ARM minimum excludes this SDK. The worker checked the architecture-specific version constraints with native vpac metadata in `foundation/release-musl-floor-02`, receipt SHA-256 `2d6886c3bc9fdc7ef38945d303c92cb3b877eba9d67c2fa25b49f46d73019e8a`.
 
-Run `python3 tests/exec-linkage.py x86_64 "$client" "$auditor" --proot "$(command -v proot)"` on an x86_64 worker to exercise the installed loader against each dynamic executable in an audited root. For a Vinix guest, use `--fixture "$work/linkage.sh"` and pass that script to the boot harness. Packaged musl 1.2.6 applies relocations before returning from `--list`. It resolved all 109 dynamic executables in the signed 106-package x86_64 root. Renaming the exported `OPENSSL_init_ssl` symbol in an isolated copy of libssl caused the loader to reject `/usr/bin/openssl` with status 127. See `foundation/exec-linkage-01`, receipt SHA-256 `cb2fdec09f4b9e7c873ec82d672af576e9e0c26484f9496744588323a01ed3a0`.
+Run `v run tests/exec-linkage.v x86_64 "$client" "$auditor" --proot "$(command -v proot)"` on an x86_64 worker to exercise the installed loader against each dynamic executable in an audited root. For a Vinix guest, use `--fixture "$work/linkage.sh"` and pass that script to the boot harness. Packaged musl 1.2.6 applies relocations before returning from `--list`. It resolved all 109 dynamic executables in the signed 106-package x86_64 root. Renaming the exported `OPENSSL_init_ssl` symbol in an isolated copy of libssl caused the loader to reject `/usr/bin/openssl` with status 127. See `foundation/exec-linkage-01`, receipt SHA-256 `cb2fdec09f4b9e7c873ec82d672af576e9e0c26484f9496744588323a01ed3a0`.
 
 The Ubuntu build worker serializes builds with `compile.lock`. Each build may use **two compiler jobs**. Set `MAKEFLAGS=-j2` and `CMAKE_BUILD_PARALLEL_LEVEL=2`, or pass `-j2` to Ninja or Meson. On the 12 GiB worker, run build services as a dynamic user with `CPUQuota=200%`, `MemoryHigh=6G`, `MemoryMax=8G` and `MemorySwapMax=0`. Guest-only checks can keep their 1 GiB service cap. Keep downloads, build directories, emulators and signing tools in private worker state. Store `memory.peak` and `memory.events` with each build and record any single-job retry. The worker recorded the live limit change in `foundation/worker-memory-8g-01`, receipt SHA-256 `e8d4771cb2a4ef8f7ea7a32c2d6e483b6a9f105f08486f2750c88d71b1d5e54f`.
 
@@ -156,10 +156,10 @@ The AArch64 public `pkg` fixture passed package update, search, install and remo
 
 The AArch64 `pkg` upgrade fixture passed on the published kernel. It installed CA bundle release 3 over release 2 from the signed update feed and verified the new package record, PGP status, trust-store symlink, contents and owner. See `foundation/vinix-pkg-upgrade-arm16-01`, receipt SHA-256 `30cd1372150a90739643a1f44e77f2189dfc376e33ea2d4845031312a3a40c13`.
 
-For later builds, `tools/build-queue.py` uses the source order and a verified bootstrap feed. Place the input archives and a `NAME.sha256` receipt for each in `$work/artifacts`. Configure the host compiler and signing tools as for a single native build, then select the ports to build. The worker uses this command form.
+For later builds, `tools/build-queue.v` uses the source order and a verified bootstrap feed. Place the input archives and a `NAME.sha256` receipt for each in `$work/artifacts`. Configure the host compiler and signing tools as for a single native build, then select the ports to build. The worker uses this command form.
 
 ```sh
-python3 tools/build-queue.py --reserve-mib 6144 "$arch" "$plan/order.tsv" "$recipe_snapshot" "$work" \
+v run tools/build-queue.v --reserve-mib 6144 "$arch" "$plan/order.tsv" "$recipe_snapshot" "$work" \
     "$test_keys" "$auditor" "$vpac_builder" "$compile_lock" zlib make openssl
 ```
 
@@ -241,7 +241,7 @@ An eight-package x86_64 guest tested the BusyBox wget applet and its separately 
 
 The same BusyBox HTTPS fixture passed on AArch64 with ten signed packages. The worker audited 881 owned files and links and 17 target ELFs, then verified the guest's successful transfers and both certificate rejections. See `arm/abi16/guest-wget-01`, receipt SHA-256 `25e08a986215206139f731b20d7bf22038bc606658d8ca7cf44472f4e6ae150b`.
 
-For package roots too large for a test initramfs, use `python3 tests/disk-root.py "$arch" "$root" "$fixture" "$iso" "$boot" "$output"` on the worker. The root must supply BusyBox init, and the fixture prints `VPAC FIXTURE GUEST PASS` after its checks. The helper creates a fresh ext2 image file from a private copy and runs QEMU in snapshot mode. The x86_64 release kernel read the matching disk identity and relocated all 109 dynamic executable paths from a 106-package root with 512 MiB of guest RAM. The test retains its ext2 and serial hashes under `foundation/disk-exec-x86-02/test`, receipt SHA-256 `6f600855744d04fa71d916f545e746ed36ba2686a56937c2b4c3cb02e3ec6a58`.
+For package roots too large for a test initramfs, use `v run tests/disk-root.v "$arch" "$root" "$fixture" "$iso" "$boot" "$output"` on the worker. The root must supply BusyBox init, and the fixture prints `VPAC FIXTURE GUEST PASS` after its checks. The helper creates a fresh ext2 image file from a private copy and runs QEMU in snapshot mode. The x86_64 release kernel read the matching disk identity and relocated all 109 dynamic executable paths from a 106-package root with 512 MiB of guest RAM. The test retains its ext2 and serial hashes under `foundation/disk-exec-x86-02/test`, receipt SHA-256 `6f600855744d04fa71d916f545e746ed36ba2686a56937c2b4c3cb02e3ec6a58`.
 
 The worker reclaimed 481 MiB from 17 duplicate kernels in completed fixture trees. It replaced each duplicate with a link only after matching its bytes, mode, owner, modification time and extended attributes, then verified the digest at each original path. See `foundation/release-mode-migration-fixture-dedup-02`, receipt SHA-256 `665cb56acb021b0f66ae6d8eb17719f6caf8f61f71c24bb323464899a514bf1d`.
 

@@ -13,7 +13,7 @@ v -o "$work/feed" tests/feed.v
 
 Each destination must be new. The publisher verifies each package signature, embeds signatures in the signed repository database, verifies both index signatures and records archive SHA-256 values in `repo/packages.tsv`. The installer checks the database and package signatures through vpac while syncing and resolving package names. Its isolated client keeps the root, database, cache, configuration and log under `sdk/`.
 
-`combined-feed.py` can publish a larger package pool and ask vpac to install specific roots. Pass `--install NAME` once for each requested root. The default installs every package in the selection. On both architectures, the worker published four packages and requested only musl and netbase. The clean clients contained exactly those two validated package records. The receipts are in `foundation/partial-install-01`, SHA-256 `0067690951845492e39732b5bb932a6cbfe619b7f51bbbf6dcf63b9e2a763898`.
+`combined-feed.v` can publish a larger package pool and ask vpac to install specific roots. Pass `--install NAME` once for each requested root. The default installs every package in the selection. On both architectures, the worker published four packages and requested only musl and netbase. The clean clients contained exactly those two validated package records. The receipts are in `foundation/partial-install-01`, SHA-256 `0067690951845492e39732b5bb932a6cbfe619b7f51bbbf6dcf63b9e2a763898`.
 
 A builder with its own unprivileged service account and private state directory can use `feed install KEY_STATE REPO ARCH NEW_CLIENT --fakeroot PACKAGE_NAME...` when user namespaces are unavailable. This runs vpac under fakeroot and keeps the same signed file repository and new client directory.
 
@@ -33,7 +33,7 @@ For a separate consumer, transfer the repository directory and obtain the expect
 The rejection test needs a test signing key, the corresponding consumer keyring and a published feed with at least two packages. It installs a dependency-free package from the pristine feed, then uses independent repository copies and fresh roots for three negative transactions.
 
 ```sh
-PATH="$work:$PATH" python3 tests/feed-rejection.py "$work/keys" "$work/repo" "$work/rejection" x86_64 musl
+PATH="$work:$PATH" v run tests/feed-rejection.v "$work/keys" "$work/repo" "$work/rejection" x86_64 musl
 ```
 
 The copies contain a database signed for another index, a one-byte change to a package, or an intact package carrying another package’s signature. In the last case the fixture signs the modified database with the trusted test key. Each rejected transaction must report an integrity error and leave the root and local package records empty. The worker recorded all four outcomes under `foundation/rejection-02/`.
@@ -69,7 +69,7 @@ grep -Fx ID=vinix "$client/root/etc/os-release"
 The account seed keeps Vinix's locked root account and supplies a locked `nobody` account for vpac downloads. The fixture signs and installs the actual release 1 and release 2 archives in separate repositories.
 
 ```sh
-PATH="$work:$PATH" python3 tests/accounts-upgrade.py "$old_accounts_archive" \
+PATH="$work:$PATH" v run tests/accounts-upgrade.v "$old_accounts_archive" \
     "$new_accounts_archive" "$work/keys" "$work/accounts-upgrade" "$arch"
 ```
 
@@ -80,7 +80,7 @@ The worker installed and upgraded fresh clients for both target architectures. v
 Use the combined-feed fixture to select one version per package from receipted builds, sign the selected archives, install every package by name and audit the resulting root. An input can be a `feed publish` package table, a directory of SHA-256 receipts or an individual receipt. Identically versioned archives must have the same digest. Architecture-independent archives can be reused between target feeds.
 
 ```sh
-PATH="$work:$PATH" python3 tests/combined-feed.py "$arch" "$work/keys" \
+PATH="$work:$PATH" v run tests/combined-feed.v "$arch" "$work/keys" \
     "$work/audit" "$work/combined" "$first_repo/packages.tsv" "$later_artifacts"
 ```
 
@@ -128,11 +128,11 @@ To run another package fixture in the same boot environment, use `boot ROOT ISO 
 Provide a public OpenPGP certificate and its full fingerprint from the trusted release configuration. Choose a new numeric package version each time the public material changes. Prepare the source port in worker state, build it through Vile and install it into the new image using the builder's existing trusted keyring.
 
 ```sh
-python3 tools/keyring.py prepare "$public_certificate" "$trusted_fingerprint" "$version" "$work/vinix-keyring"
+v run tools/keyring.v prepare "$public_certificate" "$trusted_fingerprint" "$version" "$work/vinix-keyring"
 vpac --native-build "$work/vinix-keyring/PKGBUILD.vile" "$work/keyring.manifest"
 # Include the archive listed in keyring.manifest when publishing the signed feed.
 feed install "$builder_keys" "$repo" x86_64 "$work/new-client" --fakeroot musl vinix-keyring
-python3 tools/keyring.py seed "$work/new-client/root" "$trusted_fingerprint"
+v run tools/keyring.v seed "$work/new-client/root" "$trusted_fingerprint"
 ```
 
 `vinix-keyring` owns the public certificate and fingerprint in `/usr/share/vpac/keyrings/`. Image assembly initializes the mutable GnuPG keybox and trust database under `/etc/vpac.d/gnupg/`. The seed operation accepts a new destination or the empty directory installed by the vpac port. The builder compares the independently supplied fingerprint before packaging and again before seeding.
@@ -155,7 +155,7 @@ A public-only consumer can live below a long staging path. `feed trust` checks t
 Start with a fresh `feed install` client that includes `vinix-keyring`. Run this on the build worker with GNU cp, GnuPG and the installed-root auditor. The resulting `$output/root` is the input to the architecture's image builder.
 
 ```sh
-python3 tools/stage-image.py "$arch" "$client" "$repo" "$output" "$work/audit" "$trusted_fingerprint"
+v run tools/stage-image.v "$arch" "$client" "$repo" "$output" "$work/audit" "$trusted_fingerprint"
 ```
 
 The tool audits the package-owned root, makes a separate copy, and seeds the verification keyring using the distributor's fingerprint. It copies the local package records into `/var/lib/vpac/local`, checks their versions against the signed database, and installs the repository under `/var/lib/vinix/repository/$arch`. It verifies the database, file index and each included package signature, and compares the payload hashes with the signed database. The sync cache receives independent copies of the database and signature. Assembly exposes the final root only after these checks pass.
@@ -163,15 +163,15 @@ The tool audits the package-owned root, makes a separate copy, and seeds the ver
 Pass the native desktop programs and assets in a staging directory with `--native-layer`. Assembly rejects a native file at a package-owned path and preserves hard links within the layer. `native-layer.tsv` records the installed file hashes and the symbolic link targets. `--initramfs` writes the root-owned USTAR archive for Vinix's ISO builder.
 
 ```sh
-python3 tools/stage-image.py "$arch" "$client" "$repo" "$output" "$work/audit" \
+v run tools/stage-image.v "$arch" "$client" "$repo" "$output" "$work/audit" \
     "$trusted_fingerprint" --native-layer "$desktop_layer" --initramfs
 ```
 
-Use `$output/initramfs.tar` as `VINIX_AMD64_INITRAMFS` or `VINIX_AARCH64_INITRAMFS` in Vinix's architecture-specific ISO assembly command. Run `python3 tests/native-layer.py` for the layer regression checks.
+Use `$output/initramfs.tar` as `VINIX_AMD64_INITRAMFS` or `VINIX_AARCH64_INITRAMFS` in Vinix's architecture-specific ISO assembly command. Run `v test tests/native-layer_test.v` for the layer regression checks.
 
-`tools/release-inputs.py` uses `--initramfs-only` for release assembly. The temporary root shares package files when it is on the same filesystem as the cold client, and only the archive and manifests are retained. The worker assembled signed seed archives for both architectures and checked the cold clients' file hashes, ownership, permissions, inodes and link counts before and after. See `foundation/ports-initramfs-only-proof-01`, receipt SHA-256 `bd3c147af90c8237c412f6bc141748144535f92c8e2a6afcc241d9d15a49d23d`.
+`tools/release-inputs.v` uses `--initramfs-only` for release assembly. The temporary root shares package files when it is on the same filesystem as the cold client, and only the archive and manifests are retained. The worker assembled signed seed archives for both architectures and checked the cold clients' file hashes, ownership, permissions, inodes and link counts before and after. See `foundation/ports-initramfs-only-proof-01`, receipt SHA-256 `bd3c147af90c8237c412f6bc141748144535f92c8e2a6afcc241d9d15a49d23d`.
 
-Run `python3 tools/check-iso-initramfs.py "$output/initramfs.tar" "$iso"` against each assembled ISO before accepting its release evidence. The checker compares the embedded tar payload byte for byte with the audited input and verifies the image identity that the ISO builder writes into the gzip header and appends to the tar. Run `python3 tests/iso-initramfs.py` to exercise rejection of altered payloads, wrong identities and added tar entries.
+Run `v run tools/check-iso-initramfs.v "$output/initramfs.tar" "$iso"` against each assembled ISO before accepting its release evidence. The checker compares the embedded tar payload byte for byte with the audited input and verifies the image identity that the ISO builder writes into the gzip header and appends to the tar. Run `v test tests/iso-initramfs_test.v` to exercise rejection of altered payloads, wrong identities and added tar entries.
 
 Use `--stream` on a worker with `bsdtar` to verify the compressed ISO member without extracting a temporary copy. The same byte and identity checks apply, including when the ISO member arrives through a pipe.
 
@@ -202,7 +202,7 @@ The AArch64 desktop disk, staged root and cold client are recoverable from `foun
 For Vinix's release driver with `--ports-inputs` support, prepare one directory per architecture. Use a signed feed containing both desktop and X11, a cold desktop client, and a second client with X11 installed in addition to the same desktop versions. Pass a native layer built from the selected Vinix source revision and the release signer's independently obtained fingerprint.
 
 ```sh
-python3 tools/release-inputs.py "$arch" "$repo" "$desktop_client" "$desktop_x11_client" \
+v run tools/release-inputs.v "$arch" "$repo" "$desktop_client" "$desktop_x11_client" \
     "$native_layer" "$auditor" "$release_inputs/$release_arch" \
     "$fingerprint" "$vinix_commit" "$release_tag" --archive-coverage "$coverage" \
     --prepared-x11 "$sidecar_directory"
@@ -210,13 +210,13 @@ python3 tools/release-inputs.py "$arch" "$repo" "$desktop_client" "$desktop_x11_
 
 Use `amd64` or `arm64` for `release_arch`. The tool checks the native desktop and login ELF targets, rejects collisions with files from either installed client, requires the signed seed to contain the installed versions from both clients, and adds the release tag to the initramfs. It writes the initramfs, X11 overlay, build info and checksum files together. The ISO driver checks the checksums and build info against its selected release before building the kernel.
 
-Pass `--prepared-x11` if `tools/bundle-x11.py` already assembled the sidecar from these clients. Release assembly copies the checked archive, verifies its checksum and compares its uncompressed payload against the audited files, modes and links from both clients. Omitting the option builds the sidecar during release-input assembly.
+Pass `--prepared-x11` if `tools/bundle-x11.v` already assembled the sidecar from these clients. Release assembly copies the checked archive, verifies its checksum and compares its uncompressed payload against the audited files, modes and links from both clients. Omitting the option builds the sidecar during release-input assembly.
 
 The worker replayed sidecar reuse with symlinks and hard links, rejected a changed checksum and a same-size payload change, and staged the signed three-package seed on both architectures. See `foundation/ports-prepared-sidecar-proof-01`, receipt SHA-256 `94e083bbc5db1cfe2a5ff191fee163043288a3dc574434d0e1a8fce3fac5175f`.
 
-`python3 tests/release-inputs.py` covers the output format and wrong-architecture rejection. The worker also confirmed the tag in a signed test initramfs and rejected a second client requiring a package missing from the signed seed. See `foundation/ports-release-inputs-contract-02`, receipt SHA-256 `75e7b4ae23a4f0ea27f93dfd740d37d1ed3abc4cfbea906ec957186c65a1e543`.
+`v test tests/release-inputs_test.v` covers the output format and wrong-architecture rejection. The worker also confirmed the tag in a signed test initramfs and rejected a second client requiring a package missing from the signed seed. See `foundation/ports-release-inputs-contract-02`, receipt SHA-256 `75e7b4ae23a4f0ea27f93dfd740d37d1ed3abc4cfbea906ec957186c65a1e543`.
 
-The candidate uses `--archive-coverage` with the complete scan from `tools/release-archives.py`. The stage tool matches the version, archive name and digest from the signed index to a verified source archive for every seeded package. The worker staged three exact packages on each target, rejected a correctly signed older x86_64 musl archive, and rejected an AArch64 musl digest mismatch. Both failures stopped before exposing an initramfs. See `foundation/ports-seed-archive-proof-02`, receipt SHA-256 `6cbe4c5c50067e318e182c0a5b936b51cf1760cc0aaa1672a9e570d12da9afc0`.
+The candidate uses `--archive-coverage` with the complete scan from `tools/release-archives.v`. The stage tool matches the version, archive name and digest from the signed index to a verified source archive for every seeded package. The worker staged three exact packages on each target, rejected a correctly signed older x86_64 musl archive, and rejected an AArch64 musl digest mismatch. Both failures stopped before exposing an initramfs. See `foundation/ports-seed-archive-proof-02`, receipt SHA-256 `6cbe4c5c50067e318e182c0a5b936b51cf1760cc0aaa1672a9e570d12da9afc0`.
 
 The full amd64 candidate inputs passed the release driver's input checker for Vinix revision `9faf6dd8` and release tag `vinix-ports-candidate-20261130`. The prepared initramfs contains the 70-package installed desktop and the 152-package signed offline feed. Its SHA-256 is `aa79953561b17e7fbf6342fbb7cf20d557ab8a2f030801daefca6d2c5b0074e6`. See `foundation/ports-candidate-inputs-01/amd64`, receipt SHA-256 `f5459f55895f3f348b36e0864a3d46872f7642c688a52b20af64edc59882e83b`.
 
@@ -225,7 +225,7 @@ The matching arm64 inputs passed with a 69-package installed desktop and 152 sig
 Run the closure check against the matching source plan and the already audited clients. It checks every seed version and archive digest against the verified source coverage and compares both installed version sets with the planned runtime dependencies.
 
 ```sh
-python3 tests/release-runtime-closure.py "$plan" "$coverage" "$repo/packages.tsv" \
+v run tests/release-runtime-closure.v "$plan" "$coverage" "$repo/packages.tsv" \
     "$desktop_client" "$desktop_x11_client" "$report"
 ```
 
@@ -233,11 +233,11 @@ Both cold installs match their respective 70-package or 69-package desktop closu
 
 The worker independently rechecked both refreshed test feeds for `vinix-ports-candidate-20261201` against the pinned test signer. In each feed, both index signatures and all 152 detached package signatures verified. The two indexes agreed on package records, the embedded signatures matched the detached files, and every archive's version and SHA-256 matched the source build inventory. See `foundation/release-mode-migration-feed-recheck-01`, receipt SHA-256 `b119ef96cabcfe3c1a64de081e0b2af1b88a74914c47ec72c15c3e5a0ce9125a`.
 
-The x86_64 desktop and desktop-plus-X11 clients passed musl's relocation check for 150 and 190 executables, respectively. Run `tests/exec-linkage.py` with `--proot` and `--fixed-address-report` against each client using the installed-root auditor that handles metapackages. See `foundation/release-final-amd64-linkage-02`, receipt SHA-256 `fd16a5321add5f9c8fb0411548267b279a6c53f0d39439763c170b1ace45067a`.
+The x86_64 desktop and desktop-plus-X11 clients passed musl's relocation check for 150 and 190 executables, respectively. Run `tests/exec-linkage.v` with `--proot` and `--fixed-address-report` against each client using the installed-root auditor that handles metapackages. See `foundation/release-final-amd64-linkage-02`, receipt SHA-256 `fd16a5321add5f9c8fb0411548267b279a6c53f0d39439763c170b1ace45067a`.
 
 All 24 fixed-address GCC program paths started directly in each client. The version probes returned zero for 22 paths. The two helpers returned their command-line diagnostics for missing compiler environment or generator inputs. The desktop client's GCC then linked two translation units with `-O2 -flto`, invoking `lto-wrapper` and `lto1`, and the linked program returned zero. See `foundation/release-final-amd64-fixed-exec-01` and `foundation/release-final-amd64-lto-01`, receipt SHA-256 `a3db878e21d551d101c36086f06302ef27cb130223340eb8b1147c409705f2af` and `3bf7c01dd311e51781ebf27fde1e5c170a7a2645707e2b6864989122a280a4a8`.
 
-The AArch64 desktop and desktop-plus-X11 clients also passed the loader check for 150 and 190 executables in QEMU user mode. The worker generated the program lists with `tests/exec-linkage.py --fixture` and ran each client’s musl loader with QEMU’s `-L` set to that client root. See `foundation/release-final-arm64-linkage-02`, receipt SHA-256 `2c27ea80fd2fe0978cb4a3eee7019f8655c44b519c92f46fa3c88cf1c3aa60a0`.
+The AArch64 desktop and desktop-plus-X11 clients also passed the loader check for 150 and 190 executables in QEMU user mode. The worker generated the program lists with `tests/exec-linkage.v --fixture` and ran each client’s musl loader with QEMU’s `-L` set to that client root. See `foundation/release-final-arm64-linkage-02`, receipt SHA-256 `2c27ea80fd2fe0978cb4a3eee7019f8655c44b519c92f46fa3c88cf1c3aa60a0`.
 
 On the refreshed signed roots, the same loader checks relocated 150 dynamic executables in each desktop profile and 190 in each desktop-plus-X11 profile. See `foundation/release-mode-migration-linkage-01`, receipt SHA-256 `f0156b485e0fe917d428559cdb89758c4da75605cd771c8d3f17641dd11dea79`.
 
@@ -285,10 +285,10 @@ Vinix commit `9faf6dd8` makes these prepared inputs the default for `scripts/dep
 
 The candidate release worktree built the AArch64 Limine 12.9.3 EFI loader from the pinned source with the Vinix base-revision patch. It also checked the pinned AMD64 EFI loader and shared UEFI CD image. See `foundation/ports-candidate-limine-01`, receipt SHA-256 `ff2570d381a5b5968984cea25676f30664c9efeae6167b2b171ac0cd120f904a`.
 
-To publish only the runtime closure selected by the release plan, use `tools/release-feed.py` with the matching `coverage.tsv`. It follows runtime dependency edges and rechecks every planned archive's version and SHA-256 before signing. The worker cold-installed `busybox-init` by name from this feed and audited six packages, 832 owned paths and 15 ELFs. The same test refused an incomplete X11 closure and a changed archive digest before creating either repository. See `foundation/exact-release-feed-proof-01`, receipt SHA-256 `e50d2c759f1e0045a9ef6e42522e02e6de4cfd03d9f51d6b5d6045d23d5cbdc3`.
+To publish only the runtime closure selected by the release plan, use `tools/release-feed.v` with the matching `coverage.tsv`. It follows runtime dependency edges and rechecks every planned archive's version and SHA-256 before signing. The worker cold-installed `busybox-init` by name from this feed and audited six packages, 832 owned paths and 15 ELFs. The same test refused an incomplete X11 closure and a changed archive digest before creating either repository. See `foundation/exact-release-feed-proof-01`, receipt SHA-256 `e50d2c759f1e0045a9ef6e42522e02e6de4cfd03d9f51d6b5d6045d23d5cbdc3`.
 
 ```sh
-python3 tools/release-feed.py "$arch" "$worker" "$plan" "$coverage" \
+v run tools/release-feed.v "$arch" "$worker" "$plan" "$coverage" \
     "$key_state" "$repo" vinix-release-desktop
 ```
 
@@ -296,13 +296,13 @@ On both targets, the worker installed musl and the public key package, then asse
 
 Changing the netbase archive after signing caused assembly to fail its signed index checksum check before exposing the output root. The rejection log in `foundation/offline-stage-rejection-01` has receipt manifest SHA-256 `e15be9b8ba76c5c115a622e7fa57997c1bcb9ca99a3319e18b3daf489ecc3c8d`.
 
-The installed-root auditor checks each nonempty ELF load segment against the released kernel page size, 4 KiB on x86_64 and 16 KiB on aarch64. It also checks required symbol-version namespaces against the actual resolved package-owned provider using GNU readelf and objdump. The 106-package x86_64 root and the corrected arm64 loader passed. An old arm64 BusyBox failed its segment congruence check. An x86_64 libcrypto with its original SONAME and a changed version tag failed the OpenSSL consumer check. See `foundation/load-and-versions-02`, receipt SHA-256 `fd32f6b69db215ff6b79ec1f58c8457cf7f514dd162fbde410d9f6882072b979`. Use `tests/exec-linkage.py` as well to exercise actual dynamic symbol resolution.
+The installed-root auditor checks each nonempty ELF load segment against the released kernel page size, 4 KiB on x86_64 and 16 KiB on aarch64. It also checks required symbol-version namespaces against the actual resolved package-owned provider using GNU readelf and objdump. The 106-package x86_64 root and the corrected arm64 loader passed. An old arm64 BusyBox failed its segment congruence check. An x86_64 libcrypto with its original SONAME and a changed version tag failed the OpenSSL consumer check. See `foundation/load-and-versions-02`, receipt SHA-256 `fd32f6b69db215ff6b79ec1f58c8457cf7f514dd162fbde410d9f6882072b979`. Use `tests/exec-linkage.v` as well to exercise actual dynamic symbol resolution.
 
-Run the target vpac binary on the release kernel with `python3 tests/vpac-guest.py "$arch" "$repo" "$test_keys" "$fingerprint_file" "$update_receipt" "$auditor" "$boot" "$iso" "$output"`. Use a signed initial feed containing netbase and CA bundle release 2 and pass the receipt for CA bundle release 3. The guest has no network interface. The fixture tests a same-length package modification, authentic installation, local and remote lookup, and a signed in-place upgrade. Pass `--scenario install` or `--scenario upgrade` to replay either operation on a fresh copy of the same image inputs. The runner defaults to 720 seconds under QEMU TCG. `VINIX_QEMU_TIMEOUT` overrides that limit in seconds. Set `VINIX_QEMU_ACCEL=kvm` when the host matches the guest architecture and the worker can open `/dev/kvm`.
+Run the target vpac binary on the release kernel with `v run tests/vpac-guest.v "$arch" "$repo" "$test_keys" "$fingerprint_file" "$update_receipt" "$auditor" "$boot" "$iso" "$output"`. Use a signed initial feed containing netbase and CA bundle release 2 and pass the receipt for CA bundle release 3. The guest has no network interface. The fixture tests a same-length package modification, authentic installation, local and remote lookup, and a signed in-place upgrade. Pass `--scenario install` or `--scenario upgrade` to replay either operation on a fresh copy of the same image inputs. The runner defaults to 720 seconds under QEMU TCG. `VINIX_QEMU_TIMEOUT` overrides that limit in seconds. Set `VINIX_QEMU_ACCEL=kvm` when the host matches the guest architecture and the worker can open `/dev/kvm`.
 
-For the public `pkg` command, install `vinix-pkg`, `busybox-init`, `vinix-keyring`, `vinix-accounts` and `vinix-filesystem` from a signed feed that also contains `netbase`. Stage the installed root under `umask 077` and boot it using `python3 tests/disk-root.py "$arch" "$image/root" tests/userland/pkg.sh "$iso" "$boot" "$output"`. The x86_64 guest refreshed the signed seed index, looked up an exact name and an unmatched prefix, installed `netbase` with signature validation, checked file ownership, and removed the package. The worker verified 41 signed installed records and a 43-package seed. The directory and index modes allow the unprivileged downloader to read the seed and reach its sync work directory. The GnuPG home has mode 0700. See `foundation/vinix-pkg-guest-02`, receipt SHA-256 `695cd4c4b62a2554363b733683985ea7d655bc848e24ecec7368a944eb551c47`.
+For the public `pkg` command, install `vinix-pkg`, `busybox-init`, `vinix-keyring`, `vinix-accounts` and `vinix-filesystem` from a signed feed that also contains `netbase`. Stage the installed root under `umask 077` and boot it using `v run tests/disk-root.v "$arch" "$image/root" tests/userland/pkg.sh "$iso" "$boot" "$output"`. The x86_64 guest refreshed the signed seed index, looked up an exact name and an unmatched prefix, installed `netbase` with signature validation, checked file ownership, and removed the package. The worker verified 41 signed installed records and a 43-package seed. The directory and index modes allow the unprivileged downloader to read the seed and reach its sync work directory. The GnuPG home has mode 0700. See `foundation/vinix-pkg-guest-02`, receipt SHA-256 `695cd4c4b62a2554363b733683985ea7d655bc848e24ecec7368a944eb551c47`.
 
-Run `vpac-guest.py` with `--scenario upgrade --package-command pkg` to exercise the public upgrade path. The initial feed needs `vinix-pkg`. Pass `--staged-root "$image/root"` to reuse a clean staged image from the same signed feed on the build volume. The x86_64 replay upgraded the CA bundle to `20261020-3` and checked the signature validation record, the new certificate link and its owner. The original staged root retained release 2. The runner rejected a staged root with a different signed database before creating a guest image. See `foundation/vinix-pkg-upgrade-01` and `foundation/vinix-pkg-upgrade-mismatched-root-01`, receipt SHA-256 `efa7b96701b2f2aeb7afd3ac8398adb3859b818d1dbf90efc1856e44f9059038` and `b670332301bc1005b8dff21a1a6e4342147015a9e6723da2e0b09ddd35f3fe7b`.
+Run `vpac-guest.v` with `--scenario upgrade --package-command pkg` to exercise the public upgrade path. The initial feed needs `vinix-pkg`. Pass `--staged-root "$image/root"` to reuse a clean staged image from the same signed feed on the build volume. The x86_64 replay upgraded the CA bundle to `20261020-3` and checked the signature validation record, the new certificate link and its owner. The original staged root retained release 2. The runner rejected a staged root with a different signed database before creating a guest image. See `foundation/vinix-pkg-upgrade-01` and `foundation/vinix-pkg-upgrade-mismatched-root-01`, receipt SHA-256 `efa7b96701b2f2aeb7afd3ac8398adb3859b818d1dbf90efc1856e44f9059038` and `b670332301bc1005b8dff21a1a6e4342147015a9e6723da2e0b09ddd35f3fe7b`.
 
 Add `--upgrade-https` to serve the signed update on guest loopback TLS and switch the disposable guest's vpac repository URL to that endpoint. The fixture uses the packaged curl and OpenSSL, and the upgrade checks vpac's signature validation record with the normal package and database signature requirements enabled. With `--signed-update "$previous_update_feed"`, the runner compares the existing signed package against the build receipt before staging it and its indexes. The first x86_64 HTTPS run installed the signed update on the candidate kernel. Its test disk and roots can be restored using `replay.sha256` and `restore-paths` in `foundation/ports-candidate-https-upgrades-02/amd64`, archive evidence SHA-256 `a9835ee287eaca1832782f70d46c4a59438751230a7955178b1bd41cfde7679f`.
 
@@ -310,4 +310,4 @@ Both candidate kernels passed the signed upgrade over HTTPS with the fixture CA 
 
 The original ext2 files from `vinix-pkg-guest-01`, `vinix-pkg-upgrade-01` and `vpac-transaction-08` are compressed in `foundation/archived-pkg-fixture-disks-01`. Its `restore.tsv` gives their original paths, uncompressed checksums, modes and timestamps. Restore each needed file with `zstd -d --sparse` before rerunning its disk receipt checks. Each expanded archive matched the original checksum before relocation. The archive receipt manifest has SHA-256 `c5b49fbb69cddfe2fcb3828cd1b7316d48b4f1ef90a155fa369f2ba63a32bbf9`.
 
-To exercise the original release binaries against the installed libraries on a worker of the same architecture, run `python3 tests/exec-linkage.py "$arch" "$client" "$auditor" --proot "$proot" --release "$archive" "$sha256" "$report"`. The probe binds one original executable over its guest path and runs the installed musl loader with `--list`. A negative control changed a library import in the original input and verified that the installed loader diagnosed the changed SONAME. In the 129-package x86_64 root, 52 of 95 dynamic image executables relocated, 27 reported failures and 16 fixed-address executables needed direct execution. Twelve of 17 X11 sidecar executables relocated. See `foundation/release-binary-relocation-02`, receipt SHA-256 `8483666ef4294f1ac5d44c1eb637a8f5200be4e613e635d835ef4f86e7ffa37b`. Directly starting the release `cpp` and `cc1` in that root expanded `__SIZEOF_POINTER__` to 8. See `foundation/release-original-exec-02`, receipt SHA-256 `b9f1659e4669df9f3d4aeddea37fd9b85abc40f9d55045fff1fc7096f091a209`.
+To exercise the original release binaries against the installed libraries on a worker of the same architecture, run `v run tests/exec-linkage.v "$arch" "$client" "$auditor" --proot "$proot" --release "$archive" "$sha256" "$report"`. The probe binds one original executable over its guest path and runs the installed musl loader with `--list`. A negative control changed a library import in the original input and verified that the installed loader diagnosed the changed SONAME. In the 129-package x86_64 root, 52 of 95 dynamic image executables relocated, 27 reported failures and 16 fixed-address executables needed direct execution. Twelve of 17 X11 sidecar executables relocated. See `foundation/release-binary-relocation-02`, receipt SHA-256 `8483666ef4294f1ac5d44c1eb637a8f5200be4e613e635d835ef4f86e7ffa37b`. Directly starting the release `cpp` and `cc1` in that root expanded `__SIZEOF_POINTER__` to 8. See `foundation/release-original-exec-02`, receipt SHA-256 `b9f1659e4669df9f3d4aeddea37fd9b85abc40f9d55045fff1fc7096f091a209`.
