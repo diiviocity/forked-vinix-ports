@@ -93,6 +93,8 @@ For the on-demand release test, combine the signed desktop and X11 package lists
 
 The AArch64 desktop booted with 2 GiB of RAM on the November 28 release kernel. It reached graphical registration with the source-built desktop, installed the 69 packages required by `pkg install x11` from the embedded signed feed, and checked the installed owners. EGL 1.5 with LLVM 19.1.4 llvmpipe and authenticated indirect GLX both returned the expected green pixel. See `foundation/desktop-release-on-demand-x11-01/aarch64`, receipt SHA-256 `8258e46992ba5c38560bdf252e46d2164786f126eb1fd995e92ac23a4374caa9`.
 
+The AArch64 transaction disk is recoverable from `foundation/archived-aarch64-on-demand-x11-disk-01`, receipt SHA-256 `91262e7077555b213e3814c690fc33f06d804b7806df0fd1f86be8cbec0f2630`. Verify `archives.sha256` and restore the disk to the original path, hash, mode and modification time in `restore.tsv`. The transaction transcript remains available in the guest evidence directory.
+
 Use the same signed feed for the downloadable X11 sidecar. Cold-install `vinix-release-desktop` into one client. Into a second client, cold-install both `vinix-release-desktop` and `vinix-release-x11` with the target font hooks enabled.
 
 ```sh
