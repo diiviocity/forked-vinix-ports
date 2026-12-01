@@ -1,0 +1,22 @@
+defpkgbuild(libxscrnsaver,
+  #:pkgname, "libxscrnsaver",
+  #:pkgver, "1.2.5",
+  #:pkgrel, 1,
+  #:pkgdesc, "X11 Screen Saver extension library",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:license, "MIT",
+  #:url, "https://www.x.org/",
+  #:depends, ["libx11", "libxext"],
+  #:makedepends, ["xorgproto"],
+  #:source, ["https://www.x.org/releases/individual/lib/libXScrnSaver-1.2.5.tar.xz"],
+  #:sha256sums, ["5057365f847253e0e275871441e10ff7846c8322a5d88e1e187d326de1cd8d00"],
+  #:build, fn() {
+    run("vinix-configure", "libXScrnSaver-1.2.5/configure")
+    run("make", "-j2")
+  },
+  #:package, fn() {
+    run("make", "install", string-append("DESTDIR=", pkgdir()))
+    run("find", pkgdir(), "-name", "*.la", "-delete")
+    run("install", "-Dm644", "libXScrnSaver-1.2.5/COPYING", string-append(pkgdir(), "/usr/share/licenses/libxscrnsaver/COPYING"))
+  })

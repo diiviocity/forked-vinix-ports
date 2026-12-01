@@ -1,0 +1,24 @@
+defpkgbuild(sdl2,
+  #:pkgname, "sdl2",
+  #:pkgver, "2.32.10",
+  #:pkgrel, 1,
+  #:pkgdesc, "SDL 2 multimedia library with Vinix OSS audio output",
+  #:packager, "diviocity <diviocity@vlang.io>",
+  #:arch, [#:x86-64, #:aarch64],
+  #:url, "https://libsdl.org/",
+  #:license, "Zlib",
+  #:depends, ["musl"],
+  #:makedepends, ["linux-headers"],
+  #:source, ["https://www.libsdl.org/release/SDL2-2.32.10.tar.gz"],
+  #:sha256sums, ["5f5993c530f084535c65a6879e9b26ad441169b3e25d789d83287040a9ca5165"],
+  #:build, fn() {
+    run("vinix-cmake", "SDL2-2.32.10", "build", "-DSDL_SHARED=ON", "-DSDL_STATIC=OFF", "-DSDL_TEST=OFF",
+        "-DSDL_OSS=ON", "-DSDL_ALSA=OFF", "-DSDL_PULSEAUDIO=OFF", "-DSDL_PIPEWIRE=OFF",
+        "-DSDL_DISKAUDIO=OFF", "-DSDL_VIDEO=OFF", "-DSDL_HIDAPI=OFF", "-DSDL_LIBUDEV=OFF")
+    run("grep", "-q", "^#define SDL_AUDIO_DRIVER_OSS 1", "build/SDL_config.h.intermediate")
+    run("vinix-ninja", "build", "all")
+  },
+  #:package, fn() {
+    run("env", string-append("DESTDIR=", pkgdir()), "cmake", "--install", "build")
+    run("install", "-Dm644", "SDL2-2.32.10/LICENSE.txt", string-append(pkgdir(), "/usr/share/licenses/sdl2/LICENSE.txt"))
+  })
