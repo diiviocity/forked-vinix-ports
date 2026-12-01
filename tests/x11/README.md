@@ -136,6 +136,8 @@ The migration fixture streams the package transaction to serial and keeps a copy
 
 The 2 GiB AMD64 migration guest reached the 5,400-second QEMU deadline during the GCC update. The worker read the disposable snapshot after QEMU exited. The installed binutils 2.43.1-5 and FreeGLUT 3.4.0-2 records showed PGP validation. The GCC 14.2.0-3 directory existed, but its installed record was absent and the permission migration was unverified. See `foundation/release-mode-migration-amd64-upgrade-terminal-01`, receipt SHA-256 `c66ab9af9e3c0305ba3b03fe2e6add7833da485e9b4cc8b47793dde8bf935a25`.
 
+The refreshed AArch64 candidate kernel passed the seven-package upgrade in a 2 GiB virtio guest. The fixture verified each new version and signature validation record, checked the restored public directory modes, and read the compiler and X11 paths as `nobody`. See `foundation/release-mode-migration-guests-01/arm64`, receipt SHA-256 `6a1f22fcf9643d3ce96517729efe41850d3083872653de07b2fcd0456a2358b9`. Its backing disk is in the maintainer's archive directory above. Use `restore-arm64-upgrade.tsv` and `restore-arm64-upgrade.sha256`, whose SHA-256 is `41c743f9f7b9c2009c15369ef6e84170345a58a9619b9d235a8af904c5da09ae`.
+
 Use the same signed feed for the downloadable X11 sidecar. Cold-install `vinix-release-desktop` into one client. Into a second client, cold-install both `vinix-release-desktop` and `vinix-release-x11` with the target font hooks enabled.
 
 ```sh
